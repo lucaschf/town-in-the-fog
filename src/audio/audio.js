@@ -1,4 +1,5 @@
 import { clamp } from '../game/math.js';
+import { Night } from './night.js';
 
 /** The echo of each place: how long, how loud, and how much of the high sounds survive. */
 const PLACES = {
@@ -31,7 +32,7 @@ export class GameAudio {
     this.heartbeatTimer = 0;
     this.bellTimer = 0;
     this.chaseTimer = 0;
-    this.distantTimer = 8;
+    this.distantTimer = 5;
     this.breathTimer = 0;
     this.placeTimer = 2;
     this.tickTimer = 0;
@@ -57,6 +58,7 @@ export class GameAudio {
     this.startWind();
     this.startDrone();
     this.startBeds();
+    this.night = new Night(context, this.master, this.echo);
   }
 
   // ------------------------------------------------------------------ places
@@ -157,13 +159,10 @@ export class GameAudio {
         const from = 130 + Math.random() * 60;
         for (const delay of [0, 0.16])
           this.tone({ from, to: from * 1.25, length: 0.12, volume: 0.035, type: 'sawtooth', pan, delay });
-      } else if (kind < 0.93) {
+      } else {
         const from = 4100 + Math.random() * 500;
         for (let i = 0; i < 4; i++)
           this.tone({ from, length: 0.045, volume: 0.008, type: 'triangle', pan, delay: i * 0.065 });
-      } else {
-        this.tone({ from: 372, to: 350, length: 0.3, volume: 0.04, pan, attack: 0.06 });
-        this.tone({ from: 372, to: 330, length: 0.8, volume: 0.045, pan, attack: 0.1, delay: 0.5 });
       }
     } else if (this.place === 'mountain' && this.placeTimer <= 0) {
       this.placeTimer = 4 + Math.random() * 8;
@@ -296,28 +295,6 @@ export class GameAudio {
     this.noise({ length: 0.7, frequency: 2300, q: 0.8, volume: 0.3 });
     this.tone({ from: 74, to: 28, length: 1.1, volume: 0.4, type: 'square', attack: 0.004 });
   }
-
-  /** Things she hears from streets away. Nothing in the game causes them. */
-  distant = [
-    (pan) => {
-      for (const delay of [0, 0.34, 0.68])
-        this.tone({ from: 120, to: 62, length: 0.12, volume: 0.09, pan, delay });
-    },
-    (pan) => {
-      const hinge = this.noise({ length: 1.7, frequency: 420, q: 14, volume: 0.1, pan });
-      hinge.frequency.linearRampToValueAtTime(690, this.context.currentTime + 1.5);
-    },
-    (pan) => this.whisper({ length: 1.3, volume: 0.06, pan }),
-    (pan) => {
-      this.tone({ from: 196, to: 193, length: 4, volume: 0.05, pan });
-      this.tone({ from: 467, to: 463, length: 2.6, volume: 0.02, pan });
-    },
-    (pan) => {
-      const voice = { volume: 0.022, type: 'triangle', pan };
-      this.tone({ ...voice, from: 410, to: 520, length: 1.6, attack: 0.5 });
-      this.tone({ ...voice, from: 520, to: 330, length: 2, attack: 0.3, delay: 1.5 });
-    },
-  ];
 
   effects = {
     step: ({ gait, surface }) => {
@@ -605,10 +582,11 @@ export class GameAudio {
     }
     if (game.isEnding) return;
 
+    // Something far away, more often while nothing is after her, so it never hides what she has to hear.
     if ((this.distantTimer -= dt) <= 0) {
-      this.distantTimer = 9 + Math.random() * 13;
+      this.distantTimer = fear > 0.5 ? 3 : 8 + Math.random() * 10;
       const side = Math.random() < 0.5 ? -1 : 1;
-      this.distant[Math.floor(Math.random() * this.distant.length)](side * (0.5 + Math.random() * 0.5));
+      if (fear <= 0.5) this.night.play(this.place, side * (0.35 + Math.random() * 0.6));
     }
     // In the dark she can hear her own breath.
     if (game.level.isDark(heroine.x, heroine.y) && !heroine.holdingBreath && (this.breathTimer -= dt) <= 0) {
