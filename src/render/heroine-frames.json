@@ -11,6 +11,7 @@
     "phone": [176.6, 389.0],
     "phoneDrawn": false
   },
+  "brake-2": { "anchor": [126.9, 1111.3], "pixelsPerUnit": 1.7528, "phone": [181, 336], "phoneDrawn": true },
   "crouch-0": { "anchor": [137.5, 991.3], "pixelsPerUnit": 1.7512 },
   "crouch-1": { "anchor": [149.2, 719.3], "pixelsPerUnit": 1.7512 },
   "faint-0": { "anchor": [302.9, 967.3], "pixelsPerUnit": 1.753 },
@@ -37,10 +38,22 @@
     "phone": [216, 520],
     "phoneDrawn": false
   },
+  "jump-crest": {
+    "anchor": [98.3, 1170.0],
+    "pixelsPerUnit": 1.7496,
+    "phone": [208, 586],
+    "phoneDrawn": false
+  },
   "jump-fall": {
     "anchor": [274.6, 1171.8],
     "pixelsPerUnit": 1.7512,
     "phone": [122, 600],
+    "phoneDrawn": false
+  },
+  "jump-reach": {
+    "anchor": [141.7, 1163.6],
+    "pixelsPerUnit": 1.7497,
+    "phone": [240, 452],
     "phoneDrawn": false
   },
   "jump-rise": {
@@ -66,10 +79,15 @@
     "phone": [202.4, 275.6],
     "phoneDrawn": false
   },
+  "leap-0": { "anchor": [240.8, 955.5], "pixelsPerUnit": 1.4285, "phone": [226, 513], "phoneDrawn": false },
+  "leap-1": { "anchor": [287.5, 959.5], "pixelsPerUnit": 1.4317, "phone": [230, 550], "phoneDrawn": false },
+  "leap-2": { "anchor": [218.9, 938.0], "pixelsPerUnit": 1.43, "phone": [235, 517], "phoneDrawn": false },
+  "leap-3": { "anchor": [326.3, 956.5], "pixelsPerUnit": 1.4284, "phone": [223, 494], "phoneDrawn": false },
   "ledge-hang": { "anchor": [115.5, 1174.4], "pixelsPerUnit": 1.5839 },
   "ledge-knee": { "anchor": [120.0, 1040.4], "pixelsPerUnit": 1.7529 },
   "ledge-press": { "anchor": [103.7, 1155.4], "pixelsPerUnit": 1.7543 },
   "ledge-pull": { "anchor": [104.6, 1059.1], "pixelsPerUnit": 1.5785 },
+  "rise-0": { "anchor": [119.8, 1084.3], "pixelsPerUnit": 1.7544, "phone": [200, 347], "phoneDrawn": true },
   "run-0": {
     "anchor": [212.7, 854.5],
     "pixelsPerUnit": 1.4335,
@@ -129,6 +147,8 @@
     "phoneDrawn": false
   },
   "scare-1": { "anchor": [259.1, 1083.3], "pixelsPerUnit": 1.7512, "phone": [154, 530], "phoneDrawn": false },
+  "settle-0": { "anchor": [117.7, 1145.3], "pixelsPerUnit": 1.7527, "phone": [172, 417], "phoneDrawn": true },
+  "settle-1": { "anchor": [116.0, 1133.3], "pixelsPerUnit": 1.7527, "phone": [166, 416], "phoneDrawn": true },
   "turn": {
     "anchor": [265.6, 1122.3],
     "pixelsPerUnit": 1.7512,

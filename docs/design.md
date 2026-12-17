@@ -151,6 +151,14 @@ Both endings have a picture and their own words. After the coat the player can g
 
 **Music and crickets.** Each level has slow, original music far behind everything else (`src/audio/music.js`): an untuned piano in the town, a cello in the cemetery, a celesta waltz in the mansion glasses on the mountain and the cello again, lower, in the laboratory. It fades as a creature comes near and rests after each time through. Crickets (`src/audio/crickets.js`) sing in the town and the cemetery, faintly in the mansion, and go silent when a creature is near, so the silence is a warning.
 
+## How she moves
+
+Every movement has drawings for its beginning and its end, and any key cuts them short, so they never cost time:
+
+- a jump from a standstill has five drawings, chosen by how fast she rises or falls. With a run-up she leaps instead, with four, lands on the leading foot and runs on
+- walking, braking, crouching and landing each have their own way back to rest (`SETTLE` in `heroine.js`)
+- with the run key held the first step is already a running one
+
 ## Obstacles
 
 The same two signs in every level tell what holds her from what is only scenery:
@@ -189,5 +197,5 @@ Not checked yet:
 Waiting for a playtest: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2 to 5.
 
 1. Adjust the levels to the playtest.
-2. Refine the ledge climb and the crouch transition.
+2. Refine the ledge climb.
 3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2, 3:20 in level 3, 6:30 in level 4 and 6:10 in level 5.

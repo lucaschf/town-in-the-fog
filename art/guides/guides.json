@@ -777,5 +777,132 @@
       }
     ],
     "tint": "neutral"
+  },
+  "leap-1": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "leap-0",
+        "x": 0,
+        "width": 1536,
+        "root": [
+          674,
+          1991
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "leap-1",
+        "x": 1536,
+        "width": 1536,
+        "root": [
+          664,
+          2207
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ],
+    "tint": "neutral"
+  },
+  "leap-2": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "leap-2",
+        "x": 0,
+        "width": 1536,
+        "root": [
+          635.5,
+          2328
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "leap-3",
+        "x": 1536,
+        "width": 1536,
+        "root": [
+          756,
+          2061
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ],
+    "tint": "neutral"
+  },
+  "jump-4": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "jump-crest",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          277.5,
+          2110
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "jump-reach",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          249,
+          2013
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "settle": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "settle-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          358.5,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "settle-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          359,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "recover": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "rise-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          317,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "brake-2",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          352,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
   }
 }

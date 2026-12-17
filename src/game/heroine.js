@@ -65,6 +65,47 @@ const [HANG, PULL, PRESS, KNEE] = [0, 1, 2, 3];
 /** In the last drawing her front foot is this far above the other one. It ends up on the edge. */
 const FRONT_FOOT = 125;
 
+/**
+ * Drawings in the air, each one until she falls faster than `below`. A jump goes up with negative speeds.
+ */
+const JUMP = [
+  { frame: 'jump-rise', below: -760 },
+  { frame: 'jump-crest', below: -230 },
+  { frame: 'jump-apex', below: 320 },
+  { frame: 'jump-fall', below: 1050 },
+  { frame: 'jump-reach', below: Infinity },
+];
+/** With a run-up she leaps, with the far leg first. */
+const LEAP = [
+  { frame: 'leap-0', below: -1080 },
+  { frame: 'leap-1', below: -380 },
+  { frame: 'leap-2', below: 520 },
+  { frame: 'leap-3', below: Infinity },
+];
+const LEAP_SPEED = 1000;
+/** The far foot is the one that lands, and the run goes on from it. */
+const LEAP_LANDING = 8;
+
+/** How she comes to rest, by what she did before: drawings and seconds. She moves again at once if asked to. */
+const SETTLE = {
+  walk: [
+    ['settle-0', 0.08],
+    ['settle-1', 0.1],
+  ],
+  brake: [
+    ['brake-2', 0.11],
+    ['settle-1', 0.09],
+  ],
+  crouch: [
+    ['crouch-0', 0.07],
+    ['rise-0', 0.1],
+  ],
+  land: [
+    ['rise-0', 0.1],
+    ['settle-1', 0.07],
+  ],
+};
+
 /** Running into something low she lifts her legs over the edge without slowing down. */
 const HOP_TIME = 0.11;
 const HOP_SPEED = 900;
@@ -119,6 +160,7 @@ export class Heroine {
     this.grabCooldown = 0;
     this.gaspTimer = 0;
     this.jumpHeld = false;
+    this.isLeaping = false;
     /** In the air only because she walked off something low. */
     this.isSteppingDown = false;
 
@@ -206,6 +248,7 @@ export class Heroine {
       this.vy = this.isSteppingDown ? 700 : 250;
       this.grounded = false;
       this.coyoteTimer = COYOTE_TIME;
+      this.isLeaping = abs(this.vx) > LEAP_SPEED;
     }
     this.stepHorizontal(dt);
     if (this.action) {
@@ -259,6 +302,7 @@ export class Heroine {
       this.windupTimer -= dt;
       if (this.windupTimer <= 0) {
         this.vy = -JUMP_SPEED;
+        this.isLeaping = abs(this.vx) > LEAP_SPEED;
         this.isSteppingDown = false;
         this.grounded = false;
         this.coyoteTimer = 0;
@@ -290,7 +334,10 @@ export class Heroine {
       this.vy = 0;
       this.grounded = true;
       this.squashVelocity = isSoft ? -0.6 : -1.1;
-      this.cycle = 0.06;
+      // Out of a leap she runs on with the foot that touched the ground.
+      const runsOn = this.isLeaping && abs(this.vx) > LEAP_SPEED;
+      this.cycle = runsOn ? LEAP_LANDING / RUN_FRAMES : 0.06;
+      if (runsOn && this.landTimer <= 0.1) this.landTimer = 0;
       this.game.emit('land', { surface: this.game.surfaceAt(this.x, this.y), x: this.x });
       if (!isSoft) this.game.landed();
       this.isSteppingDown = false;
@@ -667,8 +714,14 @@ export class Heroine {
     if (this.riseTimer > 0) return 'rise';
     if (this.landTimer > 0) return 'land';
     if (this.turnTimer > 0) return 'turn';
-    if (speed > 320 && (!dir || dir * this.vx < 0)) return 'brake';
+    // From a walk she only needs a last short step.
+    const isFast = speed > (this.mode === 'brake' ? 320 : WALK_SPEED + 60);
+    if (isFast && (!dir || dir * this.vx < 0)) return 'brake';
     if (speed < 30) return 'idle';
+    // The stop is one movement, down to the last step.
+    if (this.mode === 'brake' && !dir) return 'brake';
+    // In a hurry the first step is already a running one.
+    if (this.isHurried && dir * this.vx > 0) return 'run';
     return speed > WALK_SPEED + 220 ? 'run' : 'walk';
   }
 
@@ -697,7 +750,7 @@ export class Heroine {
       case 'windup':
         return 'jump-windup';
       case 'air':
-        return this.vy < -450 ? 'jump-rise' : this.vy < 480 ? 'jump-apex' : 'jump-fall';
+        return (this.isLeaping ? LEAP : JUMP).find(({ below }) => this.vy < below).frame;
       case 'land':
         return speed > 600 || this.landTimer > 0.12 ? 'land-0' : 'land-1';
       case 'turn':
@@ -713,10 +766,14 @@ export class Heroine {
         // Hand over her mouth, closing her eyes tight now and then.
         return t < 0.45 || (t - 0.45) % 3.4 > 2.5 ? 'hide-eyes-closed' : 'hide-eyes-open';
       default:
-        if (t < 0.09 && from === 'crouch') return 'crouch-0';
-        if (t < 0.09 && from === 'brake') return 'land-1';
-        return t % 4.2 > 3.1 ? 'idle-1' : 'idle-0';
+        return this.settleFrame(from, t) ?? (t % 4.2 > 3.1 ? 'idle-1' : 'idle-0');
     }
+  }
+
+  settleFrame(from, time) {
+    let until = 0;
+    for (const [frame, seconds] of SETTLE[from] ?? []) if (time < (until += seconds)) return frame;
+    return null;
   }
 
   // ------------------------------------------------------------------ hiding
