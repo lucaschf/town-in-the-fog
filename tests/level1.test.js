@@ -86,12 +86,12 @@ test('lighting a lamp lures the Snuffer, who puts it out', () => {
   assert.equal(lamp.lit, false);
 });
 
-test('a truck hides her from the Snuffer, unless she stands on it', () => {
-  const { game, snuffer, heroine } = market({ heroineX: YARD + 2100, snufferX: YARD + 4100, lightOn: true });
+test('a tram hides her from the Snuffer, unless she stands on it', () => {
+  const { game, snuffer, heroine } = market({ heroineX: YARD + 1950, snufferX: YARD + 4250, lightOn: true });
   Object.assign(snuffer, { from: YARD, to: YARD + 9000, dir: -1 });
   assert.ok(!snuffer.canSee(game));
   heroine.x = YARD + 3300;
-  heroine.y = -860;
+  heroine.y = -920;
   assert.ok(snuffer.canSee(game));
 });
 

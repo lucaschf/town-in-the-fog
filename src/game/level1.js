@@ -17,6 +17,7 @@ const FACADE_RATIO = {
   grocery: 0.6964,
   apartments: 0.5698,
   'police-station': 0.7755,
+  'tram-depot': 1.8856,
 };
 
 /**
@@ -32,6 +33,7 @@ const SHAPES = {
       [0.435, 0.995, 1],
     ],
   },
+  tram: { ratio: 723 / 349, steps: [[0.015, 0.985, 0.92]] },
   barricade: { ratio: 411 / 167, steps: [[0.07, 0.93, 0.88]] },
   barrels: {
     ratio: 314 / 219,
@@ -93,6 +95,7 @@ function hidingSpot(art, x, height, radius) {
   prop(art, x, height, { inFront: true });
 }
 const dumpster = (x) => hidingSpot('dumpster', x, 480, 300);
+const lampHeap = (x) => hidingSpot('lamp-heap', x, 500, 480);
 const bush = (x) => hidingSpot('bush', x, 470, 270);
 
 /** `facing` is the way the heroine looks while climbing: 1 climbs a left edge, -1 a right edge. */
@@ -143,24 +146,24 @@ bush(23300);
 lamp(23050, { lit: false, hasLever: true });
 building('hotel', 23700);
 
-// ---------------------------------------------------------------- 4. The truck yard
+// ---------------------------------------------------------------- 4. The tram yard
 export const YARD = GATE_2 + 700;
 // A patrol must turn back at least 1000 units away from a hiding spot, or she runs out of breath.
-building('police-station', YARD + 100, ROOF, false);
+building('tram-depot', YARD - 250, 1400, false);
 dumpster(YARD + 1050);
-solidProp('truck', YARD + 3100, 860);
+solidProp('tram', YARD + 3100, 1000);
 building('cinema', YARD + 3900, ROOF, false);
-bush(YARD + 4400);
-prop('phone-booth', YARD + 5000, 900);
-building('hotel', YARD + 5900, ROOF, false);
-dumpster(YARD + 6450);
-solidProp('truck', YARD + 8500, 860);
-building('apartments', YARD + 9500, ROOF, false);
-bush(YARD + 9850);
+lampHeap(YARD + 4750);
+prop('phone-booth', YARD + 6150, 900);
+building('tram-depot', YARD + 6500, 1400, false);
+dumpster(YARD + 7150);
+solidProp('tram', YARD + 9300, 1000);
+building('apartments', YARD + 10300, ROOF, false);
+bush(YARD + 10850);
 
 // ---------------------------------------------------------------- 5. Line 3
 // The gate opens while the three lamps of the line are lit. The first lamp is not on the line: it is bait.
-export const LINE_3 = YARD + 11300;
+export const LINE_3 = YARD + 12400;
 prop('notice-board', LINE_3 + 250, 620);
 lamp(LINE_3 + 700, { lit: false, hasLever: true });
 building('hotel', LINE_3 + 1100, ROOF, false);
@@ -171,6 +174,7 @@ barricade(LINE_3 + 3750);
 lamp(LINE_3 + 4900, { lit: false, hasLever: true, onLine3: true });
 dumpster(LINE_3 + 5700);
 building('pharmacy', LINE_3 + 5800, ROOF, false);
+prop('handcart', LINE_3 + 6450, 640);
 lamp(LINE_3 + 7100, { lit: false, hasLever: true, onLine3: true });
 export const PANEL_X = LINE_3 + 7750;
 prop('fuse-box', PANEL_X, 640);

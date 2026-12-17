@@ -357,7 +357,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-1': {
+  'run-2': {
     nearFoot: [14, 0, 0],
     farFoot: [-105, 140, -88],
     hip: 196,
@@ -369,7 +369,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-2': {
+  'run-4': {
     nearFoot: [-205, 0, -52],
     farFoot: [110, 128, -18],
     hip: 222,
@@ -381,7 +381,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-3': {
+  'run-6': {
     nearFoot: [-228, 112, -74],
     farFoot: [205, 96, 16],
     hip: 262,
@@ -393,7 +393,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-4': {
+  'run-8': {
     nearFoot: [-205, 150, -94],
     farFoot: [172, 8, 24],
     hip: 214,
@@ -405,7 +405,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-5': {
+  'run-10': {
     nearFoot: [-105, 140, -88],
     farFoot: [14, 0, 0],
     hip: 196,
@@ -417,7 +417,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-6': {
+  'run-12': {
     nearFoot: [110, 128, -18],
     farFoot: [-205, 0, -52],
     hip: 222,
@@ -429,7 +429,7 @@ export const poses = {
     shoulderRaise: 3,
     face: 'scared',
   },
-  'run-7': {
+  'run-14': {
     nearFoot: [205, 96, 16],
     farFoot: [-228, 112, -74],
     hip: 262,
@@ -438,6 +438,102 @@ export const poses = {
     twist: -1.9,
     nearArm: [-68, 48],
     farArm: [62, 90],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-1': {
+    nearFoot: [93, 0, 8],
+    farFoot: [-165, 158, -98],
+    hip: 202,
+    lean: -36,
+    head: 22,
+    twist: -1.6,
+    nearArm: [-53, 64],
+    farArm: [39, 92],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-9': {
+    nearFoot: [-165, 158, -98],
+    farFoot: [93, 0, 8],
+    hip: 202,
+    lean: -36,
+    head: 22,
+    twist: 1.6,
+    nearArm: [39, 92],
+    farArm: [-53, 64],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-3': {
+    nearFoot: [-95, 0, -12],
+    farFoot: [5, 150, -60],
+    hip: 204,
+    lean: -36,
+    head: 22,
+    twist: 0.4,
+    nearArm: [10, 88],
+    farArm: [-20, 78],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-11': {
+    nearFoot: [5, 150, -60],
+    farFoot: [-95, 0, -12],
+    hip: 204,
+    lean: -36,
+    head: 22,
+    twist: -0.4,
+    nearArm: [-20, 78],
+    farArm: [10, 88],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-5': {
+    nearFoot: [-228, 52, -64],
+    farFoot: [168, 122, 2],
+    hip: 246,
+    lean: -36,
+    head: 22,
+    twist: 2,
+    nearArm: [64, 95],
+    farArm: [-69, 51],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-13': {
+    nearFoot: [168, 122, 2],
+    farFoot: [-228, 52, -64],
+    hip: 246,
+    lean: -36,
+    head: 22,
+    twist: -2,
+    nearArm: [-69, 51],
+    farArm: [64, 95],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-7': {
+    nearFoot: [-222, 138, -88],
+    farFoot: [198, 48, 22],
+    hip: 240,
+    lean: -36,
+    head: 22,
+    twist: 1.9,
+    nearArm: [57, 92],
+    farArm: [-66, 52],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-15': {
+    nearFoot: [198, 48, 22],
+    farFoot: [-222, 138, -88],
+    hip: 240,
+    lean: -36,
+    head: 22,
+    twist: -1.9,
+    nearArm: [-66, 52],
+    farArm: [57, 92],
     shoulderRaise: 3,
     face: 'scared',
   },
@@ -552,6 +648,8 @@ export const sheets = {
   'faint-1': { frames: ['faint-0', 'faint-1'], ground: 'lowest' },
 };
 for (let i = 1; i <= 6; i++) sheets[`walk-${i}`] = { frames: [`walk-${2 * i - 2}`, `walk-${2 * i - 1}`] };
-for (let i = 1; i <= 4; i++) {
-  sheets[`run-${i}`] = { frames: [`run-${2 * i - 2}`, `run-${2 * i - 1}`], cellWidth: 1536 };
+// Sheets 1 to 4 hold the even frames of the run and 5 to 8 the odd ones.
+for (let i = 0; i < 8; i++) {
+  const first = 4 * (i % 4) + (i < 4 ? 0 : 1);
+  sheets[`run-${i + 1}`] = { frames: [`run-${first}`, `run-${first + 2}`], cellWidth: 1536 };
 }

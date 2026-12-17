@@ -23,6 +23,7 @@ SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 # Objects from left to right, the top row first. None is a drawing the game does not use.
 PROPS_1 = ["street-lamp", "phone-booth", "bus-stop", "fuse-box", "dumpster", "crates", None, "bush"]
 PROPS_2 = ["gate", "cemetery-gate", "barricade", "truck", "barrels", "notice-board"]
+PROPS_3 = ["tram", "tram-depot", "lamp-heap", "handcart"]
 
 
 def read_rgb(name):
@@ -105,6 +106,7 @@ def main():
     cut_objects("buildings-2", ["grocery", "apartments", "police-station"])
     cut_objects("props-1", PROPS_1, rows=2)
     cut_objects("props-2", PROPS_2, rows=2)
+    cut_objects("props-3", PROPS_3, rows=2)
     cut_houses()
     cut_ground()
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)

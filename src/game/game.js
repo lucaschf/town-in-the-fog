@@ -42,7 +42,7 @@ export const items = [
   { kind: 'fuse', x: FUSE_X, height: ROOF, isVisible: (flags) => !flags.hasFuse },
   { kind: 'key', x: KEY_X, height: ROOF, isVisible: (flags) => !flags.hasKey },
   { kind: 'note', x: 18600, height: 420, isVisible: (flags) => !flags.readChild },
-  { kind: 'note', x: YARD + 5000, height: 420, isVisible: (flags) => !flags.readLetter },
+  { kind: 'note', x: YARD + 6150, height: 420, isVisible: (flags) => !flags.readLetter },
 ];
 
 /**
@@ -124,8 +124,8 @@ export class Game {
 
   addYardSnuffers() {
     this.snuffers.push(
-      new Snuffer({ id: 4, x: YARD + 4600, from: YARD + 2050, to: YARD + 5450 }),
-      new Snuffer({ id: 5, x: YARD + 10300, from: YARD + 7450, to: YARD + 10900 }),
+      new Snuffer({ id: 4, x: YARD + 4900, from: YARD + 2050, to: YARD + 5900 }),
+      new Snuffer({ id: 5, x: YARD + 11300, from: YARD + 8150, to: YARD + 11950 }),
     );
   }
 
@@ -176,7 +176,7 @@ export class Game {
     add(1150, 0, 190, 'read', 0, () => this.read('warning'));
     add(15250, 0, 190, 'read', 0, () => this.read('diary'));
     add(18600, 0, 130, 'read', 0, () => this.read('child'));
-    add(YARD + 5000, 0, 130, 'read', 0, () => this.read('letter'));
+    add(YARD + 6150, 0, 130, 'read', 0, () => this.read('letter'));
     add(LINE_3 + 250, 0, 190, 'read', 0, () => this.read('line3'));
     if (!flags.gate3Open) add(PANEL_X, 0, 210, 'noPower', 0, () => this.deny('line3'));
     if (!flags.hasFuse) add(FUSE_X, -ROOF, 220, 'takeFuse', 0, () => this.takeFuse());
@@ -329,8 +329,8 @@ export class Game {
       this.addYardSnuffers();
     }
     if (checkpoint.stage === Stage.YARD && x > YARD + 1300) this.message('cover');
-    if (checkpoint.stage === Stage.YARD && grounded && x > YARD + 6000) {
-      this.setCheckpoint(Stage.YARD_HALFWAY, YARD + 6100);
+    if (checkpoint.stage === Stage.YARD && grounded && x > YARD + 6600) {
+      this.setCheckpoint(Stage.YARD_HALFWAY, YARD + 6750);
       this.message('two');
     }
     if (checkpoint.stage === Stage.YARD_HALFWAY && grounded && x > LINE_3) {

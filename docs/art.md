@@ -38,6 +38,7 @@ The scripts need Python: `pip install opencv-python-headless numpy pillow`.
 
 - Describing a pose in words is not enough. The generator swaps the near and far legs. Always send a guide.
 - More than two figures per sheet means fewer pixels for each one.
+- Loose clothes drift. If the jacket flaps in one frame and not in the next, the cycle flickers. Say in the prompt how it must sit, and compare neighbours side by side.
 - It tends to change the shorts. `art/references/shorts.jpg` is a close-up of the right ones.
 
 ## Scenery and the Snuffer

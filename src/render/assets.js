@@ -14,6 +14,8 @@ const ART = [
   'fuse-box',
   'gate',
   'grocery',
+  'handcart',
+  'lamp-heap',
   'ground',
   'hotel',
   'houses',
@@ -23,6 +25,8 @@ const ART = [
   'police-station',
   'sky',
   'street-lamp',
+  'tram',
+  'tram-depot',
   'truck',
 ];
 const TILED = new Set(['ground', 'houses']);

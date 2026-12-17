@@ -11,7 +11,7 @@ const JUMP_SPEED = 1450;
 const WALK_CYCLE = 370;
 const RUN_CYCLE = 1500;
 const WALK_FRAMES = 12;
-const RUN_FRAMES = 8;
+const RUN_FRAMES = 16;
 
 /** How many seconds she can hold her breath. */
 export const MAX_BREATH = 7;

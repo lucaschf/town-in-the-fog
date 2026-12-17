@@ -168,26 +168,26 @@ export function playLevel1({ reaction = 0.25 } = {}) {
   walkTo(24780);
   use();
 
-  // 4. The truck yard
+  // 4. The tram yard
   until(() => heroine.x > 25900, { dir: 1, run: true }, 10);
   walkTo(YARD + 1050);
   until(() => snuffer(4).dir > 0 && snuffer(4).x > YARD + 3000, { down: true });
-  climbOver(YARD + 3500);
+  climbOver(YARD + 3300);
   until(onStreet, { dir: 1 }, 5);
   const closing = (id) => distanceTo(id) < 1400 && sign(heroine.x - snuffer(id).x) === snuffer(id).dir;
-  walkTo(YARD + 4400);
-  until(() => snuffer(4).x < YARD + 3300, { down: true });
-  walkTo(YARD + 5000);
+  walkTo(YARD + 4600);
+  until(() => snuffer(4).x < YARD + 3500, { down: true });
+  walkTo(YARD + 6150);
   readNote();
-  walkTo(YARD + 6450);
+  walkTo(YARD + 7150);
   until(
-    () => snuffer(5).dir > 0 && snuffer(5).x > YARD + 8500,
+    () => snuffer(5).dir > 0 && snuffer(5).x > YARD + 9300,
     () => ({ down: closing(5) }),
   );
-  climbOver(YARD + 8900);
+  climbOver(YARD + 9500);
   until(onStreet, { dir: 1 }, 5);
-  walkTo(YARD + 9850);
-  until(() => snuffer(5).x < YARD + 8800, { down: true });
+  walkTo(YARD + 10850);
+  until(() => snuffer(5).x < YARD + 9700, { down: true });
   walkTo(LINE_3 + 250);
   readNote();
 

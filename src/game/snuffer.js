@@ -14,7 +14,7 @@ export const isOutOfReach = ({ action, y }) => y < (action === 'ladder' ? -620 :
 
 /**
  * The Snuffer, ghost of a lamplighter. He patrols between `from` and `to`, puts out every lit lamp,
- * walks towards noise and sees the phone light from far away. Trucks block his sight.
+ * walks towards noise and sees the phone light from far away. Trams block his sight.
  *
  * States: patrol, snuff, investigate, search, notice, hunt. The chase version uses stare and rush.
  */
