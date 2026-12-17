@@ -52,6 +52,10 @@ VILLAGE_PROPS = [
 ]
 VILLAGE_PROPS_2 = ["lab-door", "boardwalk", "avalanche", "trail-post"]
 
+# Details for the foot of things. Their names start with the place they belong to.
+CLUMPS_1 = [f"town-clump-{i}" for i in range(4)] + [f"graves-clump-{i}" for i in range(4)]
+CLUMPS_2 = [None, *(f"mansion-clump-{i}" for i in range(1, 4))] + [f"snow-clump-{i}" for i in range(4)]
+
 # Chalk signs, white on black.
 MARKS = ["warning", "hide", "breath", "key", "lure", "two", "line", "twelve"]
 
@@ -277,6 +281,8 @@ def main():
     cut_objects("mourner-run", [f"run-{i}" for i in range(4)], MOURNER, rows=2)
     for i in range(4):
         match_color(f"run-{i}", "walk-0")
+    cut_objects("clumps-1", CLUMPS_1, rows=2)
+    cut_objects("clumps-2", CLUMPS_2, rows=2)
     cut_objects("village-buildings", ["cabin", "post-office", "inn", "barn"], rows=2)
     cut_objects("village-props", VILLAGE_PROPS, rows=2)
     cut_objects("village-gate", ["village-gate", "shed"])

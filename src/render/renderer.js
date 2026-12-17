@@ -30,6 +30,18 @@ const LEAN = {
 };
 const WINDOW_LIGHT = [0.42, 0.78, 0.74];
 
+/**
+ * How far into the floor things stand, in units. The floor is seen a little from above, so what is closer to
+ * the viewer stands lower on the screen. It is only a matter of drawing: the rules know nothing about it.
+ */
+const DEPTH = { backdrop: 8, prop: 16, figure: 30, front: 38 };
+const NO_LAMP = { x: 0, y: -1, strength: 0, color: [0, 0, 0] };
+const LAMPLIGHT = rgb('#dfe07a');
+const FIRELIGHT = rgb('#ffa04a');
+const PHONELIGHT = rgb('#a8f4ee');
+/** What each place does to the things in it, unless its `scenery.air` says otherwise. */
+const AIR = { ambient: [0.84, 0.97, 0.88], bounce: [0.1, 0.2, 0.16], mist: '#1d4a40' };
+
 const LADDER_RUNGS = 6;
 const LADDER_WIDTH = 168;
 const FIRST_RUNG = 43.5;
@@ -77,8 +89,48 @@ const ITEM_SIZE = { crank: 120, fuse: 130, key: 145, note: 120 };
 const SNUFFER_SCALE = 1.45;
 const GATE_HEIGHT = 1000;
 /** Where the lantern hangs, measured from `lamp.x` on the street. */
-const LANTERN = { x: 289, y: -826 };
+const LANTERN = { x: 289, y: -826 + DEPTH.prop };
 const CABLE_HEIGHT = 1060;
+
+/** Same number for the same input, from 0 to 1. */
+const random = (n) => {
+  const x = sin(n * 91.7 + 47.3) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** Chooses where the ground details go: some by the foot of each thing, and a few along the way. */
+function placeClumps(level, textures) {
+  const { clumps } = level.scenery;
+  const gaps = [
+    ...level.pits,
+    ...(level.decks ?? []),
+    ...(level.rugs ?? []),
+    ...(level.glass ?? []),
+    ...level.ice,
+  ];
+  const isFree = (x, margin) => gaps.every(([start, end]) => x < start - margin || x > end + margin);
+  const placed = [];
+  const add = (x, height, isFront, seed) => {
+    const art = clumps[Math.floor(random(seed) * clumps.length)];
+    const half = (height * textures[art].width) / textures[art].height / 2;
+    if (isFree(x, half * 0.8)) placed.push({ art, x, height, isFront, flip: random(seed + 0.5) < 0.5 });
+  };
+  for (const { art, x, height, base, stretch = 1 } of level.props) {
+    const texture = textures[art];
+    if (base > 0 || !texture || height < 250) continue;
+    const half = ((height * texture.width) / texture.height / 2) * stretch;
+    if (random(x) < 0.85) add(x - half * (0.5 + 0.4 * random(x + 1)), 70 + 45 * random(x + 2), false, x + 3);
+    if (random(x + 4) < 0.6)
+      add(x + half * (0.45 + 0.5 * random(x + 5)), 60 + 40 * random(x + 6), false, x + 7);
+  }
+  for (const { x, width } of level.buildings) {
+    add(x + 40 + 60 * random(x + 8), 80 + 40 * random(x + 9), false, x + 10);
+    add(x + width - 40 - 60 * random(x + 11), 80 + 40 * random(x + 12), false, x + 13);
+  }
+  for (let x = level.minX; x < level.maxX; x += 900)
+    add(x + 700 * random(x + 14), 48 + 26 * random(x + 15), true, x + 16);
+  return placed;
+}
 
 export class Renderer {
   /** @param {import('./gl.js').Gl} gl */
@@ -158,14 +210,116 @@ export class Renderer {
     this.gl.image(this.shapes.pixel, x, y, width, height, { tint, opacity });
   }
 
+  /** The lights that fall on things this frame: lamps, candles, fires and the phone. */
+  findLights(game) {
+    const lights = [];
+    for (const lamp of this.level.lamps)
+      if (lamp.lit && this.isVisible(lamp.x - 1500, 3600))
+        lights.push({ x: lamp.x + LANTERN.x, y: LANTERN.y, reach: 1500, power: 1, color: LAMPLIGHT });
+    for (const { x, power } of this.burningCandles(game))
+      lights.push({ x, y: -330, reach: 1150, power, color: FIRELIGHT });
+    for (const { x, power } of this.burningFires(game))
+      lights.push({ x, y: -330, reach: 1300, power: power * 1.15, color: FIRELIGHT });
+    const { heroine } = game;
+    if (game.lightOn && !game.handsBusy && !heroine.action && heroine.mode !== 'crouch')
+      lights.push({
+        x: heroine.x + heroine.drawFacing * 90,
+        y: heroine.y - 400,
+        reach: 1500,
+        power: 0.5 * this.phonePower(game),
+        color: PHONELIGHT,
+        // It only goes where she points it.
+        facing: heroine.drawFacing,
+      });
+    return lights;
+  }
+
+  /** The light that matters most at a point: where it comes from, and how strong it is there. */
+  lampAt(x, y, isHeroine = false) {
+    let best = NO_LAMP;
+    for (const light of this.lights) {
+      if (light.facing && (isHeroine || (x - light.x) * light.facing < 0)) continue;
+      const dx = light.x - x;
+      const dy = light.y - y;
+      const distance = Math.hypot(dx, dy);
+      // A lamp does not light itself.
+      if (distance < 90 && !isHeroine) continue;
+      const strength = min(0.85, light.power * max(0, 1 - distance / light.reach) ** 1.4);
+      if (strength <= best.strength) continue;
+      // Right next to a light it comes from everywhere.
+      const soft = max(distance, 160);
+      best = { x: dx / soft, y: dy / soft, strength, color: light.color };
+    }
+    return best;
+  }
+
+  /** Colours that put a thing in its surroundings. `mirrored` is for drawings that look to the left. */
+  airAt(x, y, { mist = 0.16, mirrored = false, isHeroine = false } = {}) {
+    const { ambient, bounce, mist: mistColor } = { ...AIR, ...this.level.scenery.air };
+    const lamp = this.lampAt(x, y, isHeroine);
+    return {
+      ambient,
+      bounce,
+      mist: [...rgb(mistColor), mist],
+      lamp: [mirrored ? -lamp.x : lamp.x, lamp.y, lamp.strength],
+      lampColor: lamp.color,
+    };
+  }
+
+  /**
+   * The shadow on the ground, towards the viewer, and the one on the wall behind. `box` is the drawing on the
+   * screen, as [left, top, width, height], with its foot on the ground.
+   */
+  castShadows(texture, box, uv, x, { strength = 1, onGround = true } = {}) {
+    const { gl, scale } = this;
+    const [left, top, width, height] = box;
+    const foot = top + height;
+    const lamp = this.lampAt(x, -300);
+    // Without a lamp, the moon is high on the right.
+    const from = lamp.strength > 0.08 ? lamp.x : 0.55;
+    const opacity = strength * (0.42 + 0.3 * lamp.strength);
+    const length = min(height * 0.2, 74 * scale);
+    {
+      const shift = (from > 0 ? -1 : 1) * min(46 * scale, 16 * scale + width * 0.06);
+      for (const wall of this.level.buildings) {
+        const wallLeft = this.screenX(wall.x);
+        const wallWidth = wall.width * scale;
+        if (wallLeft > left + width + 60 * scale || wallLeft + wallWidth < left - 60 * scale) continue;
+        const wallTop = this.screenY(-wall.height) + 60 * scale;
+        gl.clip(wallLeft, wallTop, wallWidth, this.streetY - wallTop);
+        gl.shadow(texture, [left + shift, top + 10 * scale, width, height], uv, {
+          color: BLACK,
+          opacity: opacity * 0.9,
+          blur: 2.5,
+        });
+        gl.unclip();
+      }
+    }
+    if (!onGround) return;
+    gl.shadow(texture, [left, foot - 5 * scale, width, length], [uv[0], uv[3], uv[2], uv[1]], {
+      color: BLACK,
+      opacity: opacity * 1.15,
+      skew: -from * length * 1.7,
+      fade: 0.8,
+      blur: 2,
+    });
+  }
+
   /** Draws art standing on `y`, centered on `x`, `height` units tall. */
-  art(name, x, height, y = 0, tint = undefined, stretch = 1) {
+  art(name, x, height, y = 0, tint = undefined, stretch = 1, depth = DEPTH.prop) {
     const texture = this.assets.art[name];
     const width = ((height * texture.width) / texture.height) * stretch;
     if (!this.isVisible(x - width / 2, width)) return;
     const { scale } = this;
     const left = this.screenX(x - width / 2);
-    const top = this.screenY(y) - height * scale;
+    // What stands on the ground stands a little way into it.
+    const isGrounded = y === 0;
+    const top = this.screenY(isGrounded ? depth : y) - height * scale;
+    const isBackdrop = Boolean(tint);
+    if (isGrounded)
+      this.castShadows(texture, [left, top, width * scale, height * scale], [0, 0, 1, 1], x, {
+        strength: isBackdrop ? 0.7 : 1,
+      });
     const lean = REDUCED_MOTION ? 0 : (LEAN[name] ?? 0) * this.gust(x);
     const margin = width * Math.abs(lean) * 1.5;
     const u = margin / width;
@@ -182,6 +336,7 @@ export class Renderer {
         time: this.time + x * 0.013,
         tint,
         lean,
+        air: this.airAt(x, y - height * 0.5, { mist: isBackdrop ? 0.34 : 0.16 }),
       },
     );
   }
@@ -193,8 +348,18 @@ export class Renderer {
   }
 
   /** Draws a creature with the moonlight on its edges. `size` is pixels per texture pixel. */
-  creature(texture, left, top, size, dir, { tint, opacity, sway = 0 } = {}) {
+  creature(texture, left, top, size, dir, { tint, opacity = 1, sway = 0, isGrounded = true } = {}) {
     const { width, height } = texture;
+    const x = (left + (width * size) / 2 + this.camera.x) / this.scale;
+    const y = (top + (height * size) / 2 - this.streetY) / this.scale;
+    if (isGrounded)
+      this.castShadows(
+        texture,
+        [left, top, width * size, height * size],
+        dir > 0 ? [0, 0, 1, 1] : [1, 0, 0, 1],
+        x,
+        { strength: opacity },
+      );
     // The quad is wider than the drawing so the cloth has room to move.
     const margin = width * (0.02 + sway * 1.6);
     const u = margin / width;
@@ -210,17 +375,18 @@ export class Renderer {
         tint,
         opacity,
         sway,
+        air: this.airAt(x, y, { mirrored: dir < 0 }),
       },
     );
   }
 
   /** Soft dark patch that puts a thing on the ground instead of in front of it. */
-  groundShadow(x, radius, opacity = 0.5, height = 0) {
+  groundShadow(x, radius, opacity = 0.5, height = -DEPTH.prop) {
     const { scale } = this;
     this.gl.image(
       this.shapes.halo,
       this.screenX(x - radius * 1.5),
-      this.screenY(-height) - 26 * scale,
+      this.screenY(-height) - 29 * scale,
       radius * 3 * scale,
       58 * scale,
       { tint: BLACK, opacity },
@@ -240,6 +406,8 @@ export class Renderer {
     this.camera.x += shake * sin(this.time * 53);
     this.camera.y += shake * sin(this.time * 41 + 1);
     this.streetY = this.horizon + this.camera.y;
+    this.lights = this.findLights(game);
+    this.stepStance(dt, game);
     this.gl.beginScene();
     this.drawBackground();
     this.ambience.drawMiddle();
@@ -255,7 +423,8 @@ export class Renderer {
     if (game.isEnding) this.drawAvalanche(game);
     this.ambience.drawPuffs(dt, game);
     for (const prop of this.level.props)
-      if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+      if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base, undefined, 1, DEPTH.front);
+    this.drawClumps(true);
     this.gl.endFront();
     if (this.level.hasWater) this.drawWater();
     this.drawFog();
@@ -279,7 +448,8 @@ export class Renderer {
     const fear = game.isEnding ? 0 : clamp(1 - game.threatDistance / 900, 0, 1);
     this.gl.finishScene({
       water,
-      ground: [streetY, look.shine * scale],
+      // The floor shines from where she stands, not from its far edge.
+      ground: [streetY + DEPTH.figure * scale, look.shine * scale],
       wetness: look.wetness,
       time: REDUCED_MOTION ? 0 : this.time,
       grain: 0.04,
@@ -354,7 +524,7 @@ export class Renderer {
     for (const { art, x, height, isBoard } of this.level.props)
       if (isBoard) {
         this.groundShadow(x, height * 0.45, 0.75);
-        this.art(art, x, height, 0, backdrop);
+        this.art(art, x, height, 0, backdrop, 1, DEPTH.backdrop);
       }
     gl.startFront();
     this.drawPropShadows();
@@ -368,7 +538,9 @@ export class Renderer {
           -prop.base,
           prop.isBackdrop ? backdrop : undefined,
           prop.stretch,
+          prop.isBackdrop ? DEPTH.backdrop : DEPTH.prop,
         );
+    this.drawClumps(false);
     for (const gate of game.gates) this.drawGate(gate.x, gate.open);
     if (this.level.cable) this.drawCable(this.level.cable);
     if (game.coffins) this.drawCoffins(game);
@@ -569,9 +741,16 @@ export class Renderer {
     const piece = LADDER_RUNGS * RUNG;
     const end = height + 60;
     for (let start = FIRST_RUNG - RUNG / 2 - piece; start < end; start += piece) {
-      const from = max(0, start);
+      const from = max(-12, start);
       const to = min(end, start + piece);
       const uv = [0, 1 - (to - start) / piece, 1, 1 - (from - start) / piece];
+      const box = [this.screenX(x - LADDER_WIDTH / 2), this.screenY(-to)];
+      const size = [LADDER_WIDTH * scale, (to - from) * scale];
+      this.gl.shadow(this.assets.art.ladder, [box[0] - 22 * scale, box[1] + 12 * scale, ...size], uv, {
+        color: BLACK,
+        opacity: 0.5,
+        blur: 2,
+      });
       this.gl.image(
         this.assets.art.ladder,
         this.screenX(x - LADDER_WIDTH / 2),
@@ -590,7 +769,9 @@ export class Renderer {
     const unitWidth = (GATE_HEIGHT * texture.width) / texture.height;
     if (!this.isVisible(x - unitWidth / 2, unitWidth)) return;
     const left = this.screenX(x - unitWidth / 2);
-    const top = this.screenY(-GATE_HEIGHT);
+    const top = this.screenY(DEPTH.prop - GATE_HEIGHT);
+    for (const side of [-1, 1]) this.groundShadow(x + side * unitWidth * 0.4, unitWidth * 0.16, 0.85);
+    if (open < 0.5) this.groundShadow(x, unitWidth * 0.3, 0.7);
     const width = unitWidth * scale;
     const height = GATE_HEIGHT * scale;
     const pillar = this.level.scenery.gatePillar ?? 0.2;
@@ -655,7 +836,7 @@ export class Renderer {
     gl.spot(shapes.halo, this.screenX(x), this.screenY(-330), 780 * scale, rgb('#b8641e'), 0.3 * power);
     gl.image(shapes.halo, this.screenX(x - 560), this.screenY(-40), 1120 * scale, 150 * scale, {
       tint: rgb('#d08a3a'),
-      opacity: 0.3 * power,
+      opacity: 0.2 * power,
     });
     for (let i = 0; i < 18; i++) {
       const t = (time * (1.1 + (i % 4) * 0.2) + i * 0.618) % 1;
@@ -666,7 +847,7 @@ export class Renderer {
       gl.spot(
         shapes.halo,
         this.screenX(px),
-        this.screenY(-250 - 250 * t),
+        this.screenY(-235 - 250 * t),
         size * scale,
         tint,
         0.75 * (1 - t),
@@ -698,7 +879,7 @@ export class Renderer {
       gl.image(
         texture,
         this.screenX(x - width / 2),
-        this.screenY(-height - size / 2),
+        this.screenY(DEPTH.backdrop - height - size / 2),
         width * scale,
         size * scale,
         { opacity, tint: CHALK },
@@ -733,7 +914,7 @@ export class Renderer {
     this.art('street-lamp', lamp.x + 190, 1100);
     if (lamp.hasLever) {
       const lever = this.assets.art[lamp.lit ? 'lever-on' : 'lever-off'];
-      gl.spot(lever, this.screenX(lamp.x), this.screenY(-330), 120 * scale);
+      gl.spot(lever, this.screenX(lamp.x), this.screenY(-330 + DEPTH.prop), 120 * scale);
     }
     if (lamp.lit) {
       const x = this.screenX(lamp.x + LANTERN.x - 34);
@@ -754,7 +935,7 @@ export class Renderer {
       size,
       anchor,
       x: this.screenX(snuffer.x),
-      y: this.streetY + (12 + sin(this.time * 2.2 + snuffer.id) * 9) * this.scale,
+      y: this.streetY + (DEPTH.figure - 4 + sin(this.time * 2.2 + snuffer.id) * 9) * this.scale,
       dir: snuffer.dir > 0 || snuffer.frame === 'stare' ? 1 : -1,
       width: texture.width * size,
       height: texture.height * size,
@@ -774,7 +955,12 @@ export class Renderer {
       const { opacity } = game.watchers[i];
       if (opacity <= 0 || !this.isVisible(watcher.x - 300, 600)) return;
       const { texture, size, left, top } = this.placeWatcher(watcher);
-      this.creature(texture, left, top, size, 1, { tint: WATCHER, opacity: opacity * 0.95, sway: 0.03 });
+      this.creature(texture, left, top, size, 1, {
+        tint: WATCHER,
+        opacity: opacity * 0.95,
+        sway: 0.03,
+        isGrounded: false,
+      });
     });
   }
 
@@ -842,8 +1028,18 @@ export class Renderer {
       const x = this.screenX(figureX);
       if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
       const left = dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      this.groundShadow(figureX, shadow, 0.7, lift);
-      this.creature(texture, left, this.screenY(sink - lift) - texture.height * size, size, dir, { sway });
+      this.groundShadow(figureX, shadow, 0.85, lift - DEPTH.figure);
+      this.creature(
+        texture,
+        left,
+        this.screenY(DEPTH.figure + sink - 6 - lift) - texture.height * size,
+        size,
+        dir,
+        {
+          sway,
+          isGrounded: lift < 5,
+        },
+      );
     }
   }
 
@@ -925,7 +1121,7 @@ export class Renderer {
     const turn = Math.cos(progress * 40);
     const width = 240 * scale;
     const height = (width * texture.height) / texture.width;
-    const top = this.screenY(-350) - height * 0.12 * turn;
+    const top = this.screenY(-350 + DEPTH.prop) - height * 0.12 * turn;
     const uv = turn > 0 ? undefined : [0, 1, 1, 0];
     const size = max(0.12, Math.abs(turn)) * height;
     this.gl.image(texture, this.screenX(x + 225), turn > 0 ? top : top - size, width, size, { uv });
@@ -970,7 +1166,7 @@ export class Renderer {
       const { texture, size, anchor, x, y, dir, width, height } = this.placeSnuffer(snuffer);
       if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
       const left = dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      this.groundShadow(snuffer.x, 190, 0.55 * snuffer.opacity);
+      this.groundShadow(snuffer.x, 190, 0.6 * snuffer.opacity, -DEPTH.figure);
       this.creature(texture, left, y - height, size, dir, { opacity: snuffer.opacity, sway: 0.035 });
     }
   }
@@ -1002,7 +1198,7 @@ export class Renderer {
     return {
       drawn: phoneDrawn,
       x: this.screenX(heroine.x) + heroine.drawFacing * (2 - heroine.squash) * forward * this.scale,
-      y: this.screenY(heroine.y + 3) - up * heroine.squash * heroine.breathScale * this.scale,
+      y: this.screenY(heroine.y + this.stance) - up * heroine.squash * heroine.breathScale * this.scale,
     };
   }
 
@@ -1011,12 +1207,26 @@ export class Renderer {
     const frame = heroineFrames[heroine.frame];
     const texture = this.assets.heroine[heroine.frame];
     const x = this.screenX(heroine.x);
-    const y = this.screenY(heroine.y + 3);
+    const y = this.screenY(heroine.y + this.stance);
     const size = scale / frame.pixelsPerUnit;
     const sizeX = heroine.drawFacing * (2 - heroine.squash) * size;
     const sizeY = heroine.squash * heroine.breathScale * size;
 
     if (heroine.action === '' || heroine.isFainted) this.drawShadow(heroine, x);
+    const isOnStreet = heroine.y > -3 && !isPit(this.level.floorAt(heroine.x, heroine.y));
+    if (heroine.action === '')
+      this.castShadows(
+        texture,
+        [
+          x - frame.anchor[0] * Math.abs(sizeX) * (sizeX > 0 ? 1 : texture.width / frame.anchor[0] - 1),
+          y - frame.anchor[1] * sizeY,
+          texture.width * Math.abs(sizeX),
+          (isOnStreet ? frame.anchor[1] : texture.height) * sizeY,
+        ],
+        sizeX > 0 ? [0, 0, 1, frame.anchor[1] / texture.height] : [1, 0, 0, frame.anchor[1] / texture.height],
+        heroine.x,
+        { strength: 0.9, onGround: isOnStreet },
+      );
 
     const tip = this.phoneTip(heroine);
     if (tip && !tip.drawn && !heroine.action) {
@@ -1050,7 +1260,51 @@ export class Renderer {
       [-margin / width, -margin / height, 1 + margin / width, 1 + margin / height],
       [(rimWidth / width) * heroine.drawFacing, rimWidth / height],
       this.moonlight,
+      this.airAt(heroine.x, heroine.y - 330, {
+        mist: 0.14,
+        mirrored: heroine.drawFacing < 0,
+        isHeroine: true,
+      }),
     );
+  }
+
+  /** On the street she stands closer to the viewer than on a narrow edge. Moves smoothly between both. */
+  stepStance(dt, { heroine, level }) {
+    const floor = level.floorAt(heroine.x, heroine.y);
+    const isOnProp = level.solids.some((s) => !s.isRoof && s.bottom === 0 && s.top === -floor);
+    const target = floor === 0 ? DEPTH.figure : isOnProp ? DEPTH.prop + 4 : 6;
+    this.stance ??= target;
+    this.stance += (target - this.stance) * (1 - exp(-dt * 14));
+  }
+
+  /**
+   * Weeds, leaves, rubble or snow around the foot of things, so they look settled. Those in front also pass
+   * before the characters.
+   */
+  drawClumps(inFront) {
+    const { clumps } = this.level.scenery;
+    if (!clumps || !this.assets.art[clumps[0]]) return;
+    this.level.clumps ??= placeClumps(this.level, this.assets.art);
+    for (const { art, x, height, isFront, flip } of this.level.clumps) {
+      if (isFront !== inFront) continue;
+      const texture = this.assets.art[art];
+      const width = (height * texture.width) / texture.height;
+      if (!this.isVisible(x - width / 2, width)) continue;
+      const { scale } = this;
+      const depth = isFront ? DEPTH.front + 16 : DEPTH.prop + 12;
+      this.gl.creature(
+        texture,
+        [this.screenX(x - width / 2), this.screenY(depth - height), width * scale, height * scale],
+        flip ? [1, 0, 0, 1] : [0, 0, 1, 1],
+        {
+          pixel: [0.004, 0.01],
+          rimColor: this.moonlight,
+          rimAmount: 0.15,
+          time: 0,
+          air: this.airAt(x, 0, { mist: 0, mirrored: flip }),
+        },
+      );
+    }
   }
 
   drawShadow(heroine, x) {
@@ -1061,10 +1315,17 @@ export class Renderer {
     const lying = heroine.frame === 'faint-3';
     const radius = (lying ? 330 : 105) * scale * max(0.5, 1 + altitude / 700);
     const centerX = x + (lying ? 110 * heroine.facing * scale : 0);
-    this.gl.image(this.shapes.disc, centerX - radius, this.screenY(ground - 7), radius * 2, 24 * scale, {
-      tint: BLACK,
-      opacity: 0.5 * max(0.2, 1 + altitude / 500),
-    });
+    this.gl.image(
+      this.shapes.disc,
+      centerX - radius,
+      this.screenY(ground + this.stance - 11),
+      radius * 2,
+      24 * scale,
+      {
+        tint: BLACK,
+        opacity: 0.7 * max(0.2, 1 + altitude / 500),
+      },
+    );
   }
 
   // ------------------------------------------------------------------ atmosphere
@@ -1151,7 +1412,14 @@ export class Renderer {
       gl.spot(shapes.halo, this.screenX(x), this.screenY(-330), 520 * scale, rgb('#a8742a'), 0.5 * burn);
       for (const [dx, height] of FLAMES) {
         const size = (16 + 3 * sin(time * 9 + dx)) * scale;
-        gl.spot(shapes.halo, this.screenX(x + dx), this.screenY(-height), size * 2, rgb('#ffcf70'), burn);
+        gl.spot(
+          shapes.halo,
+          this.screenX(x + dx),
+          this.screenY(DEPTH.prop - height),
+          size * 2,
+          rgb('#ffcf70'),
+          burn,
+        );
       }
     }
     for (const fire of fires) this.drawFire(fire);

@@ -50,7 +50,8 @@ export class Level {
    * Art of the layers behind the street, and the colour of the fog between them. `middle` is a row of shapes
    * lost in the fog, and `front` things close to the lens as [art, height, how far below the screen]. `look` is the finishing
    * touch: how wet the ground is, how deep it shines, and the colour of its shadows and lights. `bed` is the
-   * sound of the place.
+   * sound of the place. `clumps` are the details that gather at the foot of things, and `air` what
+   * the place does to the colours of everything in it.
    */
   scenery = {
     sky: 'sky',

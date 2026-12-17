@@ -61,6 +61,15 @@ Each level sets its `scenery.look` in `map.js`: how wet the ground is, how deep 
 
 `LEAN` in `renderer.js` says how much the wind moves each object. `LIT_WINDOWS` and `PORTRAITS` in `ambience.js` hold positions measured on the art, so measure them again if that art changes.
 
+## Putting things in the place
+
+Drawings come with their own neutral light, so the renderer does the rest:
+
+- **Depth.** The floor is seen a little from above. `DEPTH` in `renderer.js` says how far into it each kind of thing stands: scenery at the back, characters closer, hiding spots in front. Collisions do not know about it.
+- **Shadows.** `castShadows` draws two from the same picture: one on the ground towards the viewer, and a soft one on the wall behind. They fall away from the nearest light, or from the moon.
+- **Light.** `airAt` gives each figure the colour of the night, light that comes back from the ground, the nearest lamp, candle or fire on one side, and mist at its foot. Her cyan soles are left alone. `scenery.air` sets the colours of each level.
+- **Clumps.** Weeds, leaves, rubble or snow gather at the foot of things (`scenery.clumps`, placed by `placeClumps`). They keep away from rugs, broken china, ice, boardwalks and water, because those change how she plays.
+
 ## What covers what
 
 The alpha of the scene buffer remembers what stands in front of the walls. Light that comes from a wall (lit windows, chalk, the eyes of the portraits) uses `blendAddBehind` and `openBehind`, so people and furniture cover it. Draw anything that belongs to the wall before `startFront`.

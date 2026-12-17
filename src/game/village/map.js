@@ -38,6 +38,8 @@ level.scenery = {
   moonlight: [0.72, 0.92, 1],
   weather: 'snow',
   bed: 'mountain',
+  clumps: ['snow-clump-0', 'snow-clump-1', 'snow-clump-2', 'snow-clump-3'],
+  air: { ambient: [0.9, 0.95, 1], bounce: [0.26, 0.34, 0.4], mist: '#5d8fa6' },
   look: { wetness: 0.1, shine: 70, shade: [0.8, 0.94, 1.16], light: [0.95, 1.02, 1.08] },
   middle: { art: ['snow-pine', 'cabin', 'snow-pine', 'snow-pine', 'inn'], height: 1500, step: 1100 },
 };

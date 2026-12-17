@@ -26,6 +26,9 @@ level.scenery = {
   groundTop: 3,
   isIndoors: true,
   mist: 0.35,
+  // Not the plaster one: it looks like the broken china, which is a trap.
+  clumps: ['mansion-clump-1', 'mansion-clump-2', 'mansion-clump-3'],
+  air: { ambient: [0.96, 0.96, 0.84], bounce: [0.12, 0.11, 0.05], mist: '#1d2a1e' },
   look: { wetness: 0.3, shine: 120, shade: [0.96, 0.98, 0.9], light: [1.1, 1.02, 0.88] },
   bed: 'house',
 };

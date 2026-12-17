@@ -327,7 +327,9 @@ export class Ambience {
   drawCrows(game) {
     const { view } = this;
     const { assets, gl, scale, time } = view;
-    view.level.crows.forEach(({ x, height }, i) => {
+    view.level.crows.forEach(({ x, height: perch }, i) => {
+      // Things on the street are drawn a little lower than their height says, and roofs are not.
+      const height = perch < 1190 ? perch - 12 : perch;
       const { flying, dir } = game.crows[i];
       if (flying > 6) return;
       const t = flying ?? 0;

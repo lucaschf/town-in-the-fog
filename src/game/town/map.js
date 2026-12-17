@@ -41,6 +41,8 @@ export const level = new Level(FACADE_RATIO, SHAPES);
 const { hidingSpot, ladder, mark, pits, prop, solidProp } = level;
 const building = (art, x, height = ROOF, walkable = true) => level.building(art, x, height, walkable);
 
+level.scenery.clumps = ['town-clump-0', 'town-clump-1', 'town-clump-2', 'town-clump-3'];
+level.scenery.air = { ambient: [0.9, 0.97, 0.89], bounce: [0.1, 0.16, 0.12], mist: '#1f4a3a' };
 level.scenery.look = { wetness: 0.62, shine: 170, shade: [0.86, 1, 0.94], light: [1.04, 1.03, 0.94] };
 level.scenery.weather = 'drizzle';
 level.scenery.bed = 'street';

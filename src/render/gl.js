@@ -24,6 +24,58 @@ void main() {
   gl_FragColor = c * tint.a;
 }`;
 
+/**
+ * Puts a drawing in the air of the place: the colour of the night on it, darker towards the ground, light
+ * that comes back from the ground, the nearest lamp or fire on one side, and the mist around its foot.
+ * `lamp` is the direction of that light in texture space, and how strong it is.
+ */
+const AIR = `
+uniform vec3 ambient, bounce, lampColor;
+uniform vec4 mist;
+uniform vec3 lamp;
+vec3 inTheAir(vec3 color, float alpha, vec2 p, float lampEdge) {
+  float low = smoothstep(.35, 1., p.y);
+  color *= ambient * (1. - .42 * low * low);
+  float grey = dot(color, vec3(.3, .59, .11));
+  color += bounce * (grey + .05 * alpha) * low;
+  float side = clamp(.5 + (p.x - .5) * lamp.x * 1.3 + (p.y - .5) * lamp.y * .6, 0., 1.);
+  color += lampColor * lamp.z * (color * 1.1 * side + lampEdge * .5 * alpha);
+  return mix(color, mist.rgb * alpha, mist.a * low * low);
+}`;
+
+/**
+ * The shadow of a drawing. On the ground it lies towards the viewer, so the quad leans by skew, and the
+ * shadow fades with the distance. On a wall it is only a soft copy.
+ */
+const SHADOW_VERTEX = `
+attribute vec2 corner;
+uniform vec4 rect, uv;
+uniform vec2 resolution;
+uniform float skew;
+varying vec2 at;
+varying float far;
+void main() {
+  at = mix(uv.xy, uv.zw, corner);
+  far = corner.y;
+  vec2 p = rect.xy + corner * rect.zw;
+  p.x += skew * corner.y;
+  gl_Position = vec4(p.x / resolution.x * 2. - 1., 1. - p.y / resolution.y * 2., 0, 1);
+}`;
+
+const SHADOW_FRAGMENT = `
+precision mediump float;
+varying vec2 at;
+varying float far;
+uniform sampler2D image;
+uniform vec3 color;
+uniform float opacity, fade, blur;
+void main() {
+  vec2 inside = step(vec2(0.), at) * step(at, vec2(1.));
+  float a = texture2D(image, at, blur + 1.5 * far * fade).a * inside.x * inside.y;
+  a *= opacity * (1. - fade * far);
+  gl_FragColor = vec4(color * a, a);
+}`;
+
 /** Creatures and things: the same moonlight rim as the heroine, cloth that sways, plants that bend. */
 const CREATURE_FRAGMENT = `
 precision highp float;
@@ -33,6 +85,7 @@ uniform vec2 pixel;
 uniform vec3 rimColor;
 uniform vec3 tint;
 uniform float opacity, sway, lean, rimAmount, time;
+${AIR}
 vec4 sampleInside(vec2 p) {
   // Plants bend from the foot, and what hangs swings from the top.
   float bend = lean > 0. ? 1. - p.y : p.y;
@@ -47,7 +100,13 @@ void main() {
   float covered = 0.;
   for (int i = 1; i <= 3; i++) covered += sampleInside(at + pixel * float(i) * vec2(1., -.75)).a;
   float rim = clamp(c.a - covered / 3., 0., 1.);
-  gl_FragColor = vec4(mix(c.rgb * tint, rimColor * c.a, rim * rimAmount), c.a) * opacity;
+  float lampEdge = 0.;
+  if (lamp.z > .01) {
+    for (int i = 1; i <= 3; i++) lampEdge += sampleInside(at + abs(pixel) * float(i) * 1.6 * lamp.xy).a;
+    lampEdge = clamp(1. - lampEdge / 3. / max(c.a, .01), 0., 1.);
+  }
+  vec3 color = inTheAir(c.rgb * tint, c.a, at, lampEdge);
+  gl_FragColor = vec4(mix(color, rimColor * c.a, rim * rimAmount), c.a) * opacity;
 }`;
 
 /** Heroine: moonlight rim on the upper right edges and a glow around the cyan soles. */
@@ -57,6 +116,7 @@ varying vec2 at;
 uniform sampler2D image;
 uniform vec2 pixel;
 uniform vec3 rimColor;
+${AIR}
 vec4 sampleInside(vec2 p) {
   vec2 inside = step(vec2(0.), p) * step(p, vec2(1.));
   return texture2D(image, p) * inside.x * inside.y;
@@ -66,7 +126,15 @@ void main() {
   float covered = 0.;
   for (int i = 1; i <= 3; i++) covered += sampleInside(at + pixel * float(i) * vec2(1., -.75)).a;
   float rim = clamp(c.a - covered / 3., 0., 1.);
-  vec3 color = mix(c.rgb, rimColor * c.a, rim * .85);
+  float lampEdge = 0.;
+  if (lamp.z > .01) {
+    for (int i = 1; i <= 3; i++) lampEdge += sampleInside(at + abs(pixel) * float(i) * 1.6 * lamp.xy).a;
+    lampEdge = clamp(1. - lampEdge / 3. / max(c.a, .01), 0., 1.);
+  }
+  // The cyan of her soles is the one colour the place does not touch.
+  float isSole = smoothstep(.35, .6, c.b) * smoothstep(.15, .4, min(c.b, c.g) - c.r);
+  vec3 air = mix(inTheAir(c.rgb, c.a, at, lampEdge), c.rgb, isSole);
+  vec3 color = mix(air, rimColor * c.a, rim * .7);
   float glow = 0.;
   for (int i = 0; i < 10; i++) {
     float angle = float(i) * .6283;
@@ -183,7 +251,16 @@ export class Gl {
     gl.disable(gl.DEPTH_TEST);
 
     this.quadProgram = this.program(QUAD_FRAGMENT, ['rect', 'uv', 'resolution', 'tint', 'haze', 'blur']);
-    this.heroineProgram = this.program(HEROINE_FRAGMENT, ['rect', 'uv', 'resolution', 'pixel', 'rimColor']);
+    const air = ['ambient', 'bounce', 'lampColor', 'mist', 'lamp'];
+    this.heroineProgram = this.program(HEROINE_FRAGMENT, [
+      ...['rect', 'uv', 'resolution', 'pixel', 'rimColor'],
+      ...air,
+    ]);
+    this.shadowProgram = this.program(
+      SHADOW_FRAGMENT,
+      ['rect', 'uv', 'resolution', 'skew', 'color', 'opacity', 'fade', 'blur'],
+      SHADOW_VERTEX,
+    );
 
     this.creatureProgram = this.program(CREATURE_FRAGMENT, [
       'rect',
@@ -197,6 +274,7 @@ export class Gl {
       'lean',
       'rimAmount',
       'time',
+      ...air,
     ]);
 
     this.brightProgram = this.program(BRIGHT_FRAGMENT, ['rect', 'uv', 'resolution', 'pixel']);
@@ -234,7 +312,7 @@ export class Gl {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
-  program(fragment, uniforms) {
+  program(fragment, uniforms, vertex = VERTEX) {
     const { gl } = this;
     const compile = (type, source) => {
       const shader = gl.createShader(type);
@@ -244,7 +322,7 @@ export class Gl {
       return shader;
     };
     const handle = gl.createProgram();
-    gl.attachShader(handle, compile(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(handle, compile(gl.VERTEX_SHADER, vertex));
     gl.attachShader(handle, compile(gl.FRAGMENT_SHADER, fragment));
     gl.bindAttribLocation(handle, 0, 'corner');
     gl.linkProgram(handle);
@@ -430,7 +508,51 @@ export class Gl {
     this.image(texture, x - radius, y - radius, radius * 2, radius * 2, { tint, opacity });
   }
 
-  heroine(texture, rect, uv, pixel, rimColor) {
+  /** @param {{ambient:number[], bounce:number[], mist:number[], lamp:number[], lampColor:number[]}} air */
+  setAir(at, { ambient, bounce, mist, lamp, lampColor }) {
+    const { gl } = this;
+    gl.uniform3f(at.ambient, ...ambient);
+    gl.uniform3f(at.bounce, ...bounce);
+    gl.uniform4f(at.mist, ...mist);
+    gl.uniform3f(at.lamp, ...lamp);
+    gl.uniform3f(at.lampColor, ...lampColor);
+  }
+
+  /** `skew` is how far the end of the shadow moves sideways, in pixels. */
+  shadow(texture, rect, uv, { color, opacity, skew = 0, fade = 0, blur = 0 }) {
+    const { gl } = this;
+    const { handle, at } = this.shadowProgram;
+    gl.useProgram(handle);
+    gl.uniform2f(at.resolution, this.width, this.height);
+    gl.bindTexture(gl.TEXTURE_2D, texture.handle);
+    gl.uniform4f(at.rect, ...rect);
+    gl.uniform4f(at.uv, ...uv);
+    gl.uniform3f(at.color, ...color);
+    gl.uniform1f(at.opacity, opacity);
+    gl.uniform1f(at.skew, skew);
+    gl.uniform1f(at.fade, fade);
+    gl.uniform1f(at.blur, blur);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.useQuads();
+  }
+
+  /** Only draws inside a rectangle of pixels until `unclip`. */
+  clip(x, y, width, height) {
+    const { gl } = this;
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(
+      Math.round(x),
+      Math.round(this.height - y - height),
+      Math.max(0, Math.round(width)),
+      Math.max(0, Math.round(height)),
+    );
+  }
+
+  unclip() {
+    this.gl.disable(this.gl.SCISSOR_TEST);
+  }
+
+  heroine(texture, rect, uv, pixel, rimColor, air) {
     const { gl } = this;
     const { handle, at } = this.heroineProgram;
     gl.useProgram(handle);
@@ -440,6 +562,7 @@ export class Gl {
     gl.uniform4f(at.uv, ...uv);
     gl.uniform2f(at.pixel, ...pixel);
     gl.uniform3f(at.rimColor, ...rimColor);
+    this.setAir(at, air);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.useQuads();
   }
@@ -448,7 +571,7 @@ export class Gl {
     texture,
     rect,
     uv,
-    { pixel, rimColor, time, tint = WHITE, opacity = 1, sway = 0, lean = 0, rimAmount = 0.5 },
+    { pixel, rimColor, time, air, tint = WHITE, opacity = 1, sway = 0, lean = 0, rimAmount = 0.5 },
   ) {
     const { gl } = this;
     const { handle, at } = this.creatureProgram;
@@ -465,6 +588,7 @@ export class Gl {
     gl.uniform1f(at.lean, lean);
     gl.uniform1f(at.rimAmount, rimAmount);
     gl.uniform1f(at.time, time % 1000);
+    this.setAir(at, air);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.useQuads();
   }

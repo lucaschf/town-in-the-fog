@@ -21,6 +21,8 @@ export const level = new Level(
 const { building, mud, pits, prop, solidProp } = level;
 
 level.scenery = { sky: 'sky', far: 'cemetery-far', ground: 'cemetery-ground', fog: '#7fb6a0' };
+level.scenery.clumps = ['graves-clump-0', 'graves-clump-1', 'graves-clump-2', 'graves-clump-3'];
+level.scenery.air = { ambient: [0.88, 0.96, 0.94], bounce: [0.08, 0.14, 0.12], mist: '#1f5550' };
 level.scenery.look = { wetness: 0.12, shine: 90, shade: [0.78, 0.98, 1.1], light: [0.97, 1.04, 1.02] };
 level.scenery.bed = 'graves';
 level.scenery.mist = 1.6;

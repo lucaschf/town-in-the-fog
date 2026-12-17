@@ -5,6 +5,21 @@ import postmanFrames from './postman-frames.json';
 import snufferFrames from './snuffer-frames.json';
 
 const ART = [
+  'graves-clump-0',
+  'graves-clump-1',
+  'graves-clump-2',
+  'graves-clump-3',
+  'mansion-clump-1',
+  'mansion-clump-2',
+  'mansion-clump-3',
+  'snow-clump-0',
+  'snow-clump-1',
+  'snow-clump-2',
+  'snow-clump-3',
+  'town-clump-0',
+  'town-clump-1',
+  'town-clump-2',
+  'town-clump-3',
   'apartments',
   'armchair',
   'avalanche',
