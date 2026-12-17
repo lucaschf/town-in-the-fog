@@ -89,7 +89,7 @@ export class Cemetery extends Game {
     const { flags } = this;
     const items = [];
     if (!flags.hasCrank) items.push({ kind: 'crank', x: CRANK_X, height: 980 });
-    if (!flags.readDigger) items.push({ kind: 'note', x: AVENUE + 4800, height: 420 });
+    if (!flags.readDigger) items.push({ kind: 'note', x: AVENUE + 4750, height: 420 });
     return items;
   }
 
@@ -109,7 +109,7 @@ export class Cemetery extends Game {
   addInteractions(add) {
     const { flags } = this;
     add(1650, 0, 190, 'read', 0, () => this.read('mourners'));
-    add(AVENUE + 4800, 0, 130, 'read', 0, () => this.read('digger'));
+    add(AVENUE + 4750, 0, 130, 'read', 0, () => this.read('digger'));
     if (!flags.hasCrank) add(CRANK_X, -980, 220, 'takeCrank', 0, () => this.takeCrank());
     if (!flags.gate1Open) this.addWinch(add, WINCH_1, 'winch1', 'gate1Open');
     if (!flags.gate2Open) this.addWinch(add, WINCH_2, 'winch2', 'gate2Open');

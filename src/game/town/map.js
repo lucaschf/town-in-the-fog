@@ -51,12 +51,10 @@ level.scenery.middle = {
 };
 level.scenery.front = {
   art: [
-    ['weeds', 620, 200],
-    ['weeds', 760, 300],
-    ['bicycle', 620, 250],
-    ['weeds', 540, 150],
+    ['weeds', 900, 420],
+    ['weeds', 1150, 560],
   ],
-  step: 2600,
+  step: 3600,
 };
 
 /** Low obstacles can be cleared with a running jump. */
@@ -92,19 +90,21 @@ ladder(building('cinema', 11390), ROOF, -1);
 lamp(9350);
 lamp(10950);
 lamp(12650);
-dumpster(10300);
+dumpster(10560);
 bush(13420);
 prop('fuse-box', 13900, 640);
 
 // ---------------------------------------------------------------- 3. Blackout market
 export const GATE_2 = 25500;
-prop('notice-board', 15250, 620);
 lamp(15650, { lit: false, hasLever: true });
 building('police-station', 15800);
+export const DIARY_X = 16400;
+prop('notice-board', DIARY_X, 620);
 dumpster(17580);
 building('grocery', 17900);
 lamp(18250, { lit: false, hasLever: true });
-prop('phone-booth', 18600, 900);
+export const BOOTH_X = 18820;
+prop('phone-booth', BOOTH_X, 900);
 bush(19480);
 building('apartments', 19700);
 lamp(20600, { lit: false, hasLever: true });
@@ -188,20 +188,20 @@ prop('cemetery-gate', LEVEL_END, 1500);
 
 // Things people left behind. They are behind her and block nothing.
 for (const [art, height, places] of [
-  ['utility-pole', 1300, [3050, 8960, 23940, YARD + 1820, YARD + 8020, LINE_3 + 4300, CHASE + 6300]],
-  ['bicycle', 400, [12310, 20070, LINE_3 + 3160, CHASE + 3700]],
+  ['utility-pole', 1300, [3050, 8960]],
+  ['bicycle', 400, [12310, LINE_3 + 3160, CHASE + 3700]],
   ['rubble', 300, [11790, YARD + 6600, CHASE + 11200, CHASE + 18580]],
-  ['bench', 370, [-100, 8400, 16670, CHASE + 8400]],
-  ['street-clock', 1150, [7450, 25940, LINE_3 + 9130, SUNKEN_STREET + 10400]],
+  ['bench', 370, [-100, 8400, CHASE + 8400]],
+  ['street-clock', 1000, [7480, SUNKEN_STREET + 9790]],
   ['baby-carriage', 440, [5680, CHASE + 900]],
   [
     'weeds',
     400,
-    [-250, 2890, 5650, 7480, 12510, 16750, 21610, YARD + 1960, YARD + 6280, LINE_3 + 3250, CHASE + 15700],
+    [-250, 2890, 5650, 7480, 12510, 17120, 21610, YARD + 1960, YARD + 6280, LINE_3 + 3250, CHASE + 15700],
   ],
-  ['suitcases', 330, [-590, 6500, 21980, CHASE + 13100]],
-  ['mailbox', 480, [1760, 9660, 19040, YARD + 5490, LINE_3 + 2520]],
-  ['hydrant', 290, [3660, 11250, 20430, LINE_3 + 1200, CHASE + 10640]],
+  ['suitcases', 330, [-590, 6500, CHASE + 13100]],
+  ['mailbox', 480, [19180, YARD + 5490, LINE_3 + 2520]],
+  ['hydrant', 290, [3660, 11250, LINE_3 + 1200, CHASE + 10640]],
 ])
   for (const x of places) prop(art, x, height, { isBackdrop: true });
 
@@ -212,7 +212,6 @@ level.crows = [
   { x: 9900, height: ROOF },
   { x: 10120, height: ROOF },
   { x: 14100, height: 0 },
-  { x: 25940, height: 1130 },
   { x: YARD + 3200, height: 920 },
   { x: YARD + 8700, height: 0 },
   { x: LINE_3 + 230, height: 590 },
@@ -226,15 +225,14 @@ level.darkZones = [
 ];
 
 // Signs the lamplighters left for each other.
-mark('warning', 2080, 620, 420);
-mark('hide', 10060, 900, 400);
-mark('lure', 16250, 640, 380);
-mark('breath', 17080, 700, 340);
-mark('key', 22330, 620, 400);
-mark('two', YARD + 420, 560, 420);
-mark('line', LINE_3 + 1480, 640, 420);
-mark('hide', LINE_3 + 6200, 900, 380);
-mark('twelve', CHASE + 20, 620, 460);
+mark('warning', 1920);
+mark('hide', 9970, 'hoarding', 0.8);
+mark('lure', 20080);
+mark('key', 22240);
+mark('breath', 24060);
+mark('two', YARD + 420);
+mark('line', LINE_3 - 670, 'wide-hoarding', 0.85);
+mark('twelve', CHASE + 20, 'wide-hoarding');
 
 // In the gaps between buildings, and one on a roof.
 level.watchers = [

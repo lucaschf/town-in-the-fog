@@ -152,7 +152,7 @@ export function playTown({ reaction = 0.25 } = {}) {
   use();
   until(() => heroine.x > GATE_1 + 300, { dir: 1, run: true }, 12);
   wait(0.5);
-  walkTo(15250);
+  walkTo(16400);
   readNote();
 
   // 3. Blackout market

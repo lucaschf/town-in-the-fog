@@ -242,6 +242,7 @@ def main():
     cut_objects("cemetery-buildings", ["crypt", "chapel", "niches", "bell-tower"])
     cut_objects("cemetery-props", CEMETERY_PROPS, rows=2)
     cut_objects("cemetery-props-2", CEMETERY_PROPS_2, rows=2)
+    cut_objects("boards", ["hoarding", "wide-hoarding", "slate", "canvas"], rows=2)
     cut_objects("mansion-furniture", MANSION_FURNITURE, rows=2)
     cut_objects("mansion-objects", MANSION_OBJECTS, rows=2)
     cut_objects("housekeeper", ["stand", "listen", "search", "stare"], HOUSEKEEPER)

@@ -1,5 +1,7 @@
 import { Game } from '../game.js';
 import {
+  BOOTH_X,
+  DIARY_X,
   CHASE,
   GATE_1,
   GATE_2,
@@ -91,7 +93,7 @@ export class Town extends Game {
     const items = [];
     if (!flags.hasFuse) items.push({ kind: 'fuse', x: FUSE_X, height: ROOF });
     if (!flags.hasKey) items.push({ kind: 'key', x: KEY_X, height: ROOF });
-    if (!flags.readChild) items.push({ kind: 'note', x: 18600, height: 420 });
+    if (!flags.readChild) items.push({ kind: 'note', x: BOOTH_X, height: 420 });
     if (!flags.readLetter) items.push({ kind: 'note', x: YARD + 6150, height: 420 });
     return items;
   }
@@ -104,8 +106,8 @@ export class Town extends Game {
   addInteractions(add) {
     const { flags } = this;
     add(1150, 0, 190, 'read', 0, () => this.read('warning'));
-    add(15250, 0, 190, 'read', 0, () => this.read('diary'));
-    add(18600, 0, 130, 'read', 0, () => this.read('child'));
+    add(DIARY_X, 0, 190, 'read', 0, () => this.read('diary'));
+    add(BOOTH_X, 0, 130, 'read', 0, () => this.read('child'));
     add(YARD + 6150, 0, 130, 'read', 0, () => this.read('letter'));
     add(LINE_3 + 250, 0, 190, 'read', 0, () => this.read('line3'));
     if (!flags.gate3Open) add(PANEL_X, 0, 210, 'noPower', 0, () => this.deny('line3'));

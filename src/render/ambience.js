@@ -159,7 +159,17 @@ export class Ambience {
       }
       if (state.lit < 0.99) view.rect(...rect, [0.02, 0.06, 0.06], 0.86 * (1 - state.lit));
       const flicker = seed > 0.8 && sin(time * 9) * sin(time * 2.3 + seed * 30) > 0.55 ? 0.35 : 1;
-      if (state.lit > 0.05) this.glows.push([rect, state.lit * flicker * (1 - 0.35 * state.figure)]);
+      // A board against the wall hides the lower part of the light.
+      const cover = view.level.props.reduce(
+        (most, prop) =>
+          prop.isBoard && abs(prop.x - center) < prop.height * 0.5 + (w * width) / 2
+            ? Math.max(most, prop.height * 0.94)
+            : most,
+        0,
+      );
+      rect[3] = Math.min(rect[3], (height * (1 - top) - cover) * scale);
+      if (state.lit > 0.05 && rect[3] > 2)
+        this.glows.push([rect, state.lit * flicker * (1 - 0.35 * state.figure)]);
     });
   }
 
@@ -202,8 +212,7 @@ export class Ambience {
   /** Lets the lit windows show through the darkness. */
   openWindows() {
     const { gl, shapes } = this.view;
-    for (const [[x, y, w, h], power] of this.glows)
-      gl.image(shapes.pixel, x, y, w, h, { opacity: 0.9 * power });
+    for (const [[x, y, w, h], power] of this.glows) gl.openBehind(shapes.pixel, x, y, w, h, 0.9 * power);
   }
 
   /** Drawn over the darkness, with additive blending. */

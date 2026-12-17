@@ -30,12 +30,10 @@ level.scenery.middle = {
 };
 level.scenery.front = {
   art: [
-    ['reeds', 640, 200],
-    ['reeds', 540, 130],
-    ['reeds', 760, 270],
-    ['root-arch', 700, 200],
+    ['reeds', 900, 420],
+    ['reeds', 1150, 560],
   ],
-  step: 2400,
+  step: 3200,
 };
 
 const tree = (x, height = 1900) => prop('dead-tree', x, height);
@@ -91,7 +89,7 @@ candles(AVENUE + 1900);
 sarcophagus(AVENUE + 3100);
 tree(AVENUE + 3700);
 statue(AVENUE + 4200);
-prop('phone-booth', AVENUE + 4800, 900);
+prop('notice-board', AVENUE + 4750, 620);
 building('crypt', AVENUE + 5300, TOMB);
 lowGraves(AVENUE + 6900);
 candles(AVENUE + 7700);
@@ -121,7 +119,7 @@ export const CHAPEL = ISLAND + 7700;
 building('chapel', CHAPEL + 900, 1900, false);
 statue(CHAPEL + 2400);
 sarcophagus(CHAPEL + 3300);
-building('niches', CHAPEL + 4000, TOMB, false);
+building('niches', CHAPEL + 3750, TOMB, false);
 candles(CHAPEL + 5300);
 statue(CHAPEL + 5900);
 export const WINCH_2 = CHAPEL + 6700;
@@ -129,7 +127,7 @@ prop('winch', WINCH_2, 520);
 statue(CHAPEL + 7300);
 candles(CHAPEL + 7600);
 export const GATE_2 = CHAPEL + 8900;
-building('bell-tower', CHAPEL + 9300, 2300, false);
+building('bell-tower', CHAPEL + 9650, 2300, false);
 level.darkZones = [[CHAPEL + 1800, GATE_2 - 200]];
 
 // ---------------------------------------------------------------- 6. They all wake up
@@ -151,20 +149,16 @@ prop('cemetery-gate', LEVEL_END, 1500);
 
 // Scenery. None of it blocks the way.
 for (const [art, height, places] of [
-  ['root-arch', 760, [6530]],
-  [
-    'iron-fence',
-    480,
-    [250, 1950, 5500, 8370, AVENUE + 250, AVENUE + 2500, AVENUE + 6400, CHAPEL + 350, CHAPEL + 9340],
-  ],
-  ['obelisk', 1150, [11410, PROCESSION + 10000]],
+  ['root-arch', 760, [AVENUE + 2560]],
+  ['iron-fence', 480, [250, 5500, 8370, AVENUE + 250, AVENUE + 6400, CHAPEL + 350]],
+  ['obelisk', 1150, [PROCESSION + 10000]],
   [
     'reeds',
     420,
     [AVENUE + 8250, AVENUE + 8780, AVENUE + 9200, ISLAND + 210, ISLAND + 1300, ISLAND + 2080, CHAPEL + 800],
   ],
   ['open-grave', 330, [3290, 9400, AVENUE + 5190, CHAPEL + 1970, PROCESSION + 1430, PROCESSION + 9600]],
-  ['urn', 620, [AVENUE + 5540, CHAPEL + 3900, PROCESSION + 12440]],
+  ['urn', 620, [AVENUE + 6520, PROCESSION + 12440]],
   ['wreath', 340, [1270, 3020, 6050, AVENUE + 4350, ISLAND + 1710, CHAPEL + 2550, PROCESSION + 5500]],
 ])
   for (const x of places) prop(art, x, height, { isBackdrop: true });

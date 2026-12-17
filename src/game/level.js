@@ -7,6 +7,17 @@ const PIT_DEPTH = 4000;
 
 export const isPit = (floor) => floor >= PIT_DEPTH;
 
+/**
+ * What the chalk signs are drawn on. `middle` is the height of the empty part of the board, measured from its
+ * foot, `shift` how far it is from the center, and `size` the height of a sign that fits in it.
+ */
+const BOARDS = {
+  hoarding: { height: 680, middle: 400, shift: 22, size: 330 },
+  'wide-hoarding': { height: 620, middle: 388, size: 290 },
+  slate: { height: 620, middle: 272, size: 330 },
+  canvas: { height: 560, middle: 262, size: 290 },
+};
+
 /** What a level is made of. Level files fill one of these with its builder functions. */
 export class Level {
   /** @type {{art:string,x:number,width:number,height:number}[]} */
@@ -95,8 +106,16 @@ export class Level {
     this.ladders.push({ x: corner + side * 130, height });
   };
 
-  mark = (art, x, height, size) => {
-    this.marks.push({ art: `mark-${art}`, x, height, size });
+  /** A chalk sign, with the board it is drawn on. */
+  mark = (art, x, board = 'hoarding', scale = 1) => {
+    const { height, shift = 0, middle, size } = BOARDS[board];
+    this.prop(board, x, height * scale, { isBackdrop: true, isBoard: true });
+    this.marks.push({
+      art: `mark-${art}`,
+      x: x + shift * scale,
+      height: middle * scale,
+      size: size * scale,
+    });
   };
 
   /** True on the ground of a dark zone. Rooftops get the moon. */

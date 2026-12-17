@@ -286,6 +286,7 @@ export class Gl {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.buffer);
     gl.viewport(0, 0, this.width, this.height);
+    gl.colorMask(true, true, true, true);
     this.useQuads();
     this.blendNormal();
   }
@@ -314,6 +315,7 @@ export class Gl {
   finishScene(look) {
     const { gl, glow, scene } = this;
     gl.disable(gl.BLEND);
+    gl.colorMask(true, true, true, true);
     this.pass(this.brightProgram, scene, glow[0], (at) =>
       gl.uniform2f(at.pixel, 1 / scene.width, 1 / scene.height),
     );
@@ -355,6 +357,52 @@ export class Gl {
 
   blendAdd() {
     this.gl.blendFunc(this.gl.ONE, this.gl.ONE);
+  }
+
+  /** Like `blendAdd`, for light that comes from the wall: whatever stands in front of the wall covers it. */
+  blendAddBehind() {
+    this.gl.blendFunc(this.gl.ONE_MINUS_DST_ALPHA, this.gl.ONE);
+  }
+
+  /**
+   * The alpha of the scene remembers what stands in front of the walls. Call `startFront` once the walls are
+   * drawn, and `endFront` before the fog and the light.
+   */
+  startFront() {
+    const { gl } = this;
+    gl.colorMask(false, false, false, true);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.colorMask(true, true, true, true);
+  }
+
+  endFront() {
+    this.gl.colorMask(true, true, true, false);
+  }
+
+  /**
+   * Opens a rectangle of the darkness, except where something stands in front of the wall. Use it first
+   * inside `withDarkness`, because it also closes what other lights have opened there.
+   */
+  openBehind(pixel, x, y, width, height, opacity) {
+    const { gl, scene } = this;
+    this.image(pixel, x, y, width, height, { opacity });
+    const [r, g, b, a] = this.darknessColor;
+    gl.blendEquation(gl.MAX);
+    const uv = [
+      x / this.width,
+      1 - y / this.height,
+      (x + width) / this.width,
+      1 - (y + height) / this.height,
+    ];
+    // Full haze turns the picture into one colour and keeps only its alpha.
+    this.image({ handle: scene.texture }, x, y, width, height, {
+      uv,
+      haze: [r / a, g / a, b / a],
+      hazeAmount: 1,
+      opacity: a,
+    });
+    gl.blendEquation(gl.FUNC_ADD);
   }
 
   /** Draws a texture into a pixel rectangle. Swap u0 and u1 to mirror it. */
@@ -426,11 +474,14 @@ export class Gl {
     const { gl, darkness } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, darkness.buffer);
     gl.viewport(0, 0, darkness.width, darkness.height);
-    gl.clearColor(0.004 * amount, 0.043 * amount, 0.055 * amount, amount);
+    this.darknessColor = [0.004 * amount, 0.043 * amount, 0.055 * amount, amount];
+    gl.colorMask(true, true, true, true);
+    gl.clearColor(...this.darknessColor);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
     drawLights();
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.buffer);
+    this.endFront();
     gl.viewport(0, 0, this.width, this.height);
     this.blendNormal();
     this.image({ handle: darkness.texture }, 0, 0, this.width, this.height, { uv: [0, 1, 1, 0] });

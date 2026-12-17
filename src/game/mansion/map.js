@@ -64,6 +64,7 @@ export const CHASE = DOOR_3 + 500;
 export const LEVEL_END = CHASE + 17800;
 
 const ROOM_WIDTH = ROOM_HEIGHT * 1.5;
+const columns = [];
 for (let i = 0, x = -1500; x < LEVEL_END + 1500; i++, x += ROOM_WIDTH) {
   const center = x + ROOM_WIDTH / 2;
   const isIn = (from, to) => center > from && center < to;
@@ -72,15 +73,18 @@ for (let i = 0, x = -1500; x < LEVEL_END + 1500; i++, x += ROOM_WIDTH) {
   else if (isIn(LIBRARY, DOOR_3)) art = 'room-library';
   else if (center > CHASE) art = ['room-hall', 'room-dining', 'room-library'][i % 3];
   level.buildings.push({ art, x, width: ROOM_WIDTH, height: ROOM_HEIGHT });
-  prop('column', x, ROOM_HEIGHT, { isBackdrop: true, stretch: 0.55 });
+  // A pilaster hides each seam. It belongs to the wall, so the furniture stands in front of it.
+  columns.push({ art: 'column', x: x - 136, width: 272, height: ROOM_HEIGHT });
 }
+
+level.buildings.push(...columns);
 
 // ---------------------------------------------------------------- 1. The entrance hall
 rug(-600, 2700);
 prop('mansion-door', -420, 1000, { isBackdrop: true });
 export const RULES_X = 900;
 prop('side-table', RULES_X, 420);
-chandelier(1500);
+chandelier(2150);
 trunk(3700);
 rug(4100, 5600);
 export const MAID_X = 5000;
@@ -108,7 +112,7 @@ for (const offset of [2600, 3700, 4800, 5900]) table(DINING + offset);
 glass(DINING + 2950, DINING + 3350);
 glass(DINING + 4050, DINING + 4450);
 glass(DINING + 5150, DINING + 5550);
-clock(DINING + 6650);
+clock(DINING + 6720);
 wardrobe(DINING + 7200);
 rug(DINING + 7400, DINING + 8700);
 chandelier(DINING + 3400);
@@ -162,12 +166,12 @@ pits.push([CHASE + 13000, CHASE + 13850]);
 trunk(CHASE + 15500);
 prop('mansion-door', LEVEL_END, 1000, { isBackdrop: true });
 
-mark('hide', CORRIDOR + 1900, 900, 380);
-mark('lure', CORRIDOR + 4560, 800, 360);
-mark('warning', DINING + 2100, 760, 400);
-mark('key', LIBRARY + 2200, 700, 380);
-mark('hide', MUSIC + 6850, 900, 340);
-mark('breath', LIBRARY + 6900, 760, 340);
+mark('hide', CORRIDOR + 1820, 'slate');
+mark('lure', CORRIDOR + 4560, 'slate');
+mark('warning', DINING + 1080, 'slate');
+mark('key', LIBRARY + 300, 'canvas');
+mark('hide', MUSIC + 7910, 'slate');
+mark('breath', LIBRARY + 7860, 'slate');
 
 // Furniture that blocks nothing.
 for (const [art, height, places] of [

@@ -244,6 +244,7 @@ export class Renderer {
     this.ambience.drawPuffs(dt, game);
     for (const prop of this.level.props)
       if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+    this.gl.endFront();
     if (this.level.hasWater) this.drawWater();
     this.drawFog();
     this.ambience.drawParticles();
@@ -335,10 +336,17 @@ export class Renderer {
     }
     this.drawGround();
     if (this.level.rugs) this.drawFloorCovers();
+    // Chalk shines on the boards, so they count as walls.
+    for (const { art, x, height, isBoard } of this.level.props)
+      if (isBoard) {
+        this.groundShadow(x, height * 0.45, 0.75);
+        this.art(art, x, height, 0, BACKDROP);
+      }
+    gl.startFront();
     this.drawPropShadows();
     for (const ladder of this.level.ladders) this.drawLadder(ladder);
     for (const prop of this.level.props)
-      if (!prop.inFront)
+      if (!prop.inFront && !prop.isBoard)
         this.art(
           prop.art,
           prop.x,
@@ -394,8 +402,8 @@ export class Renderer {
   }
 
   drawPropShadows() {
-    for (const { art, x, height, base, stretch = 1 } of this.level.props) {
-      if (base > 0) continue;
+    for (const { art, x, height, base, stretch = 1, isBoard } of this.level.props) {
+      if (base > 0 || isBoard) continue;
       const texture = this.assets.art[art];
       const width = ((height * texture.width) / texture.height) * stretch;
       if (this.isVisible(x - width, width * 2)) this.groundShadow(x, width * 0.42, 0.75);
@@ -522,7 +530,7 @@ export class Renderer {
       const texture = assets.art[art];
       const width = (size * texture.width) / texture.height;
       if (!this.isVisible(x - width / 2, width)) return;
-      const opacity = smoothstep(0, 1, glow) * (0.85 + 0.08 * sin(time * 3 + i));
+      const opacity = smoothstep(0, 1, glow) * (0.5 + 0.06 * sin(time * 3 + i));
       gl.image(
         texture,
         this.screenX(x - width / 2),
@@ -944,6 +952,7 @@ export class Renderer {
     const isIndoors = Boolean(this.level.scenery.isIndoors);
 
     gl.withDarkness(this.ambient * (1 - 0.55 * flash), () => {
+      this.ambience.openWindows();
       gl.spot(
         shapes.light,
         this.screenX(heroine.x),
@@ -959,7 +968,6 @@ export class Renderer {
         const x = this.screenX(lamp.x + LANTERN.x);
         gl.spot(shapes.light, x, this.screenY(-700), 1450 * scale, undefined, 0.95 * flicker);
       }
-      this.ambience.openWindows();
       for (const { x, power: burn } of candles) {
         gl.spot(shapes.light, this.screenX(x), this.screenY(-330), 1150 * scale, undefined, 0.95 * burn);
       }
@@ -993,9 +1001,15 @@ export class Renderer {
       this.drawBeam(tip, facing, 2100 * scale, 0.16 * power, rgb('#a8ffe8'));
     }
     if (game.level.cable) this.drawCableLights(game);
-    if (isIndoors) this.drawWindowLight(flash);
+    gl.blendAddBehind();
+    if (isIndoors) {
+      this.drawWindowLight(flash);
+      this.ambience.drawPortraitEyes(game);
+    }
     this.ambience.drawWindowGlow();
-    if (isIndoors) this.ambience.drawPortraitEyes(game);
+    this.drawMarks(game);
+    this.drawWatcherEyes(game);
+    gl.blendAdd();
     this.drawSounds(game);
     this.ambience.drawFireflies();
     const lights = litLamps.map((lamp) => [
@@ -1005,8 +1019,6 @@ export class Renderer {
     ]);
     if (tip) lights.push([tip.x + facing * 260 * scale, tip.y, 420 * scale * power]);
     this.ambience.drawDrizzle(lights);
-    this.drawMarks(game);
-    this.drawWatcherEyes(game);
     this.drawLevers(blindness);
     this.drawSnufferEyes(game);
     gl.blendNormal();

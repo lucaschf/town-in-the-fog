@@ -61,6 +61,12 @@ Each level sets its `scenery.look` in `map.js`: how wet the ground is, how deep 
 
 `LEAN` in `renderer.js` says how much the wind moves each object. `LIT_WINDOWS` and `PORTRAITS` in `ambience.js` hold positions measured on the art, so measure them again if that art changes.
 
+## What covers what
+
+The alpha of the scene buffer remembers what stands in front of the walls. Light that comes from a wall (lit windows, chalk, the eyes of the portraits) uses `blendAddBehind` and `openBehind`, so people and furniture cover it. Draw anything that belongs to the wall before `startFront`.
+
+Chalk signs always have a board. `mark(name, x, board)` in `map.js` places both, so keep the board clear of other objects.
+
 ## Scenery, items and the Snuffer
 
 `marks.webp` is white chalk on black, not magenta: its brightness becomes opacity, and the game tints it.
