@@ -190,6 +190,7 @@ export class Heroine {
       else if (abs(target) <= this.speedBefore) acceleration = 9500;
       else acceleration = run ? 7200 : 4600;
     }
+    if (this.grounded && this.game.level.isSlippery(this.x, this.y)) acceleration *= 0.2;
     if (this.windupTimer <= 0) this.vx = approach(this.vx, target, acceleration * dt);
 
     if (dir && dir !== this.facing && (!this.grounded || dir * this.vx >= -420)) {

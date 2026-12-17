@@ -1,22 +1,27 @@
 import heroineFrames from './heroine-frames.json';
 import housekeeperFrames from './housekeeper-frames.json';
 import mournerFrames from './mourner-frames.json';
+import postmanFrames from './postman-frames.json';
 import snufferFrames from './snuffer-frames.json';
 
 const ART = [
   'apartments',
   'armchair',
+  'avalanche',
   'baby-carriage',
+  'barn',
   'barrels',
   'barricade',
   'bell-tower',
   'bench',
   'bicycle',
+  'boardwalk',
   'bookcase',
   'broken-glass',
   'bus-stop',
   'bush',
   'bust',
+  'cabin',
   'candles',
   'canvas',
   'cemetery-far',
@@ -37,6 +42,7 @@ const ART = [
   'dead-tree',
   'dining-table',
   'dumpster',
+  'fire-barrel',
   'fuse',
   'fuse-box',
   'gate',
@@ -49,8 +55,11 @@ const ART = [
   'housekeeper-face',
   'houses',
   'hydrant',
+  'ice-floe',
+  'inn',
   'iron-fence',
   'key',
+  'lab-door',
   'ladder',
   'lamp-heap',
   'lever-off',
@@ -77,6 +86,8 @@ const ART = [
   'phone-booth',
   'piano',
   'police-station',
+  'post-office',
+  'postman-face',
   'reeds',
   'rocking-chair',
   'room-dining',
@@ -86,26 +97,38 @@ const ART = [
   'rubble',
   'rug',
   'sarcophagus',
+  'shed',
   'side-table',
   'signal-bulbs',
   'sky',
   'slate',
+  'sled',
+  'snow-far',
+  'snow-fence',
+  'snow-ground',
+  'snow-mailbox',
+  'snow-pine',
+  'snow-sky',
+  'snowman',
   'snuffer-face',
   'street-clock',
   'street-lamp',
   'suitcases',
   'tombstone',
   'tombstones',
+  'trail-post',
   'tram',
   'tram-depot',
   'truck',
   'trunk',
   'urn',
   'utility-pole',
+  'village-gate',
   'wardrobe',
   'weeds',
   'wide-hoarding',
   'winch',
+  'woodpile',
   'wreath',
 ];
 const TILED = new Set([
@@ -116,6 +139,9 @@ const TILED = new Set([
   'mansion-floor',
   'rug',
   'broken-glass',
+  'boardwalk',
+  'snow-far',
+  'snow-ground',
 ]);
 
 const base = import.meta.env.BASE_URL;
@@ -130,7 +156,7 @@ const loadImage = (url) =>
 
 /** Loads every image and uploads it to the GPU, so nothing stalls during play. */
 export async function loadAssets(gl, onProgress) {
-  const assets = { art: {}, heroine: {}, housekeeper: {}, mourner: {}, snuffer: {} };
+  const assets = { art: {}, heroine: {}, housekeeper: {}, mourner: {}, postman: {}, snuffer: {} };
   const jobs = [
     ...ART.map((name) => ['art', name, `${base}art/${name}.webp`]),
     ...Object.keys(heroineFrames).map((name) => ['heroine', name, `${base}sprites/heroine/${name}.webp`]),
@@ -140,6 +166,7 @@ export async function loadAssets(gl, onProgress) {
       `${base}sprites/housekeeper/${name}.webp`,
     ]),
     ...Object.keys(mournerFrames).map((name) => ['mourner', name, `${base}sprites/mourner/${name}.webp`]),
+    ...Object.keys(postmanFrames).map((name) => ['postman', name, `${base}sprites/postman/${name}.webp`]),
     ...Object.keys(snufferFrames).map((name) => ['snuffer', name, `${base}sprites/snuffer/${name}.webp`]),
   ];
   let done = 0;
@@ -154,4 +181,4 @@ export async function loadAssets(gl, onProgress) {
   return assets;
 }
 
-export { heroineFrames, housekeeperFrames, mournerFrames, snufferFrames };
+export { heroineFrames, housekeeperFrames, mournerFrames, postmanFrames, snufferFrames };

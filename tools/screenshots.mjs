@@ -94,6 +94,23 @@ const SCENES = {
   midnight: { level: 'mansion', stage: 6, at: [46500, 0], input: { dir: 1, run: true }, seconds: 2 },
   'housekeeper-caught': { level: 'mansion', at: [1000, 0], faint: true, seconds: 0.3 },
   'mourner-caught': { level: 'cemetery', at: [1000, 0], faint: true, seconds: 0.3 },
+  road: { level: 'village', at: [2100, 0], input: { use: true }, seconds: 1.6 },
+  postman: { level: 'village', at: [7300, 0], input: { dir: 1 }, seconds: 0.5 },
+  'village-shed': { level: 'village', stage: 1, at: [14550, 0], input: { down: true }, seconds: 5 },
+  'post-office': { level: 'village', stage: 1, at: [15700, 0], seconds: 0.8 },
+  gust: { level: 'village', stage: 2, at: [21900, 0], input: { dir: 1 }, seconds: 8 },
+  river: { level: 'village', stage: 3, at: [26600, -40], input: { dir: 1 }, seconds: 0.3 },
+  forest: { level: 'village', stage: 4, at: [37200, 0], input: { dir: 1 }, seconds: 0.8 },
+  ice: { level: 'village', stage: 4, at: [37300, 0], input: { dir: 1, run: true }, seconds: 0.8 },
+  avalanche: {
+    level: 'village',
+    stage: 5,
+    flags: { gate2Open: true },
+    at: [45100, 0],
+    input: { dir: 1, run: true },
+    seconds: 1.2,
+  },
+  'postman-caught': { level: 'village', at: [1000, 0], faint: true, seconds: 0.3 },
   fainted: { at: [2000, 0], faint: true, seconds: 1.5 },
 };
 

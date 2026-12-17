@@ -1,8 +1,9 @@
 import { RUNG } from '../game/heroine.js';
 import { CLOCK_PERIOD } from '../game/mansion/mansion.js';
 import { isPit } from '../game/level.js';
+import { PRINT_LIFE } from '../game/village/village.js';
 import { clamp, smoothstep } from '../game/math.js';
-import { heroineFrames, housekeeperFrames, mournerFrames, snufferFrames } from './assets.js';
+import { heroineFrames, housekeeperFrames, mournerFrames, postmanFrames, snufferFrames } from './assets.js';
 import { Ambience } from './ambience.js';
 import { BEAM_ORIGIN, createGeneratedTextures } from './generated-textures.js';
 import { rgb } from './gl.js';
@@ -22,6 +23,7 @@ const LEAN = {
   reeds: 0.07,
   bush: 0.018,
   'dead-tree': 0.009,
+  'snow-pine': 0.007,
   wreath: 0.012,
   chandelier: -0.035,
   'utility-pole': 0.006,
@@ -37,6 +39,11 @@ const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Units per pixel of the mourner art. */
 const MOURNER_SCALE = 0.95;
 const HOUSEKEEPER_SCALE = 0.82;
+const POSTMAN_SCALE = 0.84;
+const PRINT = [0.03, 0.11, 0.17];
+const FROST = rgb('#d4eef2');
+const WHITEOUT = rgb('#8fb0b8');
+const AVALANCHE_HEIGHT = 2300;
 const SOUND = rgb('#9fe8dc');
 const CHIME = rgb('#d8b45a');
 /** Where the windows are in each room, and how wide: fractions of its width. */
@@ -169,7 +176,7 @@ export class Renderer {
       [-u, 0, 1 + u, 1],
       {
         pixel: [rim / (width * scale), rim / (height * scale)],
-        rimColor: this.level.scenery.isIndoors ? WINDOW_LIGHT : MOONLIGHT,
+        rimColor: this.level.scenery.isIndoors ? WINDOW_LIGHT : this.moonlight,
         rimAmount: tint ? 0.16 : 0.3,
         // Neighbours do not move together.
         time: this.time + x * 0.013,
@@ -198,7 +205,7 @@ export class Renderer {
       dir > 0 ? [-u, 0, 1 + u, 1] : [1 + u, 0, -u, 1],
       {
         pixel: [(rim / width) * dir, rim / height],
-        rimColor: MOONLIGHT,
+        rimColor: this.moonlight,
         time: this.time,
         tint,
         opacity,
@@ -226,6 +233,7 @@ export class Renderer {
     this.dt = dt;
     this.time += dt;
     this.level = game.level;
+    this.moonlight = game.level.scenery.moonlight ?? MOONLIGHT;
     this.trauma = max(0, this.trauma - dt * 1.4);
     const shake = REDUCED_MOTION ? 0 : this.trauma ** 2 * 26 * this.scale;
     const rest = { ...this.camera };
@@ -240,14 +248,18 @@ export class Renderer {
     this.drawSnuffers(game);
     this.drawMourners(game);
     this.drawHousekeepers(game);
+    if (!game.isEnding) this.drawAvalanche(game);
+    this.drawPostmen(game);
     this.drawHeroine(game);
+    // In the end it covers everything.
+    if (game.isEnding) this.drawAvalanche(game);
     this.ambience.drawPuffs(dt, game);
     for (const prop of this.level.props)
       if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
     this.gl.endFront();
     if (this.level.hasWater) this.drawWater();
     this.drawFog();
-    this.ambience.drawParticles();
+    this.ambience.drawParticles(game);
     this.ambience.drawFront();
     this.drawLighting(dt, game);
     this.drawCaught(game);
@@ -314,6 +326,7 @@ export class Renderer {
 
   drawStreet(game) {
     const { assets, gl, scale, shapes } = this;
+    const { backdrop = BACKDROP } = this.level.scenery;
     for (const b of this.level.buildings) {
       if (!this.isVisible(b.x, b.width)) continue;
       gl.image(
@@ -336,12 +349,12 @@ export class Renderer {
       if (ceiling > 0) this.rect(0, 0, this.width, ceiling + 1, INDOORS);
     }
     this.drawGround();
-    if (this.level.rugs) this.drawFloorCovers();
+    this.drawFloorCovers(game);
     // Chalk shines on the boards, so they count as walls.
     for (const { art, x, height, isBoard } of this.level.props)
       if (isBoard) {
         this.groundShadow(x, height * 0.45, 0.75);
-        this.art(art, x, height, 0, BACKDROP);
+        this.art(art, x, height, 0, backdrop);
       }
     gl.startFront();
     this.drawPropShadows();
@@ -353,7 +366,7 @@ export class Renderer {
           prop.x,
           prop.height,
           -prop.base,
-          prop.isBackdrop ? BACKDROP : undefined,
+          prop.isBackdrop ? backdrop : undefined,
           prop.stretch,
         );
     for (const gate of game.gates) this.drawGate(gate.x, gate.open);
@@ -365,12 +378,15 @@ export class Renderer {
     this.ambience.drawCrows(game);
   }
 
-  /** Rugs and broken glass, which change how loud her steps are. */
-  drawFloorCovers() {
+  /** What lies on the ground and changes her steps: rugs, broken glass, boardwalks and ice. */
+  drawFloorCovers(game) {
     const { assets, gl, scale } = this;
+    const { decks = [], glass = [], ice, rugs = [] } = this.level;
+    for (const [start, end] of ice) if (this.isVisible(start, end - start)) this.drawIce(start, end);
     for (const [art, places, height, sink] of [
-      ['rug', this.level.rugs, 46, 14],
-      ['broken-glass', this.level.glass, 74, 10],
+      ['rug', rugs, 46, 14],
+      ['broken-glass', glass, 74, 10],
+      ['boardwalk', decks, 96, 76],
     ]) {
       const texture = assets.art[art];
       const tile = (height * texture.width) / texture.height;
@@ -385,7 +401,7 @@ export class Renderer {
             height * scale,
             { uv: [u0, 0, u1, 1] },
           );
-        if (art === 'broken-glass') {
+        if (art !== 'rug') {
           draw(start, end, 0, Math.max(1, round((end - start) / tile)));
           continue;
         }
@@ -399,6 +415,105 @@ export class Renderer {
           draw(start + edge + i * step, start + edge + (i + 1) * step, 0.12, 0.88);
         draw(end - edge, end, 0.88, 1);
       }
+    }
+  }
+
+  /** A frozen puddle in the snow. */
+  drawIce(start, end) {
+    const { gl, scale, shapes } = this;
+    const x = this.screenX(start);
+    const width = (end - start) * scale;
+    const edge = 90 * scale;
+    const y = this.screenY(-3);
+    this.rect(x, y, width, 110 * scale, rgb('#4d8a98'), 0.92);
+    this.rect(x, y, width, max(1, 5 * scale), FROST, 0.9);
+    gl.image(shapes.verticalFade, x, y, width, 110 * scale, { tint: rgb('#153a46'), opacity: 0.8 });
+    for (const side of [x, x + width])
+      gl.image(shapes.halo, side - edge, y - 8 * scale, edge * 2, 140 * scale, { tint: FROST, opacity: 0.9 });
+    for (let i = 0; i < (end - start) / 170; i++) {
+      const at = start + 60 + i * 170 + ((i * 67) % 90);
+      const length = 50 + ((i * 41) % 110);
+      if (at + length > end - 40) continue;
+      this.rect(
+        this.screenX(at),
+        this.screenY(12 + ((i * 29) % 74)),
+        length * scale,
+        max(1, 3 * scale),
+        FROST,
+        0.45,
+      );
+    }
+  }
+
+  /** Snow is never quite dark. Drawn over the darkness, with additive blending, where nothing covers it. */
+  drawSnowGlow() {
+    const { assets, camera, gl, scale, streetY, width } = this;
+    const { decks, ice, pits, scenery } = this.level;
+    const ground = assets.art[scenery.ground];
+    const tile = ground.width * 2.2 * scale;
+    const gaps = [...decks, ...ice, ...pits].sort((a, b) => a[0] - b[0]);
+    let from = -Infinity;
+    for (const [start, end] of [...gaps, [Infinity, Infinity]]) {
+      const left = max(0, this.screenX(from));
+      const right = min(width, this.screenX(start));
+      if (right > left)
+        gl.image(ground, left, streetY - 26 * 2.2 * scale, right - left, 76 * 2.2 * scale, {
+          uv: [(left + camera.x) / tile, 0, (right + camera.x) / tile, 76 / ground.height],
+          opacity: 0.3,
+        });
+      from = max(from, end);
+    }
+    for (const [start, end] of ice)
+      if (this.isVisible(start, end - start))
+        this.rect(this.screenX(start), this.screenY(-3), (end - start) * scale, 110 * scale, FROST, 0.1);
+  }
+
+  /** Her footprints, until the snow covers them. They are what the postman follows. */
+  drawPrints(prints) {
+    const { gl, scale, shapes } = this;
+    prints.forEach(({ x, dir, age, born }) => {
+      if (!this.isVisible(x - 40, 80)) return;
+      const opacity = 0.85 * (1 - age / PRINT_LIFE);
+      const side = round(born * 1000) % 2 ? 20 : 34;
+      const draw = (from, wide, tall) =>
+        gl.image(
+          shapes.disc,
+          this.screenX(x + from - wide / 2),
+          this.screenY(side - tall / 2),
+          wide * scale,
+          tall * scale,
+          {
+            tint: PRINT,
+            opacity,
+          },
+        );
+      draw(10 * dir, 46, 13);
+      draw(-22 * dir, 22, 11);
+    });
+  }
+
+  /** The front of the avalanche, with everything it has torn off. Behind it there is only snow. */
+  drawAvalanche({ avalancheX }) {
+    if (avalancheX === null || avalancheX === undefined) return;
+    const { gl, scale, shapes, time } = this;
+    const texture = this.assets.art.avalanche;
+    const height = AVALANCHE_HEIGHT;
+    const width = (height * texture.width) / texture.height;
+    const front = avalancheX + 260;
+    if (this.screenX(front) < -400 * scale) return;
+    const roll = REDUCED_MOTION ? 0 : 1;
+    const top = -height + 130;
+    for (let i = 3; i >= 0; i--) {
+      const x = this.screenX(front - width * (1 + i * 0.86) + roll * 40 * sin(time * 5 + i * 2));
+      const y = this.screenY(top - i * 90 + roll * 36 * sin(time * 7 + i));
+      const uv = i % 2 ? [0.62, 0, 0.03, 1] : [0.03, 0, i ? 0.62 : 1, 1];
+      gl.image(texture, x, y, width * (i ? 0.9 : 1) * scale, (height + i * 90) * scale, { uv });
+    }
+    for (let i = 0; i < 16; i++) {
+      const t = (time * (0.9 + (i % 5) * 0.17) + i * 0.37) % 1;
+      const x = this.screenX(front - 420 + 640 * t + ((i * 97) % 200));
+      const y = this.screenY(-60 - ((i * 211) % 1500) * (1 - 0.3 * t));
+      gl.spot(shapes.halo, x, y, (130 + 240 * t) * scale, FROST, 0.5 * (1 - t));
     }
   }
 
@@ -425,7 +540,7 @@ export class Renderer {
       if (!this.isVisible(start, end - start)) continue;
       const x = this.screenX(start);
       const pitWidth = (end - start) * scale;
-      this.rect(x, streetY - 4 * scale, pitWidth, height, rgb('#17453c'));
+      this.rect(x, streetY - 4 * scale, pitWidth, height, rgb(this.level.scenery.pit ?? '#17453c'));
       gl.image(this.shapes.verticalFade, x, streetY - 4 * scale, pitWidth, 330 * scale, { tint: BLACK });
       this.rect(x, streetY + 325 * scale, pitWidth, height, BLACK);
     }
@@ -478,11 +593,13 @@ export class Renderer {
     const top = this.screenY(-GATE_HEIGHT);
     const width = unitWidth * scale;
     const height = GATE_HEIGHT * scale;
-    const leaf = width * 0.3 * (1 - 0.86 * smoothstep(0, 1, open));
-    gl.image(texture, left + width * 0.2, top, leaf, height, { uv: [0.2, 0, 0.5, 1] });
-    gl.image(texture, left + width * 0.8 - leaf, top, leaf, height, { uv: [0.5, 0, 0.8, 1] });
-    gl.image(texture, left, top, width * 0.2, height, { uv: [0, 0, 0.2, 1] });
-    gl.image(texture, left + width * 0.8, top, width * 0.2, height, { uv: [0.8, 0, 1, 1] });
+    const pillar = this.level.scenery.gatePillar ?? 0.2;
+    const far = 1 - pillar;
+    const leaf = width * (0.5 - pillar) * (1 - 0.86 * smoothstep(0, 1, open));
+    gl.image(texture, left + width * pillar, top, leaf, height, { uv: [pillar, 0, 0.5, 1] });
+    gl.image(texture, left + width * far - leaf, top, leaf, height, { uv: [0.5, 0, far, 1] });
+    gl.image(texture, left, top, width * pillar, height, { uv: [0, 0, pillar, 1] });
+    gl.image(texture, left + width * far, top, width * pillar, height, { uv: [far, 0, 1, 1] });
   }
 
   /** The cable that joins the three lamps to the panel. It shows which lamps matter. */
@@ -521,6 +638,52 @@ export class Renderer {
       const flicker = 0.94 + 0.06 * sin(this.time * 8 + i) * sin(this.time * 3.3);
       return [{ x: this.level.candles[i].x, power: smoothstep(0, 3, time) * flicker }];
     });
+  }
+
+  /** Barrels that burn, dimming in their last seconds. */
+  burningFires(game) {
+    return (game.fireTime ?? []).flatMap((left, i) => {
+      if (left <= 0) return [];
+      const flicker = 0.9 + 0.1 * sin(this.time * 11 + i) * sin(this.time * 4.7);
+      return [{ x: this.level.fires[i].x, power: (0.35 + 0.65 * smoothstep(0, 8, left)) * flicker }];
+    });
+  }
+
+  /** Drawn with additive blending, over the darkness. */
+  drawFire({ x, power }) {
+    const { gl, scale, shapes, time } = this;
+    gl.spot(shapes.halo, this.screenX(x), this.screenY(-330), 780 * scale, rgb('#b8641e'), 0.3 * power);
+    gl.image(shapes.halo, this.screenX(x - 560), this.screenY(-40), 1120 * scale, 150 * scale, {
+      tint: rgb('#d08a3a'),
+      opacity: 0.3 * power,
+    });
+    for (let i = 0; i < 18; i++) {
+      const t = (time * (1.1 + (i % 4) * 0.2) + i * 0.618) % 1;
+      const sway = 22 * sin(time * 6 + i * 2.4) * t;
+      const px = x + (((i * 53) % 130) - 65) * (1 - 0.75 * t) + sway;
+      const size = (56 * (1 - t) + 10) * power;
+      const tint = t < 0.35 ? rgb('#ffd27a') : rgb('#f07a24');
+      gl.spot(
+        shapes.halo,
+        this.screenX(px),
+        this.screenY(-250 - 250 * t),
+        size * scale,
+        tint,
+        0.75 * (1 - t),
+      );
+    }
+    for (let i = 0; i < 7; i++) {
+      const t = (time * 0.55 + i * 0.29) % 1;
+      const px = x + ((i * 37) % 90) - 45 - 160 * t * t + 26 * sin(time * 3 + i);
+      gl.spot(
+        shapes.halo,
+        this.screenX(px),
+        this.screenY(-380 - 520 * t),
+        12 * scale,
+        rgb('#ffb45a'),
+        (1 - t) * power,
+      );
+    }
   }
 
   drawMarks(game) {
@@ -656,33 +819,31 @@ export class Renderer {
     return 1 - 0.85 * smoothstep(limit, limit + 0.1, wave);
   }
 
-  drawMourners(game) {
-    for (const mourner of game.mourners) {
-      const texture = this.assets.mourner[mourner.frame];
-      const { anchor, scale = 1 } = mournerFrames[mourner.frame];
-      const size = MOURNER_SCALE * scale * this.scale;
-      const width = texture.width * size;
-      const x = this.screenX(mourner.x);
-      if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
-      const left = mourner.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      this.groundShadow(mourner.x, 170, 0.65);
-      this.creature(texture, left, this.screenY(8) - texture.height * size, size, mourner.dir);
-    }
+  drawMourners({ mourners }) {
+    this.drawFigures(mourners, this.assets.mourner, mournerFrames, MOURNER_SCALE, { sink: 8, shadow: 170 });
   }
 
-  drawHousekeepers(game) {
-    for (const housekeeper of game.housekeepers ?? []) {
-      const texture = this.assets.housekeeper[housekeeper.frame];
-      const { anchor, scale = 1 } = housekeeperFrames[housekeeper.frame];
-      const size = HOUSEKEEPER_SCALE * scale * this.scale;
+  drawHousekeepers({ housekeepers = [] }) {
+    const { housekeeper } = this.assets;
+    this.drawFigures(housekeepers, housekeeper, housekeeperFrames, HOUSEKEEPER_SCALE, { sway: 0.008 });
+  }
+
+  drawPostmen({ postmen = [] }) {
+    this.drawFigures(postmen, this.assets.postman, postmanFrames, POSTMAN_SCALE, { sink: 12, sway: 0.006 });
+  }
+
+  /** Creatures that stand on the ground. `sink` is how deep their feet go into it. */
+  drawFigures(figures, textures, frames, unit, { sink = 6, sway = 0, shadow = 150 }) {
+    for (const { frame, x: figureX, dir, lift = 0 } of figures) {
+      const texture = textures[frame];
+      const { anchor, scale = 1 } = frames[frame];
+      const size = unit * scale * this.scale;
       const width = texture.width * size;
-      const x = this.screenX(housekeeper.x);
+      const x = this.screenX(figureX);
       if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
-      const left = housekeeper.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      this.groundShadow(housekeeper.x, 150, 0.7);
-      this.creature(texture, left, this.screenY(6) - texture.height * size, size, housekeeper.dir, {
-        sway: 0.008,
-      });
+      const left = dir > 0 ? x - width * anchor : x - width * (1 - anchor);
+      this.groundShadow(figureX, shadow, 0.7, lift);
+      this.creature(texture, left, this.screenY(sink - lift) - texture.height * size, size, dir, { sway });
     }
   }
 
@@ -774,7 +935,10 @@ export class Renderer {
     for (const { solid, sink } of game.coffins) {
       const bob = sink > 0 ? 0 : 5 * sin(this.time * 1.6 + solid.x0);
       const depth = sink > 230 ? 900 : 30 - sink + bob;
-      this.art('coffin', (solid.x0 + solid.x1) / 2, 265, 265 - depth - 4);
+      const x = (solid.x0 + solid.x1) / 2;
+      const { float } = this.level.scenery;
+      if (float) this.art(float, x, 200, 200 - depth - 6);
+      else this.art('coffin', x, 265, 265 - depth - 4);
     }
   }
 
@@ -786,7 +950,7 @@ export class Renderer {
       const x = this.screenX(start);
       const width = (end - start) * scale;
       const y = this.screenY(130);
-      this.rect(x, y, width, height, WATER, 0.82);
+      this.rect(x, y, width, height, this.level.scenery.water ? rgb(this.level.scenery.water) : WATER, 0.82);
       gl.image(shapes.verticalFade, x, y, width, 380 * scale, { tint: BLACK, opacity: 0.85 });
       this.rect(x, y + 379 * scale, width, height, BLACK, 0.85);
       this.rect(x, y, width, max(1, 5 * scale), WATER_LIGHT, 0.5);
@@ -885,7 +1049,7 @@ export class Renderer {
       ],
       [-margin / width, -margin / height, 1 + margin / width, 1 + margin / height],
       [(rimWidth / width) * heroine.drawFacing, rimWidth / height],
-      MOONLIGHT,
+      this.moonlight,
     );
   }
 
@@ -907,7 +1071,7 @@ export class Renderer {
 
   drawFog() {
     const { camera, gl, scale, shapes, streetY, time, width } = this;
-    const density = this.level.scenery.mist ?? 1;
+    const { mist: density = 1, mistTint: tint } = this.level.scenery;
     for (let i = 0; i < 9; i++) {
       const bankWidth = (2200 + i * 190) * scale;
       const bankHeight = (420 + ((i * 71) % 220)) * scale;
@@ -918,6 +1082,7 @@ export class Renderer {
       const x = (((drift % loop) + loop) % loop) - bankWidth;
       const y = streetY - bankHeight * 0.62 + ((i * 53) % 60) * scale;
       gl.image(shapes.fog, x, y, bankWidth, bankHeight, {
+        tint,
         opacity: density * (0.5 + 0.3 * sin(time * 0.3 + i)),
       });
     }
@@ -947,6 +1112,7 @@ export class Renderer {
     const facing = heroine.drawFacing;
     const power = this.phonePower(game);
     const candles = this.burningCandles(game);
+    const fires = this.burningFires(game).filter(({ x }) => this.isVisible(x - 1300, 2600));
     const litLamps = this.level.lamps.filter((lamp) => lamp.lit && this.isVisible(lamp.x - 1300, 3200));
 
     const flash = this.lightning(game);
@@ -972,6 +1138,8 @@ export class Renderer {
       for (const { x, power: burn } of candles) {
         gl.spot(shapes.light, this.screenX(x), this.screenY(-330), 1150 * scale, undefined, 0.95 * burn);
       }
+      for (const { x, power: burn } of fires)
+        gl.spot(shapes.light, this.screenX(x), this.screenY(-330), 1350 * scale, undefined, burn);
       if (tip) {
         this.drawBeam(tip, facing, 2500 * scale, power);
         gl.spot(shapes.light, tip.x, tip.y, 330 * scale, undefined, 0.6 * power);
@@ -986,6 +1154,7 @@ export class Renderer {
         gl.spot(shapes.halo, this.screenX(x + dx), this.screenY(-height), size * 2, rgb('#ffcf70'), burn);
       }
     }
+    for (const fire of fires) this.drawFire(fire);
     for (const lamp of litLamps) {
       const x = this.screenX(lamp.x + LANTERN.x);
       gl.spot(shapes.halo, x, this.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5);
@@ -1003,6 +1172,7 @@ export class Renderer {
     }
     if (game.level.cable) this.drawCableLights(game);
     gl.blendAddBehind();
+    if (this.level.decks) this.drawSnowGlow();
     if (isIndoors) {
       this.drawWindowLight(flash);
       this.ambience.drawPortraitEyes(game);
@@ -1024,7 +1194,14 @@ export class Renderer {
     this.drawSnufferEyes(game);
     gl.blendNormal();
 
+    if (game.prints) this.drawPrints(game.prints);
+    if (game.gust > 0) this.rect(0, 0, this.width, this.height, WHITEOUT, 0.26 * game.gust);
     gl.image(shapes.vignette, 0, 0, this.width, this.height, { tint: BLACK, opacity: 0.95 });
+    if (game.cold > 0.35)
+      gl.image(shapes.vignette, 0, 0, this.width, this.height, {
+        tint: FROST,
+        opacity: 0.6 * smoothstep(0.35, 1, game.cold),
+      });
     if (game.threatDistance < 1100 && !game.isEnding) {
       const pulse = 0.28 * (1 - game.threatDistance / 1100) * (0.7 + 0.3 * sin(time * 9));
       this.rect(0, 0, this.width, this.height, [0.12, 0.016, 0.04], pulse);

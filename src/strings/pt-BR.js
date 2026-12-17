@@ -1,6 +1,16 @@
 /** Every text the player reads. Copy this file to add a language. */
 export default {
   notes: {
+    mountain: {
+      title: 'AVISO DE NEVASCA',
+      body: 'Não saia de casa sem necessidade. Acenda os barris no caminho e não fique muito tempo longe do fogo. Se precisar andar na neve, espere a ventania. Ela apaga o que você deixou para trás.',
+      signature: 'Posto da montanha',
+    },
+    route: {
+      title: 'CADERNETA DO CARTEIRO',
+      body: 'Os olhos congelaram no terceiro inverno. Não faz falta. Cada um pisa de um jeito, e cada pegada tem cheiro. Ninguém anda pela vila sem receber. Na madeira e no gelo eu perco o rastro, mas toda madeira acaba em neve.',
+      signature: 'Entregas em dia desde 1961',
+    },
     mourners: {
       title: 'REGULAMENTO DO CEMITÉRIO',
       body: 'É proibido visitar sem lanterna. Mantenha a luz sobre as carpideiras até se afastar. Não vire as costas para nenhuma delas. A administração não se responsabiliza por quem correr.',
@@ -48,6 +58,16 @@ export default {
     },
   },
   messages: {
+    cold: 'Minha mão está congelando. Preciso achar fogo.',
+    tracks: 'Ele não olha pra mim. Ele está cheirando o chão.',
+    letters: 'Três cartas. Uma está no meu nome. Remetente: Laboratório.',
+    delivered1: 'A portinha fez barulho. Ele ouviu a entrega.',
+    delivered2: 'Falta uma. É a minha.',
+    delivered3: 'Entreguei minha própria carta. O portão abriu.',
+    river: 'O gelo está solto. Não fica parada em cima.',
+    forest: 'São dois. E a floresta não tem telhado.',
+    avalanche: 'A MONTANHA ESTÁ DESCENDO. CORRE.',
+    lab: 'A porta estava aberta. Estavam me esperando.',
     inside: 'Tem tapete novo no chão. Alguém ainda cuida desta casa.',
     creak: 'A madeira range. O tapete não.',
     blind: 'Ela não vê a lanterna. Ela escuta.',
@@ -78,6 +98,10 @@ export default {
     ending: 'Agora apaga a lanterna.',
   },
   prompts: {
+    lightFire: 'Segure para acender o fogo',
+    takeLetters: 'Pegar as cartas',
+    deliver: 'Segure para entregar',
+    emptyBox: 'Caixa de correio',
     forceDoor: 'Segure para abrir',
     playRecord: 'Tocar o disco',
     takeCrank: 'Pegar a manivela',
@@ -95,6 +119,7 @@ export default {
     lightLamp: 'Acender o poste',
   },
   hints: {
+    letters: 'O portão só abre para quem entrega. As cartas ficam no correio.',
     libraryKey: 'Trancada. A chave fica em cima das estantes, longe das crianças.',
     crank: 'Falta a manivela. O coveiro deixava as ferramentas em cima das gavetas.',
     fuse: 'Deve ter um fusível por aqui. Aquele telhado tem fiação.',
@@ -106,9 +131,18 @@ export default {
   endings: {
     town: { title: 'Fim da fase 1', body: 'O portão do cemitério fechou atrás de você.' },
     cemetery: { title: 'Fim da fase 2', body: 'As carpideiras pararam no portão. A mansão está acesa.' },
+    village: {
+      title: 'Fim da fase 4',
+      body: 'A neve cobriu a porta por fora. Aqui dentro tem água no chão.',
+    },
     mansion: { title: 'Fim da fase 3', body: 'A porta bateu atrás de você. Lá fora só tem neve.' },
   },
   objectives: {
+    reachVillage: 'Chegue à vila',
+    findLetters: 'Ache as cartas no correio',
+    deliverLetters: 'Entregue as três cartas',
+    crossRiver: 'Atravesse o rio congelado',
+    raiseGate: 'Abra o portão da serra',
     enterMansion: 'Entre na mansão',
     openDoor: 'Abra a porta do fim do corredor',
     crossDining: 'Atravesse a sala de jantar',

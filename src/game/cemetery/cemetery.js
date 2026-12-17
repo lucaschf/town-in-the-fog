@@ -1,3 +1,4 @@
+import { moveFloats } from '../floats.js';
 import { Game } from '../game.js';
 import {
   AVENUE,
@@ -16,7 +17,7 @@ import {
 } from './map.js';
 import { Mourner, isOutOfReach } from './mourner.js';
 
-const { abs, max, min, sin } = Math;
+const { abs, max, min } = Math;
 
 /** Story order of the checkpoints. */
 export const Stage = {
@@ -52,7 +53,7 @@ export class Cemetery extends Game {
     /** Seconds each rack of candles has left. */
     this.candleTime = level.candles.map(() => 0);
     this.coffins = level.coffins.map((coffin) => ({ ...coffin, sink: 0 }));
-    this.moveCoffins(0);
+    moveFloats(this, 0);
 
     const add = (options) => this.mourners.push(new Mourner(options));
     if (stage <= Stage.AWAKE) add({ x: FIRST_MOURNER, from: 3000, to: 6000, wakesAt: FIRST_MOURNER + 1100 });
@@ -166,7 +167,7 @@ export class Cemetery extends Game {
     if (flags.gate1Open) this.gate1 = min(1, this.gate1 + dt / 2);
     if (flags.gate2Open) this.gate2 = min(1, this.gate2 + dt / 2);
     this.candleTime = this.candleTime.map((time) => max(0, time - dt));
-    this.moveCoffins(dt);
+    moveFloats(this, dt);
     if (y > 120 && !this.inWater) this.emit('splash', { x });
     this.inWater = y > 120;
 
@@ -202,26 +203,6 @@ export class Cemetery extends Game {
     this.setUp();
     Object.assign(this, { candleTime, coffins, gate1, gate2 });
     this.mourners.push(...behind.filter((m) => !this.mourners.some((other) => abs(other.x - m.x) < 400)));
-  }
-
-  /** They sink while she stands on them, rise again when she leaves, and some drift from side to side. */
-  moveCoffins(dt) {
-    const { heroine } = this;
-    for (const coffin of this.coffins) {
-      const { solid } = coffin;
-      const isOnIt = heroine.grounded && heroine.x > solid.x0 - 25 && heroine.x < solid.x1 + 25;
-      const carries = isOnIt && abs(heroine.y + solid.top) < 12;
-      coffin.sink = carries ? coffin.sink + dt * 95 : max(0, coffin.sink - dt * 80);
-      const x = coffin.x + coffin.drift * sin(this.time * 0.8 + coffin.phase);
-      const shift = x - (solid.x0 + solid.x1) / 2;
-      // Deep enough, it slips from under her feet.
-      const top = coffin.sink > 230 ? -900 : 30 - coffin.sink;
-      if (coffin.sink > 230 && carries) coffin.sink = 400;
-      Object.assign(solid, { x0: x - 330, x1: x + 330, top, bottom: top - 120 });
-      if (!carries || top < -800) continue;
-      heroine.y = -top;
-      heroine.x += shift;
-    }
   }
 
   stepCreatures(dt) {

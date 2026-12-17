@@ -1,6 +1,6 @@
 # Town in the Fog
 
-A 2D horror platformer that runs in the browser. Five levels are planned, about one hour in total. The first two, the town and the cemetery, are playable from start to finish.
+A 2D horror platformer that runs in the browser. Five levels are planned, about one hour in total. The first four are playable from start to finish: the town, the cemetery, the mansion and the village in the blizzard.
 
 The last bus is gone. Something is putting out the town lamp by lamp, and your phone's flashlight is the only light left. Light lets you see, but it also calls him.
 

@@ -20,6 +20,7 @@ ART = ROOT / "public/art"
 SNUFFER = ROOT / "public/sprites/snuffer"
 HOUSEKEEPER = ROOT / "public/sprites/housekeeper"
 MOURNER = ROOT / "public/sprites/mourner"
+POSTMAN = ROOT / "public/sprites/postman"
 SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 
 # Objects from left to right, the top row first. None is a drawing the game does not use.
@@ -44,6 +45,12 @@ MANSION_OBJECTS = [
     *["mansion-door", "chandelier", "column", "bust"],
     *["rug", "broken-glass", "side-table", "rocking-chair"],
 ]
+
+VILLAGE_PROPS = [
+    *[None, "fire-barrel", "snow-mailbox", "woodpile", None],
+    *["sled", "snowman", "snow-fence", None, "ice-floe"],
+]
+VILLAGE_PROPS_2 = ["lab-door", "boardwalk", "avalanche", "trail-post"]
 
 # Chalk signs, white on black.
 MARKS = ["warning", "hide", "breath", "key", "lure", "two", "line", "twelve"]
@@ -212,6 +219,19 @@ def match_color(name, reference):
     save(MOURNER, name, np.dstack([rgb, alpha]))
 
 
+def erase_breath():
+    """Two drawings of the postman came with a puff of breath. The game draws its own."""
+    for name, boxes in {
+        "stand": [(272, 110, 337, 190), (112, 98, 134, 127)],
+        "search": [(376, 0, 451, 80), (394, 78, 451, 92)],
+    }.items():
+        pixels = np.array(Image.open(POSTMAN / f"{name}.webp").convert("RGBA"))
+        for left, top, right, bottom in boxes:
+            pixels[top:bottom, left:right, 3] = 0
+        xs = np.where(pixels[..., 3] > 20)[1]
+        save(POSTMAN, name, pixels[:, xs.min() : xs.max() + 1])
+
+
 def find_eyes(name):
     """The two biggest yellow-green spots in the upper body. They glow over the darkness."""
     image = np.array(Image.open(SNUFFER / f"{name}.webp").convert("RGBA")).astype(int)
@@ -257,6 +277,19 @@ def main():
     cut_objects("mourner-run", [f"run-{i}" for i in range(4)], MOURNER, rows=2)
     for i in range(4):
         match_color(f"run-{i}", "walk-0")
+    cut_objects("village-buildings", ["cabin", "post-office", "inn", "barn"], rows=2)
+    cut_objects("village-props", VILLAGE_PROPS, rows=2)
+    cut_objects("village-gate", ["village-gate", "shed"])
+    cut_objects("village-pine", ["snow-pine"])
+    cut_objects("village-props-2", VILLAGE_PROPS_2, rows=2)
+    cut_ground("snow-ground")
+    cut_far_seam("snow-far")
+    cut_objects("postman", ["stand", "sniff", "search", "stare"], POSTMAN)
+    erase_breath()
+    cut_objects("postman-walk", [f"walk-{i}" for i in range(4)], POSTMAN, rows=2)
+    cut_objects("postman-run", [f"run-{i}" for i in range(4)], POSTMAN, rows=2)
+    cut_face("postman-face")
+    Image.fromarray(read_rgb("snow-sky")).save(ART / "snow-sky.webp", quality=90, method=5)
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)
 
     cut_objects("snuffer-1", [None, None, "snuff", None], SNUFFER)

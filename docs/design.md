@@ -13,12 +13,12 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 | 1   | Town in the fog (Cidade na Névoa) | Playable |
 | 2   | Cemetery and swamp                | Playable |
 | 3   | Mansion (A mansão)                | Playable |
-| 4   | Village in the blizzard           | Planned  |
+| 4   | Village in the blizzard (A vila)  | Playable |
 | 5   | Flooded laboratory                | Planned  |
 
-Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 4 and 5 are still open.
+Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. The creature and the rule of level 5 are still open.
 
-**Places.** Each level has its own colour, echo, footsteps and small sounds: gutters and drizzle in the town, crickets, frogs and an owl in the cemetery, ticking clocks and steps on the floor above in the mansion. Figures stand behind lit windows and portraits follow her with their eyes. They are harmless, and gone when she comes close.
+**Places.** Each level has its own colour, echo, footsteps and small sounds: gutters and drizzle in the town, crickets, frogs and an owl in the cemetery, ticking clocks and steps on the floor above in the mansion, wind and cracking pines on the mountain. Figures stand behind lit windows and portraits follow her with their eyes. They are harmless, and gone when she comes close.
 
 ## Level 1
 
@@ -93,9 +93,31 @@ Route:
 
 Patrols turn at least 800 units away from a wardrobe, and she holds her breath only within 650 units here. A test checks it.
 
+## Level 4
+
+**Creature: the postman (o Carteiro).** His eyes froze shut long ago. He has only his nose, so he follows footprints in the snow, from each one to the next fresher one, until the trail ends. Light and sound mean nothing to him.
+
+- wood, ice and roofs keep no footprints. Boardwalks run around most sheds, so a trail can be broken before hiding
+- if the trail leads to the shed where she is, he opens it
+- a gust wipes every footprint. It comes every 17 s, lasts 4 s, and the mountain howls 1.6 s before. He cannot smell anything while it blows, and it covers her breathing
+- within 400 units in front of his nose he needs no trail
+- the door of a mailbox calls him from anywhere on his round
+
+**The cold.** She freezes after about a minute in the open, faster in a gust. Frost closes in from the edges of the screen. A barrel burns for 45 s and warms her up in three. In a shed the cold stops, but does not go down.
+
+Route:
+
+1. **The road.** Blizzard notice, the first fire, his notebook, one patrol.
+2. **The village.** Three letters from the post office, one for each mailbox. Every delivery calls him. One letter is addressed to her, from the laboratory.
+3. **The river.** Loose ice that sinks under her weight.
+4. **The forest.** Dark. Two of them, deep snow that does not let her run, a frozen stretch where she slides, a long winch.
+5. **The avalanche.** He runs ahead of it, after her. Run to the steel door in the mountain.
+
+Patrols turn at least 900 units away from a shed. A test checks it.
+
 ## Status
 
-Done: every animation, levels 1 to 3 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
+Done: every animation, levels 1 to 4 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
 
 Not checked yet:
 
@@ -104,9 +126,9 @@ Not checked yet:
 
 ## Next
 
-Waiting for Lucas to play: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2 and 3.
+Waiting for Lucas to play: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2, 3 and 4.
 
 1. Adjust the levels to what he says.
 2. Refine the ledge climb and the crouch transition.
-3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2 and 3:20 in level 3.
-4. Start level 4, the village in the blizzard.
+3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2 3:20 in level 3 and 6:30 in level 4.
+4. Start level 5, the flooded laboratory. The letter of level 4 says she was expected there.

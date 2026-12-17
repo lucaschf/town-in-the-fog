@@ -1,3 +1,4 @@
+import { addFloat } from '../floats.js';
 import { Level } from '../level.js';
 
 // Level 2: the cemetery and the swamp.
@@ -54,11 +55,7 @@ function candles(x) {
 
 /** Coffins that float in the swamp, and sink under her weight. */
 level.coffins = [];
-function coffin(x, { drift = 0, phase = 0 } = {}) {
-  const solid = { x0: x - 330, x1: x + 330, top: 30, bottom: -90, isRoof: true, isCoffin: true };
-  level.solids.push(solid);
-  level.coffins.push({ x, drift, phase, solid });
-}
+const coffin = (x, options) => addFloat(level, x, options);
 
 // ---------------------------------------------------------------- 1. The way in
 prop('cemetery-gate', -60, 1500);

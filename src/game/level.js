@@ -39,8 +39,10 @@ export class Level {
   watchers = [];
   /** Crows resting on things. They fly away when she comes close. `height` is that of their feet. */
   crows = [];
-  /** Wet ground: she cannot run on it. */
+  /** Wet ground or deep snow: she cannot run on it. */
   mud = [];
+  /** Frozen ground: she slides on it. */
+  ice = [];
 
   minX = -600;
   maxX = 0;
@@ -125,6 +127,11 @@ export class Level {
 
   isMuddy(x, y) {
     return y === 0 && this.mud.some(([start, end]) => x > start && x < end);
+  }
+
+  /** True on ice, where she cannot stop at once. */
+  isSlippery(x, y) {
+    return y === 0 && this.ice.some(([start, end]) => x > start && x < end);
   }
 
   /** True when something tall enough to cover a person standing at height `-y` is between two points. */

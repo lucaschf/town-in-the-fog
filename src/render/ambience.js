@@ -12,6 +12,7 @@ const LIT_WINDOWS = {
     [0.432, 0.667, 0.138, 0.192],
   ],
   apartments: [[0.413, 0.363, 0.158, 0.153]],
+  inn: [[0.238, 0.167, 0.165, 0.173]],
 };
 /** Faces of the portraits painted in the hall, as fractions of the room. */
 const PORTRAITS = [
@@ -52,6 +53,8 @@ export class Ambience {
     else if (name === 'thunder') view.shake(0.35);
     else if (name === 'bell' || name === 'midnight') view.shake(0.6);
     else if (name === 'gate') view.shake(0.45);
+    else if (name === 'avalanche') view.shake(1);
+    else if (name === 'snowshoe' && game.avalancheX) view.shake(0.12);
     else if (name === 'land') this.kick(heroine, data.surface, 7);
     else if (name === 'step' && data.gait === 'run') this.kick(heroine, data.surface, 4);
   }
@@ -59,10 +62,11 @@ export class Ambience {
   /** Water from the wet street, dust and dirt from everywhere else. */
   kick({ x, y, facing }, surface, count) {
     const isWet = surface === 'stone' || surface === 'mud';
+    const isSnow = surface === 'snow' || surface === 'ice';
     for (let i = 0; i < count; i++) {
       const side = isWet ? Math.random() * 2 - 1 : -facing * Math.random();
       this.puffs.push({
-        kind: isWet ? 'drop' : 'dust',
+        kind: isWet ? 'drop' : isSnow ? 'snow' : 'dust',
         x: x + side * 40,
         y: y - 4,
         vx: side * (isWet ? 330 : 120),
@@ -110,7 +114,8 @@ export class Ambience {
         const isBreath = puff.kind === 'breath';
         const size = puff.size * (1 + t * (isBreath ? 2.6 : 1.6)) * scale;
         const opacity = (isBreath ? 0.3 : 0.2) * Math.min(1, t * 8) * (1 - t);
-        gl.spot(shapes.halo, x, y, size, isBreath ? [0.85, 1, 0.96] : [0.5, 0.5, 0.4], opacity);
+        const tint = isBreath ? [0.85, 1, 0.96] : puff.kind === 'snow' ? [0.86, 0.95, 1] : [0.5, 0.5, 0.4];
+        gl.spot(shapes.halo, x, y, size, tint, puff.kind === 'snow' ? opacity * 2.4 : opacity);
       }
     }
     this.puffs = this.puffs.filter((puff) => puff.age < puff.life);
@@ -344,9 +349,13 @@ export class Ambience {
   }
 
   /** Ash and leaves carried by the wind. */
-  drawParticles() {
-    if (REDUCED_MOTION) return;
+  drawParticles(game) {
     const { view } = this;
+    if (view.level.scenery.weather === 'snow') {
+      this.drawSnow(game);
+      return;
+    }
+    if (REDUCED_MOTION) return;
     const { camera, gl, height, scale, shapes, time, width } = view;
     for (let i = 0; i < 46; i++) {
       const depth = 0.7 + random(i) * 0.9;
@@ -370,6 +379,55 @@ export class Ambience {
       const w = 26 * scale;
       const h = max(1, 11 * scale * abs(spin));
       gl.image(shapes.disc, x, y - h, w, h * 2, { tint: [0.36, 0.3, 0.14], opacity: 0.9 });
+    }
+  }
+
+  /** Snow in three depths. A gust turns it into streaks that run along the ground. */
+  drawSnow({ gust }) {
+    const { view } = this;
+    const { camera, dt, gl, height, scale, shapes, width } = view;
+    const still = REDUCED_MOTION ? 0.15 : 1;
+    // The distance is added up frame by frame, so a change of speed does not make the flakes jump.
+    this.windX = (this.windX ?? 0) + dt * still * (190 + 2500 * gust);
+    this.fallY = (this.fallY ?? 0) + dt * still * (210 + 260 * gust);
+    const count = 150 + Math.round(130 * gust);
+    for (let i = 0; i < count; i++) {
+      const depth = i % 7 === 0 ? 2.1 : i % 3 === 0 ? 1.25 : 0.7;
+      const speed = 0.75 + 0.5 * random(i + 400);
+      const drift = 26 * sin(view.time * (0.7 + random(i + 401)) + i);
+      const x =
+        wrap(
+          random(i + 402) * width * 1.3 - (this.windX * speed * depth - drift) * scale - camera.x * depth,
+          width * 1.3,
+        ) -
+        width * 0.15;
+      const y =
+        wrap(random(i + 403) * height + this.fallY * speed * depth * scale + camera.y * depth, height * 1.1) -
+        20;
+      const size = (4 + 5 * random(i + 404)) * scale * depth;
+      const length = size * (2 + 16 * gust);
+      const opacity = depth > 2 ? 0.35 : 0.5 + 0.3 * random(i + 405);
+      gl.image(
+        depth > 2 ? shapes.halo : shapes.disc,
+        x - length / 2,
+        y - size,
+        Math.max(2, length),
+        Math.max(2, size * 2),
+        {
+          tint: [0.86, 0.95, 0.98],
+          opacity,
+        },
+      );
+    }
+    if (gust < 0.02) return;
+    for (let i = 0; i < 12; i++) {
+      const bank = (1500 + 900 * random(i + 420)) * scale;
+      const loop = width + bank * 2;
+      const x =
+        wrap(random(i + 421) * loop - this.windX * (0.8 + 0.5 * random(i + 422)) * scale - camera.x, loop) -
+        bank;
+      const y = view.streetY - (60 + 900 * random(i + 423)) * scale;
+      gl.image(shapes.halo, x, y, bank, 260 * scale, { tint: [0.8, 0.92, 0.96], opacity: 0.3 * gust });
     }
   }
 
@@ -404,8 +462,8 @@ export class Ambience {
   drawFireflies() {
     const { view } = this;
     const { gl, scale, shapes, time } = view;
-    const { pits, mud, hasWater } = view.level;
-    if (!hasWater) return;
+    const { pits, mud, hasWater, scenery } = view.level;
+    if (!hasWater || scenery.weather === 'snow') return;
     for (const [start, end] of [...pits, ...mud]) {
       const count = Math.round((end - start) / 420);
       for (let i = 0; i < count; i++) {

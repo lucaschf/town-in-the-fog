@@ -5,8 +5,10 @@ const PLACES = {
   street: { seconds: 1.7, level: 0.5, brightness: 0.28 },
   graves: { seconds: 1.1, level: 0.22, brightness: 0.16 },
   house: { seconds: 2.6, level: 0.75, brightness: 0.2 },
+  /** Snow swallows the high sounds, and the mountain answers late. */
+  mountain: { seconds: 2.2, level: 0.3, brightness: 0.1 },
 };
-const BED_VOLUME = { street: 0.02, house: 0.09 };
+const BED_VOLUME = { street: 0.02, house: 0.09, mountain: 0.05 };
 
 /** What each ground sounds like under a step: [noise frequency, sharpness, volume, body]. */
 const GROUNDS = {
@@ -17,6 +19,8 @@ const GROUNDS = {
   furniture: [420, 2, 0.8, 1.1],
   rug: [210, 0.6, 0.7, 0.35],
   glass: [900, 1, 0.7, 0.6],
+  snow: [1150, 0.7, 1, 0.55],
+  ice: [2100, 3, 0.7, 0.9],
 };
 
 /** All sound is synthesized with Web Audio. There are no audio files. */
@@ -83,7 +87,11 @@ export class GameAudio {
       source.start(0, Math.random());
       return level;
     };
-    this.beds = { street: bed('highpass', 5200, 0.4), house: bed('lowpass', 480, 0.6) };
+    this.beds = {
+      street: bed('highpass', 5200, 0.4),
+      house: bed('lowpass', 480, 0.6),
+      mountain: bed('bandpass', 620, 0.5),
+    };
   }
 
   /** @param {string} name the `bed` of the level */
@@ -157,6 +165,14 @@ export class GameAudio {
         this.tone({ from: 372, to: 350, length: 0.3, volume: 0.04, pan, attack: 0.06 });
         this.tone({ from: 372, to: 330, length: 0.8, volume: 0.045, pan, attack: 0.1, delay: 0.5 });
       }
+    } else if (this.place === 'mountain' && this.placeTimer <= 0) {
+      this.placeTimer = 4 + Math.random() * 8;
+      const pan = Math.random() * 2 - 1;
+      if (Math.random() < 0.5) {
+        // A pine cracks under the weight of the snow.
+        this.noise({ length: 0.07, frequency: 1500, q: 4, volume: 0.07, pan });
+        this.noise({ length: 0.5, frequency: 300, q: 0.6, volume: 0.06, pan, attack: 0.12 });
+      } else this.tone({ from: 290, to: 410, length: 2.4, volume: 0.02, type: 'triangle', pan, attack: 1 });
     } else if (this.place === 'street' && this.placeTimer <= 0) {
       // A drop from a gutter.
       this.placeTimer = 0.4 + Math.random() * 2.4;
@@ -320,6 +336,11 @@ export class GameAudio {
       if (surface === 'stone') this.noise({ length: 0.12, frequency: 4800, q: 0.6, volume: volume * 0.16 });
       if (surface === 'mud')
         this.noise({ length: 0.2, frequency: 900, q: 3, volume: volume * 0.8, attack: 0.05 });
+      if (surface === 'snow') {
+        // The snow gives way twice: under the heel and under the toes.
+        this.noise({ length: 0.13, frequency: 2300 * vary, q: 0.9, volume: volume * 0.7, attack: 0.02 });
+        setTimeout(() => this.noise({ length: 0.08, frequency: 3400, q: 1.4, volume: volume * 0.35 }), 70);
+      }
       if (surface === 'earth') this.noise({ length: 0.14, frequency: 3100, q: 0.5, volume: volume * 0.22 });
     },
     rung: () => {
@@ -351,6 +372,36 @@ export class GameAudio {
       const from = 190 + Math.random() * 120;
       this.tone({ from, to: from * 1.5, length: 0.2, volume: 0.022, type: 'sawtooth', pan, attack: 0.05 });
       this.noise({ length: 0.16, frequency: 620, q: 9, volume: 0.1, pan });
+    },
+    /** Wood and leather pressing the snow. Heavier and slower than her steps. */
+    snowshoe: (_, pan) => {
+      this.noise({ length: 0.26, frequency: 820, q: 0.8, volume: 0.15, pan, attack: 0.04 });
+      this.noise({ length: 0.08, frequency: 340, q: 9, volume: 0.12, pan });
+      this.tone({ from: 70, to: 40, length: 0.14, volume: 0.12, pan });
+    },
+    /** The mountain takes a breath before each gust. */
+    howl: () => {
+      for (const [from, to] of [
+        [210, 420],
+        [318, 628],
+      ])
+        this.tone({ from, to, length: 2, volume: 0.045, type: 'triangle', attack: 1.3 });
+    },
+    gust: () => this.noise({ length: 4, frequency: 700, q: 0.5, volume: 0.34, attack: 0.6 }),
+    freezing: () => {
+      for (let i = 0; i < 6; i++)
+        this.tone({ from: 1400 + i * 310, length: 0.35, volume: 0.02, type: 'triangle', delay: i * 0.06 });
+      this.effects.gasp();
+    },
+    mailbox: (_, pan) => {
+      this.noise({ length: 0.12, frequency: 1800, q: 8, volume: 0.25, pan });
+      for (const delay of [0.16, 0.3])
+        this.tone({ from: 640, to: 610, length: 0.5, volume: 0.1, type: 'square', pan, delay });
+    },
+    avalanche: () => {
+      this.noise({ length: 6, frequency: 110, q: 0.4, volume: 0.6, type: 'lowpass', attack: 0.8 });
+      this.noise({ length: 3, frequency: 900, q: 0.4, volume: 0.16, attack: 0.4 });
+      this.tone({ from: 48, to: 30, length: 5, volume: 0.35, attack: 0.4 });
     },
     crunch: (_, pan) => {
       for (const delay of [0, 45, 100])
@@ -539,7 +590,19 @@ export class GameAudio {
     this.updatePlace(dt, game);
     const fear = clamp(1 - threatDistance / 2600, 0, 1);
     this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
-    this.wind.gain.setTargetAtTime(heroine.y < -1240 ? 0.1 : 0.05, now, 0.5);
+    const isHigh = heroine.y < -1240;
+    this.wind.gain.setTargetAtTime((isHigh ? 0.1 : 0.05) + 0.22 * (game.gust ?? 0), now, 0.4);
+    if (game.avalancheX && !game.isEnding && (this.rumbleTimer = (this.rumbleTimer ?? 0) - dt) <= 0) {
+      this.rumbleTimer = 0.5;
+      this.noise({
+        length: 0.9,
+        frequency: 95,
+        q: 0.5,
+        volume: 0.1 + fear * 0.3,
+        type: 'lowpass',
+        attack: 0.2,
+      });
+    }
     if (game.isEnding) return;
 
     if ((this.distantTimer -= dt) <= 0) {
