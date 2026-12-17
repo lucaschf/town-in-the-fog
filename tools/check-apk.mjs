@@ -15,6 +15,8 @@ assert(device, 'no device');
 device.setDefaultTimeout(180_000);
 await device.shell(`am force-stop ${PACKAGE}`);
 await device.installApk(apk);
+// Android explains full screen the first time, and that window would take the back button for itself.
+await device.shell('settings put secure immersive_mode_confirmations confirmed');
 await device.shell(`am start -n ${PACKAGE}/.GameActivity`);
 const page = await (await device.webView({ pkg: PACKAGE })).page();
 
@@ -54,43 +56,7 @@ if (picture) await device.screenshot({ path: picture });
 console.log('picture taken');
 assert(after > before + 100, 'the pad must move her');
 
-const focus = async (w) =>
-  console.log(
-    w,
-    String(await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).replace(/\s+/g, ' '),
-  );
-await focus('before');
-await page.evaluate(() => {
-  const t = window.townInTheFog,
-    g = t.goBack;
-  window.calls = 0;
-  t.goBack = () => {
-    window.calls++;
-    return g();
-  };
-});
-const state = async (w) =>
-  console.log(
-    w,
-    JSON.stringify(
-      await page.evaluate(() => ({
-        calls: window.calls,
-        open: document.querySelector('#menu').open,
-        note: window.townInTheFog.game.openNote,
-        title: document.querySelector('#title').className,
-        hidden: document.hidden,
-        focus: document.hasFocus(),
-      })),
-    ),
-  );
-await state('s0');
-await device.shell('input keyevent 4');
-await new Promise((r) => setTimeout(r, 4000));
-await state('s1');
-await focus('after');
-await device.shell('input keyevent 4');
-await new Promise((r) => setTimeout(r, 4000));
-await state('s2');
+await device.shell('input keyevent BACK');
 await page.waitForFunction(() => document.querySelector('#menu').open);
 console.log('the back button pauses');
 assert.deepEqual(errors, []);
