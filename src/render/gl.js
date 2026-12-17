@@ -16,9 +16,35 @@ precision mediump float;
 varying vec2 at;
 uniform sampler2D image;
 uniform vec4 tint;
+uniform vec4 haze;
+uniform float blur;
 void main() {
-  vec4 c = texture2D(image, at);
-  gl_FragColor = vec4(c.rgb * tint.rgb, c.a) * tint.a;
+  vec4 c = texture2D(image, at, blur);
+  c.rgb = mix(c.rgb * tint.rgb, haze.rgb * c.a, haze.a);
+  gl_FragColor = c * tint.a;
+}`;
+
+/** Creatures: the same moonlight rim as the heroine, and cloth that sways towards the bottom. */
+const CREATURE_FRAGMENT = `
+precision highp float;
+varying vec2 at;
+uniform sampler2D image;
+uniform vec2 pixel;
+uniform vec3 rimColor;
+uniform vec3 tint;
+uniform float opacity, sway, time;
+vec4 sampleInside(vec2 p) {
+  float down = clamp((p.y - .3) / .7, 0., 1.);
+  p.x += sway * down * down * (sin(p.y * 11. - time * 2.6) + .5 * sin(p.y * 23. - time * 4.1 + p.x * 7.));
+  vec2 inside = step(vec2(0.), p) * step(p, vec2(1.));
+  return texture2D(image, p) * inside.x * inside.y;
+}
+void main() {
+  vec4 c = sampleInside(at);
+  float covered = 0.;
+  for (int i = 1; i <= 3; i++) covered += sampleInside(at + pixel * float(i) * vec2(1., -.75)).a;
+  float rim = clamp(c.a - covered / 3., 0., 1.);
+  gl_FragColor = vec4(mix(c.rgb * tint, rimColor * c.a, rim * .5), c.a) * opacity;
 }`;
 
 /** Heroine: moonlight rim on the upper right edges and a glow around the cyan soles. */
@@ -74,8 +100,20 @@ export class Gl {
     gl.enable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
 
-    this.quadProgram = this.program(QUAD_FRAGMENT, ['rect', 'uv', 'resolution', 'tint']);
+    this.quadProgram = this.program(QUAD_FRAGMENT, ['rect', 'uv', 'resolution', 'tint', 'haze', 'blur']);
     this.heroineProgram = this.program(HEROINE_FRAGMENT, ['rect', 'uv', 'resolution', 'pixel', 'rimColor']);
+
+    this.creatureProgram = this.program(CREATURE_FRAGMENT, [
+      'rect',
+      'uv',
+      'resolution',
+      'pixel',
+      'rimColor',
+      'tint',
+      'opacity',
+      'sway',
+      'time',
+    ]);
 
     /** Low resolution darkness map. Lights are erased from it before it covers the scene. */
     this.darkness = { texture: gl.createTexture(), buffer: gl.createFramebuffer(), width: 0, height: 0 };
@@ -167,13 +205,22 @@ export class Gl {
   }
 
   /** Draws a texture into a pixel rectangle. Swap u0 and u1 to mirror it. */
-  image(texture, x, y, width, height, { opacity = 1, tint = WHITE, uv = FULL } = {}) {
+  image(
+    texture,
+    x,
+    y,
+    width,
+    height,
+    { opacity = 1, tint = WHITE, uv = FULL, haze = WHITE, hazeAmount = 0, blur = 0 } = {},
+  ) {
     const { gl } = this;
     const { at } = this.quadProgram;
     gl.bindTexture(gl.TEXTURE_2D, texture.handle);
     gl.uniform4f(at.rect, x, y, width, height);
     gl.uniform4f(at.uv, uv[0], uv[1], uv[2], uv[3]);
     gl.uniform4f(at.tint, tint[0], tint[1], tint[2], opacity);
+    gl.uniform4f(at.haze, haze[0], haze[1], haze[2], hazeAmount);
+    gl.uniform1f(at.blur, blur);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -192,6 +239,24 @@ export class Gl {
     gl.uniform4f(at.uv, ...uv);
     gl.uniform2f(at.pixel, ...pixel);
     gl.uniform3f(at.rimColor, ...rimColor);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.useQuads();
+  }
+
+  creature(texture, rect, uv, { pixel, rimColor, time, tint = WHITE, opacity = 1, sway = 0 }) {
+    const { gl } = this;
+    const { handle, at } = this.creatureProgram;
+    gl.useProgram(handle);
+    gl.uniform2f(at.resolution, this.width, this.height);
+    gl.bindTexture(gl.TEXTURE_2D, texture.handle);
+    gl.uniform4f(at.rect, ...rect);
+    gl.uniform4f(at.uv, ...uv);
+    gl.uniform2f(at.pixel, ...pixel);
+    gl.uniform3f(at.rimColor, ...rimColor);
+    gl.uniform3f(at.tint, ...tint);
+    gl.uniform1f(at.opacity, opacity);
+    gl.uniform1f(at.sway, sway);
+    gl.uniform1f(at.time, time % 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.useQuads();
   }

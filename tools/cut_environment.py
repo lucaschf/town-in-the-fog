@@ -25,8 +25,16 @@ SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 PROPS_1 = ["street-lamp", "phone-booth", "bus-stop", "fuse-box", "dumpster", "crates", None, "bush"]
 PROPS_2 = ["gate", "cemetery-gate", "barricade", "truck", "barrels", "notice-board"]
 PROPS_3 = ["tram", "tram-depot", "lamp-heap", "handcart"]
+PROPS_4 = [
+    *["mailbox", "bicycle", "bench", "baby-carriage", "utility-pole"],
+    *["suitcases", "hydrant", "street-clock", "rubble", "weeds"],
+]
 ITEMS = ["fuse", "key", "note", "phone", "lever", "signal-bulbs"]
 CEMETERY_PROPS = ["tombstone", "tombstones", "sarcophagus", "dead-tree", "coffin", "winch", "candles", "crank"]
+CEMETERY_PROPS_2 = [
+    *["iron-fence", "open-grave", "obelisk", "wreath", "urn"],
+    *["reeds", "crow", "crow-up", "crow-down", "root-arch"],
+]
 
 # Chalk signs, white on black.
 MARKS = ["warning", "hide", "breath", "key", "lure", "two", "line", "twelve"]
@@ -184,12 +192,23 @@ def cut_marks():
             save(ART, f"mark-{MARKS[row * 4 + column]}", np.dstack([white, cell]).astype(np.uint8))
 
 
+def match_color(name, reference):
+    """Gives a drawing the average colour of another one, for sheets that came out in another tone."""
+    read = lambda n: cv2.cvtColor(np.array(Image.open(MOURNER / f"{n}.webp").convert("RGBA"))[..., :3], cv2.COLOR_RGB2LAB)
+    alpha = np.array(Image.open(MOURNER / f"{name}.webp"))[..., 3]
+    reference_alpha = np.array(Image.open(MOURNER / f"{reference}.webp"))[..., 3]
+    lab = read(name).astype(np.float32)
+    lab += read(reference)[reference_alpha > 200].mean(0) - lab[alpha > 200].mean(0)
+    rgb = cv2.cvtColor(lab.clip(0, 255).astype(np.uint8), cv2.COLOR_LAB2RGB)
+    save(MOURNER, name, np.dstack([rgb, alpha]))
+
+
 def find_eyes(name):
     """The two biggest yellow-green spots in the upper body. They glow over the darkness."""
     image = np.array(Image.open(SNUFFER / f"{name}.webp").convert("RGBA")).astype(int)
     red, green, blue, alpha = (image[..., i] for i in range(4))
     glow = ((red > 170) & (green > 190) & (blue < 170) & (alpha > 200)).astype(np.uint8)
-    glow[int(image.shape[0] * 0.6) :] = 0
+    glow[int(image.shape[0] * 0.48) :] = 0
     count, _, stats, centers = cv2.connectedComponentsWithStats(cv2.dilate(glow, np.ones((3, 3))))
     spots = sorted(range(1, count), key=lambda i: -stats[i, 4])[:2]
     return [[round(float(v)) for v in centers[i]] for i in spots if stats[i, 4] > 20]
@@ -201,6 +220,7 @@ def main():
     cut_objects("props-1", PROPS_1, rows=2)
     cut_objects("props-2", PROPS_2, rows=2)
     cut_objects("props-3", PROPS_3, rows=2)
+    cut_objects("props-4", PROPS_4, rows=2)
     cut_items()
     cut_ladder()
     cut_marks()
@@ -212,11 +232,18 @@ def main():
     cut_ground("cemetery-ground")
     cut_objects("cemetery-buildings", ["crypt", "chapel", "niches", "bell-tower"])
     cut_objects("cemetery-props", CEMETERY_PROPS, rows=2)
-    cut_objects("mourner", ["weep", "peek", "walk", "lunge"], MOURNER)
+    cut_objects("cemetery-props-2", CEMETERY_PROPS_2, rows=2)
+    cut_objects("mourner", ["weep", "peek", None, None], MOURNER)
+    cut_objects("mourner-walk", [f"walk-{i}" for i in range(4)], MOURNER)
+    cut_objects("mourner-run", [f"run-{i}" for i in range(4)], MOURNER, rows=2)
+    for i in range(4):
+        match_color(f"run-{i}", "walk-0")
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)
 
-    cut_objects("snuffer-1", ["glide-0", "glide-1", "snuff", None], SNUFFER)
-    cut_objects("snuffer-2", ["rush-0", "rush-1", "search", "stare"], SNUFFER)
+    cut_objects("snuffer-1", [None, None, "snuff", None], SNUFFER)
+    cut_objects("snuffer-2", [None, None, "search", "stare"], SNUFFER)
+    cut_objects("snuffer-glide", [f"glide-{i}" for i in range(4)], SNUFFER)
+    cut_objects("snuffer-rush", [f"rush-{i}" for i in range(4)], SNUFFER, rows=2)
     frames = json.loads(SNUFFER_FRAMES.read_text())
     for name, frame in frames.items():
         frame["eyes"] = find_eyes(name)

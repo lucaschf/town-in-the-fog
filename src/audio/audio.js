@@ -200,6 +200,16 @@ export class GameAudio {
       this.whisper({ length: 0.9, volume: 0.16, pan });
       this.tone({ from: 98, to: 46, length: 1.3, volume: 0.14, type: 'sawtooth', pan, attack: 0.25 });
     },
+    /** Two hoarse calls and the wings. */
+    crow: (_, pan) => {
+      for (const delay of [0, 0.3]) {
+        const pitch = 560 + Math.random() * 90;
+        this.tone({ from: pitch, to: 390, length: 0.2, volume: 0.05, type: 'sawtooth', pan, delay });
+        this.tone({ from: pitch * 1.52, to: 600, length: 0.17, volume: 0.03, type: 'square', pan, delay });
+      }
+      for (let i = 0; i < 7; i++)
+        setTimeout(() => this.noise({ length: 0.07, frequency: 520, q: 1, volume: 0.1, pan }), 60 + i * 115);
+    },
     /** A chalk scrape with a distant bell. */
     mark: (_, pan) => {
       this.noise({ length: 0.22, frequency: 4200, q: 3, volume: 0.05, pan });

@@ -41,6 +41,21 @@ export const level = new Level(FACADE_RATIO, SHAPES);
 const { hidingSpot, ladder, mark, pits, prop, solidProp } = level;
 const building = (art, x, height = ROOF, walkable = true) => level.building(art, x, height, walkable);
 
+level.scenery.middle = {
+  art: ['apartments', 'hotel', 'cinema', 'police-station', 'pharmacy'],
+  height: 1750,
+  step: 1250,
+};
+level.scenery.front = {
+  art: [
+    ['weeds', 620, 200],
+    ['weeds', 760, 300],
+    ['bicycle', 620, 250],
+    ['weeds', 540, 150],
+  ],
+  step: 2600,
+};
+
 /** Low obstacles can be cleared with a running jump. */
 const barricade = (x) => solidProp('barricade', x, 190, { isLow: true });
 const barrels = (x) => solidProp('barrels', x, 200, { isLow: true });
@@ -167,6 +182,40 @@ export const LEVEL_END = CHASE + 23300;
   barricade(CHASE + 19700);
 }
 prop('cemetery-gate', LEVEL_END, 1500);
+
+// Things people left behind. They are behind her and block nothing.
+for (const [art, height, places] of [
+  ['utility-pole', 1300, [3050, 8960, 23940, YARD + 1820, YARD + 8020, LINE_3 + 4300, CHASE + 6300]],
+  ['bicycle', 400, [12310, 20070, LINE_3 + 3160, CHASE + 3700]],
+  ['rubble', 300, [11790, YARD + 6600, CHASE + 11200, CHASE + 18580]],
+  ['bench', 370, [-100, 8400, 16670, CHASE + 8400]],
+  ['street-clock', 1150, [7450, 25940, LINE_3 + 9130, SUNKEN_STREET + 10400]],
+  ['baby-carriage', 440, [5680, CHASE + 900]],
+  [
+    'weeds',
+    400,
+    [-250, 2890, 5650, 7480, 12510, 16750, 21610, YARD + 1960, YARD + 6280, LINE_3 + 3250, CHASE + 15700],
+  ],
+  ['suitcases', 330, [-590, 6500, 21980, CHASE + 13100]],
+  ['mailbox', 480, [1760, 9660, 19040, YARD + 5490, LINE_3 + 2520]],
+  ['hydrant', 290, [3660, 11250, 20430, LINE_3 + 1200, CHASE + 10640]],
+])
+  for (const x of places) prop(art, x, height, { isBackdrop: true });
+
+level.crows = [
+  { x: 1130, height: 590 },
+  { x: 4700, height: 860 },
+  { x: 8340, height: 330 },
+  { x: 9900, height: ROOF },
+  { x: 10120, height: ROOF },
+  { x: 14100, height: 0 },
+  { x: 25940, height: 1130 },
+  { x: YARD + 3200, height: 920 },
+  { x: YARD + 8700, height: 0 },
+  { x: LINE_3 + 230, height: 590 },
+  { x: SUNKEN_STREET + 2250, height: ROOF },
+  { x: SUNKEN_STREET + 7000, height: ROOF },
+];
 
 level.darkZones = [
   [GATE_1 + 600, GATE_2 - 200],

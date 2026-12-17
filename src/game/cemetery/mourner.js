@@ -10,6 +10,9 @@ const LUNGE_SPEED = 1180;
  */
 const WAKE_TIME = 0.9;
 const REACH = 150;
+/** How far she goes in each drawing of the walk and of the run. She moves like a puppet, in jerks. */
+const WALK_FRAME = 210;
+const RUN_FRAME = 250;
 
 /** On top of a crypt she is out of their hands, and so she is once she has grabbed its edge. */
 export const isOutOfReach = ({ action, y }) => y < (action === 'ledge' ? -200 : -640);
@@ -32,6 +35,8 @@ export class Mourner {
     this.frame = 'weep';
     this.wakeTimer = 0;
     this.isMoving = false;
+    /** How far she has gone since she woke. */
+    this.walked = 0;
     this.scrapeTimer = 0;
   }
 
@@ -55,8 +60,10 @@ export class Mourner {
     this.isMoving = false;
     if (heroine.x > this.wakesAt) this.wakesAt = -Infinity;
     if (this.wakesAt > -Infinity) return;
-    if (this.isLit(game)) this.wakeTimer = WAKE_TIME;
-    else this.wakeTimer -= dt;
+    if (this.isLit(game)) {
+      this.wakeTimer = WAKE_TIME;
+      this.walked = 0;
+    } else this.wakeTimer -= dt;
     if (heroine.isFainted || this.wakeTimer > 0 || !isNear) return;
 
     // Under a crypt she waits, looking up.
@@ -66,12 +73,12 @@ export class Mourner {
         this.lag === null ? (distance < 900 ? LUNGE_SPEED : CREEP_SPEED) : this.chaseSpeed(distance);
       const before = this.x;
       this.x = clamp(this.x + sign(offset) * speed * dt, this.from, this.to);
+      this.walked += abs(this.x - before);
       this.isMoving = abs(this.x - before) > 0.01;
       this.dir = sign(offset) || this.dir;
     }
     // The pose changes only while she moves, so the light always finds a new one.
-    if (this.lag !== null) this.frame = 'lunge';
-    else this.frame = distance > 1500 ? 'peek' : distance > 700 ? 'walk' : 'lunge';
+    if (this.isMoving) this.frame = this.pickFrame(distance);
     if (this.isMoving && (this.scrapeTimer -= dt) <= 0) {
       this.scrapeTimer = distance < 900 ? 0.16 : 0.3;
       game.emit('scrape', { x: this.x });
@@ -81,5 +88,12 @@ export class Mourner {
       heroine.facing = -this.dir;
       heroine.faint('caught');
     }
+  }
+
+  /** First she lifts her face from her hands. Then she walks, and up close she runs. */
+  pickFrame(distance) {
+    if (this.lag !== null || distance < 900) return `run-${Math.floor(this.walked / RUN_FRAME) % 4}`;
+    if (this.walked < 90) return 'peek';
+    return `walk-${Math.floor(this.walked / WALK_FRAME) % 4}`;
   }
 }

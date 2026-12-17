@@ -5,6 +5,8 @@ const { abs, max, min } = Math;
 /** How far the phone light reaches a mark, and how long the chalk keeps glowing afterwards. */
 const MARK_REACH = 1700;
 const MARK_GLOW_TIME = 2.6;
+/** How close she gets before a crow flies away. Running scares them from further. */
+const CROW_FEAR = { run: 900, other: 520 };
 
 /**
  * State and rules shared by every level. A level extends it with its map, its creatures and its script.
@@ -96,6 +98,9 @@ export class Game {
 
     /** Visibility of each watcher. `gone` ones are fading out. */
     this.watchers = level.watchers.map(({ x }) => ({ gone: x < checkpoint.x, opacity: 1 }));
+
+    /** For each crow, the seconds since it flew away (null while it rests) and which way it went. */
+    this.crows = level.crows.map(() => ({ flying: null, dir: 1 }));
 
     this.snuffers = [];
     this.mourners = [];
@@ -207,6 +212,22 @@ export class Game {
     });
   }
 
+  stepCrows(dt) {
+    const { heroine } = this;
+    const fear = heroine.mode === 'run' ? CROW_FEAR.run : CROW_FEAR.other;
+    this.level.crows.forEach(({ x, height }, i) => {
+      const crow = this.crows[i];
+      if (crow.flying !== null) {
+        crow.flying += dt;
+        return;
+      }
+      if (abs(heroine.x - x) > fear - ((i * 23) % 160) || abs(heroine.y + height) > 1300) return;
+      crow.flying = 0;
+      crow.dir = x >= heroine.x ? 1 : -1;
+      this.emit('crow', { x });
+    });
+  }
+
   stepInteraction(dt, use) {
     const { heroine } = this;
     const available = !heroine.action && heroine.grounded && !this.isEnding;
@@ -268,6 +289,7 @@ export class Game {
 
     this.stepMarks(dt);
     this.stepWatchers(dt);
+    this.stepCrows(dt);
     this.runScript(dt);
     this.stepCreatures(dt);
   }

@@ -45,6 +45,12 @@ The ladder faces the viewer, so she climbs it seen from behind. The side-view ri
 - Loose clothes drift. If the jacket flaps in one frame and not in the next, the cycle flickers. Say in the prompt how it must sit, and compare neighbours side by side.
 - It tends to change the shorts. `art/references/shorts.jpg` is a close-up of the right ones.
 
+## Creatures
+
+The Snuffer and the mourners have a four-frame walk and a four-frame run, one sheet for each: `snuffer-glide`, `snuffer-rush`, `mourner-walk`, `mourner-run`. `anchor` in their frames file is the middle of the body, and `scale` makes up for sheets drawn smaller than the others. Ask for crouched or running figures in two rows of two, or they come out too small.
+
+The robe of the Snuffer also sways in the shader (`creature` in `src/render/gl.js`). The mourners are stone, so they do not sway, and their frames change with the distance walked: they move in jerks, like puppets.
+
 ## Scenery, items and the Snuffer
 
 `marks.webp` is white chalk on black, not magenta: its brightness becomes opacity, and the game tints it.

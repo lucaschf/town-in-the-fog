@@ -20,6 +20,20 @@ export const level = new Level(
 const { building, mud, pits, prop, solidProp } = level;
 
 level.scenery = { sky: 'sky', far: 'cemetery-far', ground: 'cemetery-ground', fog: '#7fb6a0' };
+level.scenery.middle = {
+  art: ['dead-tree', 'obelisk', 'crypt', 'dead-tree', 'bell-tower'],
+  height: 1250,
+  step: 900,
+};
+level.scenery.front = {
+  art: [
+    ['reeds', 640, 200],
+    ['reeds', 540, 130],
+    ['reeds', 760, 270],
+    ['root-arch', 700, 200],
+  ],
+  step: 2400,
+};
 
 const tree = (x, height = 1900) => prop('dead-tree', x, height);
 const grave = (x, height = 560) => prop('tombstone', x, height);
@@ -131,6 +145,38 @@ lowGraves(PROCESSION + 9100);
 lowGraves(PROCESSION + 10900);
 pits.push([PROCESSION + 12600, PROCESSION + 13400]);
 prop('cemetery-gate', LEVEL_END, 1500);
+
+// Scenery. None of it blocks the way.
+for (const [art, height, places] of [
+  ['root-arch', 760, [6530]],
+  [
+    'iron-fence',
+    480,
+    [250, 1950, 5500, 8370, AVENUE + 250, AVENUE + 2500, AVENUE + 6400, CHAPEL + 350, CHAPEL + 9340],
+  ],
+  ['obelisk', 1150, [11410, PROCESSION + 10000]],
+  [
+    'reeds',
+    420,
+    [AVENUE + 8250, AVENUE + 8780, AVENUE + 9200, ISLAND + 210, ISLAND + 1300, ISLAND + 2080, CHAPEL + 800],
+  ],
+  ['open-grave', 330, [3290, 9400, AVENUE + 5190, CHAPEL + 1970, PROCESSION + 1430, PROCESSION + 9600]],
+  ['urn', 620, [AVENUE + 5540, CHAPEL + 3900, PROCESSION + 12440]],
+  ['wreath', 340, [1270, 3020, 6050, AVENUE + 4350, ISLAND + 1710, CHAPEL + 2550, PROCESSION + 5500]],
+])
+  for (const x of places) prop(art, x, height, { isBackdrop: true });
+
+level.crows = [
+  { x: 1150, height: 545 },
+  { x: 2900, height: 545 },
+  { x: 4700, height: TOMB },
+  { x: 8900, height: 320 },
+  { x: AVENUE + 1200, height: 545 },
+  { x: AVENUE + 6650, height: 0 },
+  { x: ISLAND + 1900, height: 545 },
+  { x: CHAPEL + 3300, height: 320 },
+  { x: PROCESSION + 1830, height: 500 },
+];
 
 level.hasWater = true;
 level.maxX = LEVEL_END + 700;

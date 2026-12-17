@@ -38,15 +38,16 @@ Phones and tablets get on-screen buttons.
 
 ## Layout
 
-| Path             | What is there                                               |
-| ---------------- | ----------------------------------------------------------- |
-| `src/game/`      | Rules: level data, heroine, Snuffer, story script           |
-| `src/render/`    | WebGL2 renderer, light and fog, sprite anchors              |
-| `src/audio/`     | All sound, synthesized at run time                          |
-| `src/ui/`        | Input, HUD, saved game, frame rate meter                    |
-| `src/strings/`   | Text the player reads, in Brazilian Portuguese              |
-| `public/`        | Images the game loads                                       |
-| `art/`           | Original drawings and pose guides those images are cut from |
-| `tools/`         | Scripts that cut the art, draw pose guides, take pictures   |
-| `docs/design.md` | Game design, the five levels, what is done and what is next |
-| `docs/art.md`    | How to make new frames and scenery                          |
+| Path                     | What is there                                               |
+| ------------------------ | ----------------------------------------------------------- |
+| `src/render/ambience.js` | Fog shapes, foreground, dust, leaves, moths, crows          |
+| `src/game/`              | Rules: level data, heroine, Snuffer, story script           |
+| `src/render/`            | WebGL2 renderer, light and fog, sprite anchors              |
+| `src/audio/`             | All sound, synthesized at run time                          |
+| `src/ui/`                | Input, HUD, saved game, frame rate meter                    |
+| `src/strings/`           | Text the player reads, in Brazilian Portuguese              |
+| `public/`                | Images the game loads                                       |
+| `art/`                   | Original drawings and pose guides those images are cut from |
+| `tools/`                 | Scripts that cut the art, draw pose guides, take pictures   |
+| `docs/design.md`         | Game design, the five levels, what is done and what is next |
+| `docs/art.md`            | How to make new frames and scenery                          |

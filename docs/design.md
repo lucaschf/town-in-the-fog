@@ -54,7 +54,7 @@ Patrols must turn back at least 1000 units from any hiding spot. Closer than tha
 **Creature: the mourners (as carpideiras).** Twelve women were paid to cry at a burial and forbidden to stop, until they turned to stone. They turn the light rule of level 1 around: a mourner is only a statue while light falls on her, and walks when it does not. Some statues never move, and they look exactly the same.
 
 - they take 0.9 s to wake after the light leaves them. That is the rhythm of the level: look, work for a moment, look again
-- they creep from far away and lunge when they are near
+- they lift their faces, walk in jerks from far away, and run when they are near
 - on top of a crypt, or hanging from its edge, she is safe
 - burning candles hold everything near them for 13 s
 

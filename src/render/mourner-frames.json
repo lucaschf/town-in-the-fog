@@ -1,6 +1,40 @@
 {
-  "weep": { "anchor": 0.5 },
-  "peek": { "anchor": 0.45 },
-  "walk": { "anchor": 0.33 },
-  "lunge": { "anchor": 0.29 }
+  "weep": {
+    "anchor": 0.5
+  },
+  "peek": {
+    "anchor": 0.45
+  },
+  "walk-0": {
+    "anchor": 0.42,
+    "scale": 1.28
+  },
+  "walk-1": {
+    "anchor": 0.42,
+    "scale": 1.28
+  },
+  "walk-2": {
+    "anchor": 0.43,
+    "scale": 1.28
+  },
+  "walk-3": {
+    "anchor": 0.42,
+    "scale": 1.28
+  },
+  "run-0": {
+    "anchor": 0.42,
+    "scale": 1.38
+  },
+  "run-1": {
+    "anchor": 0.48,
+    "scale": 1.38
+  },
+  "run-2": {
+    "anchor": 0.43,
+    "scale": 1.38
+  },
+  "run-3": {
+    "anchor": 0.43,
+    "scale": 1.38
+  }
 }

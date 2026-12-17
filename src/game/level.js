@@ -26,12 +26,17 @@ export class Level {
   marks = [];
   /** Harmless figures that stare, and vanish when the light touches them. */
   watchers = [];
+  /** Crows resting on things. They fly away when she comes close. `height` is that of their feet. */
+  crows = [];
   /** Wet ground: she cannot run on it. */
   mud = [];
 
   minX = -600;
   maxX = 0;
-  /** Art of the layers behind the street, and the colour of the fog between them. */
+  /**
+   * Art of the layers behind the street, and the colour of the fog between them. `middle` is a row of shapes
+   * lost in the fog, and `front` things close to the lens as [art, height, how far below the screen].
+   */
   scenery = { sky: 'sky', far: 'houses', ground: 'ground', fog: '#8cc48f' };
 
   /**

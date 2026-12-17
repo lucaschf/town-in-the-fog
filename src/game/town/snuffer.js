@@ -49,7 +49,8 @@ export class Snuffer {
 
   step(dt, game) {
     this.stateTime += dt;
-    this.animationTime += dt;
+    // He takes steps only while he moves.
+    if (abs(this.vx) > 40) this.animationTime += dt;
     this.opacity = min(1, this.opacity + dt * 0.8);
     if (this.isChase) this.stepChase(dt, game);
     else this.stepStealth(dt, game);
@@ -76,7 +77,7 @@ export class Snuffer {
     this.vx += clamp(speed - this.vx, -2500 * dt, 1700 * dt);
     this.x += this.vx * dt;
     this.dir = 1;
-    this.frame = this.rushFrame(7);
+    this.frame = this.rushFrame(9);
     if (!heroine.isFainted && heroine.x - this.x < 230 && heroine.y > -900) {
       heroine.facing = -1;
       heroine.faint('caught');
@@ -214,13 +215,13 @@ export class Snuffer {
   // ------------------------------------------------------------------ animation
 
   rushFrame(framesPerSecond) {
-    return Math.floor(this.animationTime * framesPerSecond) % 2 ? 'rush-0' : 'rush-1';
+    return `rush-${Math.floor(this.animationTime * framesPerSecond) % 4}`;
   }
 
   pickFrame() {
     switch (this.state) {
       case 'hunt':
-        return this.rushFrame(6);
+        return this.rushFrame(8);
       case 'notice':
         return 'stare';
       case 'search':
@@ -228,7 +229,7 @@ export class Snuffer {
       case 'snuff':
         return 'snuff';
       default:
-        return Math.floor(this.animationTime * 1.8) % 2 ? 'glide-0' : 'glide-1';
+        return `glide-${Math.floor(this.animationTime * 3.2) % 4}`;
     }
   }
 }

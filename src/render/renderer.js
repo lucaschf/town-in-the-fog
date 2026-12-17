@@ -2,6 +2,7 @@ import { RUNG } from '../game/heroine.js';
 import { isPit } from '../game/level.js';
 import { clamp, smoothstep } from '../game/math.js';
 import { heroineFrames, mournerFrames, snufferFrames } from './assets.js';
+import { Ambience } from './ambience.js';
 import { BEAM_ORIGIN, createGeneratedTextures } from './generated-textures.js';
 import { rgb } from './gl.js';
 
@@ -10,6 +11,9 @@ const { exp, max, min, round, sin } = Math;
 const BLACK = rgb('#010607');
 const MOONLIGHT = [0.82, 1, 0.6];
 /** The ladder art holds six rungs. The first rung of every ladder is at this height. */
+/** Things that block nothing are a bit darker than the ones that do, so the way ahead stays easy to read. */
+const BACKDROP = [0.62, 0.7, 0.68];
+
 const LADDER_RUNGS = 6;
 const LADDER_WIDTH = 168;
 const FIRST_RUNG = 43.5;
@@ -56,6 +60,7 @@ export class Renderer {
     this.gl = gl;
     this.assets = assets;
     this.shapes = createGeneratedTextures(gl);
+    this.ambience = new Ambience(this);
     this.time = 0;
     this.camera = { x: 0, y: 0 };
     this.ambient = 0.5;
@@ -127,7 +132,7 @@ export class Renderer {
   }
 
   /** Draws art standing on `y`, centered on `x`, `height` units tall. */
-  art(name, x, height, y = 0) {
+  art(name, x, height, y = 0, tint = undefined) {
     const texture = this.assets.art[name];
     const width = (height * texture.width) / texture.height;
     if (!this.isVisible(x - width / 2, width)) return;
@@ -138,6 +143,42 @@ export class Renderer {
       this.screenY(y) - height * scale,
       width * scale,
       height * scale,
+      { tint },
+    );
+  }
+
+  /** Draws a creature with the moonlight on its edges. `size` is pixels per texture pixel. */
+  creature(texture, left, top, size, dir, { tint, opacity, sway = 0 } = {}) {
+    const { width, height } = texture;
+    // The quad is wider than the drawing so the cloth has room to move.
+    const margin = width * (0.02 + sway * 1.6);
+    const u = margin / width;
+    const rim = max(2.6 * this.scale, this.pixelRatio) / size;
+    this.gl.creature(
+      texture,
+      [left - margin * size, top, (width + 2 * margin) * size, height * size],
+      dir > 0 ? [-u, 0, 1 + u, 1] : [1 + u, 0, -u, 1],
+      {
+        pixel: [(rim / width) * dir, rim / height],
+        rimColor: MOONLIGHT,
+        time: this.time,
+        tint,
+        opacity,
+        sway,
+      },
+    );
+  }
+
+  /** Soft dark patch that puts a thing on the ground instead of in front of it. */
+  groundShadow(x, radius, opacity = 0.5, height = 0) {
+    const { scale } = this;
+    this.gl.image(
+      this.shapes.halo,
+      this.screenX(x - radius * 1.5),
+      this.screenY(-height) - 26 * scale,
+      radius * 3 * scale,
+      58 * scale,
+      { tint: BLACK, opacity },
     );
   }
 
@@ -149,6 +190,7 @@ export class Renderer {
     this.streetY = this.horizon + this.camera.y;
     this.gl.beginScene();
     this.drawBackground();
+    this.ambience.drawMiddle();
     this.drawWatchers(game);
     this.drawStreet(game);
     this.drawSnuffers(game);
@@ -158,6 +200,8 @@ export class Renderer {
       if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
     if (this.level.hasWater) this.drawWater();
     this.drawFog();
+    this.ambience.drawParticles();
+    this.ambience.drawFront();
     this.drawLighting(dt, game);
     this.drawCaught(game);
   }
@@ -187,7 +231,7 @@ export class Renderer {
   }
 
   drawStreet(game) {
-    const { assets, gl, scale } = this;
+    const { assets, gl, scale, shapes } = this;
     for (const b of this.level.buildings) {
       if (!this.isVisible(b.x, b.width)) continue;
       gl.image(
@@ -197,17 +241,34 @@ export class Renderer {
         b.width * scale,
         b.height * scale,
       );
+      // Damp and shade gather at the foot of the walls.
+      gl.image(shapes.verticalFade, this.screenX(b.x), this.screenY(-420), b.width * scale, 420 * scale, {
+        tint: BLACK,
+        opacity: 0.6,
+      });
     }
     this.drawGround();
+    this.drawPropShadows();
     for (const ladder of this.level.ladders) this.drawLadder(ladder);
     for (const prop of this.level.props)
-      if (!prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+      if (!prop.inFront)
+        this.art(prop.art, prop.x, prop.height, -prop.base, prop.isBackdrop ? BACKDROP : undefined);
     for (const gate of game.gates) this.drawGate(gate.x, gate.open);
     if (this.level.cable) this.drawCable(this.level.cable);
     if (game.coffins) this.drawCoffins(game);
     for (const winch of game.winches ?? []) this.drawCrank(winch);
     for (const item of game.items) this.drawItem(item);
     for (const lamp of this.level.lamps) if (this.isVisible(lamp.x - 400, 1200)) this.drawLamp(lamp);
+    this.ambience.drawCrows(game);
+  }
+
+  drawPropShadows() {
+    for (const { art, x, height, base } of this.level.props) {
+      if (base > 0) continue;
+      const texture = this.assets.art[art];
+      const width = (height * texture.width) / texture.height;
+      if (this.isVisible(x - width, width * 2)) this.groundShadow(x, width * 0.42, 0.75);
+    }
   }
 
   drawGround() {
@@ -382,9 +443,9 @@ export class Renderer {
 
   /** Screen placement of a Snuffer, shared by his body and his glowing eyes. */
   placeSnuffer(snuffer) {
-    const { anchor } = snufferFrames[snuffer.frame];
+    const { anchor, scale = 1 } = snufferFrames[snuffer.frame];
     const texture = this.assets.snuffer[snuffer.frame];
-    const size = SNUFFER_SCALE * this.scale;
+    const size = SNUFFER_SCALE * scale * this.scale;
     return {
       texture,
       size,
@@ -410,10 +471,7 @@ export class Renderer {
       const { opacity } = game.watchers[i];
       if (opacity <= 0 || !this.isVisible(watcher.x - 300, 600)) return;
       const { texture, size, left, top } = this.placeWatcher(watcher);
-      this.gl.image(texture, left, top, texture.width * size, texture.height * size, {
-        tint: WATCHER,
-        opacity: opacity * 0.95,
-      });
+      this.creature(texture, left, top, size, 1, { tint: WATCHER, opacity: opacity * 0.95, sway: 0.03 });
     });
   }
 
@@ -461,16 +519,14 @@ export class Renderer {
   drawMourners(game) {
     for (const mourner of game.mourners) {
       const texture = this.assets.mourner[mourner.frame];
-      const { anchor } = mournerFrames[mourner.frame];
-      const size = MOURNER_SCALE * this.scale;
+      const { anchor, scale = 1 } = mournerFrames[mourner.frame];
+      const size = MOURNER_SCALE * scale * this.scale;
       const width = texture.width * size;
       const x = this.screenX(mourner.x);
       if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
       const left = mourner.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      const uv = mourner.dir > 0 ? undefined : [1, 0, 0, 1];
-      this.gl.image(texture, left, this.screenY(8) - texture.height * size, width, texture.height * size, {
-        uv,
-      });
+      this.groundShadow(mourner.x, 230, 0.65);
+      this.creature(texture, left, this.screenY(8) - texture.height * size, size, mourner.dir);
     }
   }
 
@@ -521,11 +577,11 @@ export class Renderer {
 
   drawSnuffers(game) {
     for (const snuffer of game.snuffers) {
-      const { texture, anchor, x, y, dir, width, height } = this.placeSnuffer(snuffer);
+      const { texture, size, anchor, x, y, dir, width, height } = this.placeSnuffer(snuffer);
       if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
       const left = dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      const uv = dir > 0 ? undefined : [1, 0, 0, 1];
-      this.gl.image(texture, left, y - height, width, height, { opacity: snuffer.opacity, uv });
+      this.groundShadow(snuffer.x, 190, 0.55 * snuffer.opacity);
+      this.creature(texture, left, y - height, size, dir, { opacity: snuffer.opacity, sway: 0.035 });
     }
   }
 
@@ -700,12 +756,20 @@ export class Renderer {
     for (const lamp of litLamps) {
       const x = this.screenX(lamp.x + LANTERN.x);
       gl.spot(shapes.halo, x, this.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5);
+      // A pool of light on the wet stones.
+      gl.image(shapes.halo, x - 620 * scale, this.screenY(-30), 1240 * scale, 150 * scale, {
+        tint: rgb('#a8b450'),
+        opacity: 0.42,
+      });
+      this.ambience.drawMoths(x, this.screenY(LANTERN.y), lamp.x);
     }
     if (tip) {
       gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7 * power);
+      this.ambience.drawDust(tip, facing, power);
       this.drawBeam(tip, facing, 2100 * scale, 0.16 * power, rgb('#a8ffe8'));
     }
     if (game.level.cable) this.drawCableLights(game);
+    this.ambience.drawFireflies();
     this.drawMarks(game);
     this.drawWatcherEyes(game);
     this.drawLevers(blindness);
