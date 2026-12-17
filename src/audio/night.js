@@ -9,23 +9,31 @@
 const between = (from, to) => from + Math.random() * (to - from);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-/** Brings all of them to about the same loudness, measured on recordings. The stranger ones stay fainter. */
+/**
+ * Brings all of them to about the same loudness, measured on recordings: just under the wind, so they are noticed
+ * and never startle. They used to be as loud as a scream, and it broke the mood.
+ */
 const LEVELS = {
-  owl: 0.45,
-  wolf: 1.25,
-  raven: 1.6,
-  sobbing: 1.4,
-  laugh: 2.4,
-  lullaby: 0.7,
-  toll: 0.7,
-  letterBell: 1.8,
-  musicBox: 1.3,
-  piano: 0.4,
-  branch: 1.4,
-  door: 0.45,
-  sign: 2.4,
-  siren: 1.6,
-  iceGroan: 0.5,
+  owl: 0.18,
+  wolf: 0.4,
+  pack: 0.28,
+  raven: 0.32,
+  dog: 0.35,
+  sobbing: 0.56,
+  laugh: 0.96,
+  lullaby: 0.44,
+  whistle: 0.22,
+  steps: 0.67,
+  toll: 0.35,
+  letterBell: 0.45,
+  musicBox: 0.23,
+  piano: 0.52,
+  branch: 0.56,
+  door: 0.35,
+  sign: 0.76,
+  siren: 0.51,
+  iceGroan: 0.2,
+  rumble: 0.67,
 };
 
 export class Night {
@@ -63,7 +71,7 @@ export class Night {
   // ------------------------------------------------------------------ building blocks
 
   /** Where a far sound goes in. `muffle` is the highest frequency that gets here. */
-  far({ pan = 0, muffle = 1700, level = 1 } = {}) {
+  far({ pan = 0, muffle = 1250, level = 1 } = {}) {
     const { context } = this;
     const input = context.createGain();
     const air = context.createBiquadFilter();

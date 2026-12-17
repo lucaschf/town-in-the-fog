@@ -11,7 +11,10 @@ const PLACES = {
   /** Snow swallows the high sounds, and the mountain answers late. */
   mountain: { seconds: 2.2, level: 0.3, brightness: 0.1 },
 };
-const BED_VOLUME = { street: 0.02, house: 0.09, mountain: 0.05 };
+/** The place and the music stay under what she does. These are what 50 in the menu means. */
+const AMBIENCE_LEVEL = 0.6;
+const MUSIC_LEVEL = 0.7;
+const BED_VOLUME = { street: 0.011, house: 0.05, mountain: 0.05 };
 
 /** What each ground sounds like under a step: [noise frequency, sharpness, volume, body]. */
 const GROUNDS = {
@@ -35,7 +38,7 @@ export class GameAudio {
     this.heartbeatTimer = 0;
     this.bellTimer = 0;
     this.chaseTimer = 0;
-    this.distantTimer = 5;
+    this.distantTimer = 12;
     this.breathTimer = 0;
     this.placeTimer = 2;
     this.tickTimer = 0;
@@ -53,7 +56,7 @@ export class GameAudio {
     limiter.connect(this.volume);
     this.master = this.gain(0.9, limiter);
     /** Everything that belongs to the place and not to what happens in it. */
-    this.ambience = this.gain(1);
+    this.ambience = this.gain(0);
     this.output = this.master;
 
     this.noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
@@ -63,10 +66,10 @@ export class GameAudio {
     this.startWind();
     this.startDrone();
     this.startBeds();
-    this.farEcho = this.gain(1, this.echo);
+    this.farEcho = this.gain(0, this.echo);
     this.night = new Night(context, this.ambience, this.farEcho);
     this.crickets = new Crickets(context, this.ambience);
-    this.musicLevel = this.gain(1);
+    this.musicLevel = this.gain(0);
     this.music = new Music(context, this.musicLevel);
     this.setMix(this.mix);
   }
@@ -77,8 +80,9 @@ export class GameAudio {
     if (!this.context) return;
     const now = this.context.currentTime;
     this.volume.gain.setTargetAtTime(mix.volume, now, 0.03);
-    this.musicLevel.gain.setTargetAtTime(mix.music, now, 0.03);
-    for (const { gain } of [this.ambience, this.farEcho]) gain.setTargetAtTime(mix.ambience, now, 0.03);
+    this.musicLevel.gain.setTargetAtTime(mix.music * MUSIC_LEVEL, now, 0.03);
+    for (const { gain } of [this.ambience, this.farEcho])
+      gain.setTargetAtTime(mix.ambience * AMBIENCE_LEVEL, now, 0.03);
   }
 
   /** Stops everything while the page is out of sight. */
@@ -116,7 +120,8 @@ export class GameAudio {
       return level;
     };
     this.beds = {
-      street: bed('highpass', 5200, 0.4),
+      // Drizzle on wet stone. With all the high sounds it was a hiss that never stopped.
+      street: bed('bandpass', 2400, 0.35),
       house: bed('lowpass', 480, 0.6),
       mountain: bed('bandpass', 620, 0.5),
     };
@@ -378,7 +383,7 @@ export class GameAudio {
       ])
         this.tone({ from, to, length: 2, volume: 0.045, type: 'triangle', attack: 1.3 });
     },
-    gust: () => this.noise({ length: 4, frequency: 700, q: 0.5, volume: 0.34, attack: 0.6 }),
+    gust: () => this.noise({ length: 4, frequency: 700, q: 0.5, volume: 0.22, attack: 0.6 }),
     freezing: () => {
       for (let i = 0; i < 6; i++)
         this.tone({ from: 1400 + i * 310, length: 0.35, volume: 0.02, type: 'triangle', delay: i * 0.06 });
@@ -612,7 +617,7 @@ export class GameAudio {
 
     // Something far away, more often while nothing is after her, so it never hides what she has to hear.
     if ((this.distantTimer -= dt) <= 0) {
-      this.distantTimer = fear > 0.5 ? 3 : 8 + Math.random() * 10;
+      this.distantTimer = fear > 0.5 ? 6 : 22 + Math.random() * 26;
       const side = Math.random() < 0.5 ? -1 : 1;
       if (fear <= 0.5) this.night.play(this.place, side * (0.35 + Math.random() * 0.6));
     }
