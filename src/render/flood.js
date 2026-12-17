@@ -24,7 +24,6 @@ const random = (n) => {
 };
 
 /** Opening of the last gate, between its posts. */
-const DOORWAY = { half: 345, top: 850 };
 
 /** The flooded laboratory: water that rises and falls, the waves on it, and the current in it. */
 export class Flood {
@@ -192,7 +191,6 @@ export class Flood {
       if (phase >= 0 && phase <= 1 && sin(time * 47 + cable.x) > 0.2 - phase)
         lights.push([cable.x, -game.level.depthAt(cable.x) - 40, 420 + 300 * phase, 0.55]);
     }
-    lights.push([game.gates.at(-1).x, -420, 1400, 0.5]);
     if (game.waveX) lights.push([game.waveX + 200, -700, 1500, 0.6]);
     for (const { x } of game.level.switches) lights.push([x, -SILL - 560, 330, 0.5]);
     if (!game.flags.powerCut) lights.push([game.level.deskLamp, -480, 900, 0.8]);
@@ -207,7 +205,6 @@ export class Flood {
     this.drawCabinets(game);
     this.drawGoggles(game);
     this.drawAlarm(game);
-    this.drawDawn(game);
   }
 
   drawCurrent(game) {
@@ -328,38 +325,6 @@ export class Flood {
         gl.spot(shapes.disc, sx, sy, (isAggressive ? 13 : 10) * scale, rgb('#d8ffff'), 0.85 * power);
       }
     }
-  }
-
-  /** Nothing but the sky is behind the last gate, so it hides the wall. */
-  drawDoorway({ gates, liveZones }) {
-    if (!liveZones) return;
-    const { x } = gates.at(-1);
-    const { half, top } = DOORWAY;
-    if (!this.view.isVisible(x - half, 2 * half)) return;
-    const { scale } = this.view;
-    const [left, lintel] = [this.view.screenX(x - half), this.view.screenY(-top)];
-    this.view.rect(left, lintel, 2 * half * scale, top * scale, rgb('#8fa39a'));
-    const beam = 70 * scale;
-    this.view.rect(left, lintel - beam, 2 * half * scale, beam, rgb('#1b2a26'));
-  }
-
-  /** Behind the last gate the night is over. */
-  drawDawn(game) {
-    const { gl, scale, shapes } = this.view;
-    const gate = game.gates.at(-1);
-    if (!this.view.isVisible(gate.x - 1500, 3000)) return;
-    const x = this.view.screenX(gate.x);
-    const glow = 1 + min(1.2, game.endingTime * 0.35);
-    const { half, top } = DOORWAY;
-    gl.image(shapes.verticalFade, x - half * scale, this.view.screenY(-top), 2 * half * scale, top * scale, {
-      tint: rgb('#7a5c34'),
-      opacity: 0.8,
-    });
-    gl.spot(shapes.halo, x, this.view.screenY(-300), 1100 * glow * scale, rgb('#e8b866'), 0.13 * glow);
-    gl.image(shapes.halo, x - 1300 * scale, this.view.screenY(-50), 2000 * scale, 190 * scale, {
-      tint: rgb('#e8b866'),
-      opacity: 0.2 * glow,
-    });
   }
 
   /** Without power only the red lights of the alarm are left. They turn. */

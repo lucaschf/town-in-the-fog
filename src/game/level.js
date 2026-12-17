@@ -48,6 +48,13 @@ export class Level {
   /** Frozen ground: she slides on it. */
   ice = [];
 
+  /**
+   * The way out, where the level ends: `x`, and either `isArch`, a gate in the open that she runs through, or a
+   * doorway that she goes into, with the colors of its `light` and `glow`. `isHeld`: somebody keeps it open.
+   * @type {{x:number, isArch?:boolean, isHeld?:boolean, light?:string, glow?:string, hasSnow?:boolean}|null}
+   */
+  exit = null;
+
   minX = -600;
   maxX = 0;
   /**

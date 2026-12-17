@@ -101,6 +101,12 @@ export class Housekeeper {
     }
   }
 
+  stopAt(x) {
+    this.x = x;
+    this.vx = 0;
+    this.frame = 'listen';
+  }
+
   /** A little slower than her at a full run, and never left far behind. */
   chase(heroine) {
     if (heroine.isFainted) return 0;

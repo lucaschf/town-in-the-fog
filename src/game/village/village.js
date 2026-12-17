@@ -67,6 +67,8 @@ export class Village extends Game {
     this.gate2 = this.winch;
 
     this.postmen = [];
+    /** How far the snow has come since she reached the door. It covers the door after it closes. */
+    this.buried = 0;
     const add = ([from, to], x, dir = 1) => this.postmen.push(new Postman({ x, from, to, dir }));
     if (stage === Stage.START) add(ROAD_PATROL, 9000, -1);
     if (stage === Stage.VILLAGE || stage === Stage.LETTERS) add(VILLAGE_PATROL, VILLAGE + 6800);
@@ -275,11 +277,9 @@ export class Village extends Game {
       this.message('avalanche');
     }
     // She walks the last steps to the door on her own.
-    if (x > LEVEL_END - 700 && !this.isEnding) {
-      this.endingTime = 0.001;
-      this.emit('ending');
-    }
-    if (this.endingTime > 3.2) this.message('lab');
+    if (x > LEVEL_END - 700) this.finish();
+    if (this.isEnding) this.buried = min(5200, this.buried + dt * (this.sceneTime > 0 ? 2400 : 800));
+    if (this.sceneTime > 0.4) this.message('lab');
   }
 
   /** Moves the story on. The weather and the fires stay as they are. */
@@ -304,7 +304,7 @@ export class Village extends Game {
   /** The front of the snow that comes down the mountain, or null. */
   get avalancheX() {
     if (this.checkpoint.stage !== Stage.CHASE || !this.postmen.length) return null;
-    return this.postmen[0].x - 250 + 620 * this.endingTime;
+    return this.postmen[0].x - 250 + this.buried;
   }
 
   get face() {

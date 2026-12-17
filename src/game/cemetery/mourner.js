@@ -60,7 +60,13 @@ export class Mourner {
     this.isMoving = false;
     if (heroine.x > this.wakesAt) this.wakesAt = -Infinity;
     if (this.wakesAt > -Infinity) return;
-    if (this.isLit(game)) {
+    // At the closed gate nobody is left to follow: they look at her, and then go back to their tears.
+    const isAtGate = game.isEnding && this.lag !== null;
+    if (isAtGate && this.x >= this.to - 5) {
+      this.frame = game.sceneTime > 1 ? 'weep' : 'peek';
+      return;
+    }
+    if (!isAtGate && this.isLit(game)) {
       this.wakeTimer = WAKE_TIME;
       this.walked = 0;
     } else this.wakeTimer -= dt;

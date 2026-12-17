@@ -467,12 +467,9 @@ export class Laboratory extends Game {
       this.message('flood');
     }
     this.stepTank();
-    if (x > LEVEL_END - 900 && !this.isEnding) {
-      this.endingTime = 0.001;
-      this.emit('ending');
-    }
-    if (this.ending === 'dawn' && this.endingTime > 1.2) this.message('held');
-    if (this.ending === 'coat' && this.endingTime > 1.2) this.message('signed');
+    if (x > LEVEL_END - 900) this.finish();
+    if (this.ending === 'dawn' && this.endingTime > 0.3) this.message('held');
+    if (this.ending === 'coat' && this.endingTime > 0.4) this.message('signed');
   }
 
   /** Nobody swims in there twice. */

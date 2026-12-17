@@ -227,11 +227,8 @@ export class Town extends Game {
     if (this.checkpoint.stage === Stage.CHASE && x > CHASE + 200 && !this.chaser && grounded)
       this.startChase();
 
-    if (x > LEVEL_END + 120 && !this.isEnding) {
-      this.endingTime = 0.001;
-      this.emit('ending');
-    }
-    if (this.endingTime > 3.2) this.message('ending');
+    if (x > LEVEL_END) this.finish();
+    if (this.sceneTime > 0.4) this.message('ending');
   }
 
   startChase() {
@@ -269,11 +266,6 @@ export class Town extends Game {
         // No time for the gesture: the light leaves the lamp and goes after him.
         chaser.takeLight(lamp, this);
       }
-    }
-    // He never crosses the cemetery gate.
-    if (this.isEnding && chaser.x > LEVEL_END - 700) {
-      chaser.x = LEVEL_END - 700;
-      chaser.vx = 0;
     }
   }
 

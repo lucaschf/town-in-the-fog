@@ -101,6 +101,7 @@ export class Mansion extends Game {
       { x: DOOR_1, open: doorOpen.door1 },
       { x: DOOR_2, open: doorOpen.door2 },
       { x: DOOR_3, open: doorOpen.door3 },
+      { x: LEVEL_END, open: this.exitOpen },
     ];
   }
 
@@ -255,11 +256,8 @@ export class Mansion extends Game {
       this.emit('midnight');
       this.message('midnight');
     }
-    if (x > LEVEL_END - 80 && !this.isEnding) {
-      this.endingTime = 0.001;
-      this.emit('ending');
-    }
-    if (this.endingTime > 3.2) this.message('snow');
+    if (x > LEVEL_END - 600) this.finish();
+    if (this.sceneTime > 0.4) this.message('snow');
   }
 
   stepClocks(dt) {
@@ -292,8 +290,11 @@ export class Mansion extends Game {
   stepCreatures(dt) {
     const { heroine } = this;
     this.threatDistance = Infinity;
-    for (const housekeeper of this.housekeepers) {
+    for (const [i, housekeeper] of this.housekeepers.entries()) {
       housekeeper.step(dt, this);
+      // The door closes in their faces.
+      if (this.isEnding && housekeeper.x > LEVEL_END - 470 - i * 330)
+        housekeeper.stopAt(LEVEL_END - 470 - i * 330);
       const height = isOutOfReach(heroine) ? 700 : 0;
       this.threatDistance = min(this.threatDistance, abs(housekeeper.x - heroine.x) + height);
     }

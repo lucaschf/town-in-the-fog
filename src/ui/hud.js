@@ -1,5 +1,5 @@
 import { MAX_BREATH } from '../game/heroine.js';
-import { clamp, smoothstep } from '../game/math.js';
+import { clamp } from '../game/math.js';
 
 const find = (selector) => document.querySelector(selector);
 
@@ -102,7 +102,7 @@ export class Hud {
     const prompt = game.prompt ?? climbPrompt(heroine);
     this.messageTimer -= dt;
     this.hintTimer -= dt;
-    this.show('#message', this.messageTimer > 0);
+    this.show('#message', this.messageTimer > 0 && (playing || !game.isEnding));
     this.show('#hint', this.hintTimer > 0 && !game.openNote);
     this.text('#objective', playing && game.objective ? strings.objectives[game.objective] : '');
 
@@ -149,7 +149,8 @@ export class Hud {
     }
 
     let darkness = game.darkness;
-    if (game.isEnding) darkness = smoothstep(5, 7.5, game.endingTime);
+    // The result is written over the last image of the level. Only an ending with its own picture goes to black.
+    if (game.isEnding) darkness = game.curtain * (game.ending ? 1 : 0.18);
     else if (!playing) darkness = 0;
     this.style('#fade', 'opacity', darkness.toFixed(3));
   }

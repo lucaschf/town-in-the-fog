@@ -54,6 +54,7 @@ export class Ambience {
     else if (name === 'thunder') view.shake(0.35);
     else if (name === 'bell' || name === 'midnight') view.shake(0.6);
     else if (name === 'gate') view.shake(0.45);
+    else if (name === 'slam') view.shake(0.7);
     else if (name === 'avalanche') view.shake(1);
     else if (name === 'snowshoe' && game.avalancheX) view.shake(0.12);
     else if (name === 'lampOut') this.smoke(data);

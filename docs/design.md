@@ -196,7 +196,7 @@ Against anything she cannot step over, gates too:
 
 `ARM` in `heroine.js` is how far she stands so that the drawn hand touches it. `tests/bump.test.js` checks all this.
 
-`tests/obstacles.test.js` tries every obstacle of every level.
+`tests/obstacles.test.js` tries every obstacle of every level, with all the steps it is made of. (A sled has two. She used to stop in front of it, because the second one took the room over the first, and the test skipped whatever had a neighbour.)
 
 ## Menu
 
@@ -207,6 +207,15 @@ Escape or the Menu button pauses the game. The menu goes back to the last checkp
 When she faints she has the controls back in under two seconds, and faster when it is the same place again. Creatures wait until the player presses a key, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and the player fainted there in a loop.)
 
 From level 3 on, hiding places and a few quiet corners save too (`level.rests`), while no creature is near or after her. The story checkpoints alone left up to three minutes to repeat. Whoever would start next to such a place starts at the far end of the round instead.
+
+## The end of a level
+
+`exit` in each `map.js` says where it is, and `stepEnding` in `game.js` plays it. It takes four to five seconds, without a moment in which she stands around:
+
+- in levels 1 and 2 she runs through the arch, the gate slams behind her, whoever was after her stays on the other side, and she turns to look
+- in the others she runs into the light of a door. It slams in the faces of the housekeepers, and on the mountain the avalanche covers it. The attendant holds the last one open
+
+The result is written over that last image. (Before, she walked into the edge of the screen and stood there for six seconds, past doors that stayed closed, and then everything went black.)
 
 ## Waiting
 

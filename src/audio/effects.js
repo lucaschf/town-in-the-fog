@@ -231,6 +231,12 @@ export function createEffects(audio) {
       }
       audio.tone({ from: 1320, length: 0.1, volume: 0.04, delay: 0.02 });
     },
+    // Iron or wood against its frame, and the latch.
+    slam: () => {
+      audio.noise({ length: 0.35, frequency: 320, volume: 0.3 });
+      audio.tone({ from: 95, to: 34, length: 0.5, volume: 0.28 });
+      audio.tone({ from: 1240, to: 900, length: 0.12, volume: 0.03, type: 'square', delay: 0.09 });
+    },
     gate: () => {
       const hinge = audio.noise({ length: 2.1, frequency: 240, q: 3, volume: 0.22 });
       hinge.frequency.linearRampToValueAtTime(520, audio.context.currentTime + 2);

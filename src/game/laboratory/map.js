@@ -256,6 +256,7 @@ level.mudSpeed = 1180;
 /** Where the small lamp on the control desk shines. */
 level.deskLamp = DESK_X - 260;
 
-level.maxX = LEVEL_END + 500;
+level.exit = { x: LEVEL_END, light: '#66736a', glow: '#e8b866', isHeld: true };
+level.maxX = LEVEL_END + 1700;
 
 level.rests = level.hidingSpots.map(({ x }) => x);

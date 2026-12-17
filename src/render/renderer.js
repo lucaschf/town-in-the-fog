@@ -2,6 +2,7 @@ import { clamp } from '../game/math.js';
 import { Ambience } from './ambience.js';
 import { createGeneratedTextures } from './generated-textures.js';
 import { DEPTH, REDUCED_MOTION } from './look.js';
+import { Exit } from './exit.js';
 import { Flood } from './flood.js';
 import { Surroundings } from './surroundings.js';
 import { Scenery } from './scenery.js';
@@ -37,6 +38,7 @@ export class Renderer {
     this.figures = new Figures(this);
     this.lighting = new Lighting(this);
     this.flood = new Flood(this);
+    this.exit = new Exit(this);
     this.ledges = new Ledges(this);
     this.lead = 0;
     /** Height of the floor the picture is set for, see `moveCamera`. */
@@ -104,9 +106,12 @@ export class Renderer {
     // quick step back does not drag the whole picture along.
     const ahead = heroine.vx * 0.3 + heroine.facing * LOOK_AHEAD;
     this.lead = cut ? ahead : this.lead + (ahead - this.lead) * (1 - exp(-dt * LEAD_SPEED));
-    const targetX = staring
-      ? (heroine.x - 620) * scale - width * 0.5
-      : (heroine.x + this.lead) * scale - width * 0.5;
+    const isFraming = game.isEnding && game.endingWalk > 0;
+    const targetX = isFraming
+      ? (level.exit.x + (level.exit.isArch ? 180 : -430)) * scale - width * 0.5
+      : staring
+        ? (heroine.x - 620) * scale - width * 0.5
+        : (heroine.x + this.lead) * scale - width * 0.5;
     // Stepping onto something a little higher or lower does not move the picture, on the street or on a roof. With a
     // real climb or fall it goes along until she stands again.
     if (cut || abs(heroine.cameraY - this.floorY) > STILL_HEIGHT) this.isFollowingUp = true;
@@ -118,7 +123,7 @@ export class Renderer {
       camera.x = targetX;
       camera.y = targetY;
     }
-    camera.x += (targetX - camera.x) * (1 - exp(-dt * (staring ? 4 : FOLLOW_SPEED)));
+    camera.x += (targetX - camera.x) * (1 - exp(-dt * (isFraming ? 2.6 : staring ? 4 : FOLLOW_SPEED)));
     camera.x = max((level.minX - 300) * scale, min(camera.x, (level.maxX + 200) * scale - width));
     camera.y += (targetY - camera.y) * (1 - exp(-dt * 6));
   }
@@ -157,7 +162,8 @@ export class Renderer {
     if (!game.isEnding) this.snow.drawAvalanche(game);
     this.figures.drawPostmen(game);
     this.figures.drawAttendants(game);
-    this.figures.drawHeroine(game);
+    if (game.vanish < 1) this.figures.drawHeroine(game);
+    this.exit.drawVeil(game);
     this.snow.drawFloodWave(game);
     // In the end it covers everything.
     if (game.isEnding) this.snow.drawAvalanche(game);

@@ -170,7 +170,6 @@ trunk(CHASE + 9000);
 trunk(CHASE + 11000);
 pits.push([CHASE + 13000, CHASE + 13850]);
 trunk(CHASE + 15500);
-prop('mansion-door', LEVEL_END, 1000, { isBackdrop: true });
 
 mark('hide', CORRIDOR + 1820, 'slate');
 mark('lure', CORRIDOR + 4560, 'slate');
@@ -196,6 +195,7 @@ for (const [i, height] of [900, 1060, 960, 1120, 920].entries())
 for (let i = 0; i < 4; i++)
   prop(i === 2 ? 'armchair' : 'rocking-chair', CHASE + 14250 + i * 300, 440, { isBackdrop: true });
 
-level.maxX = LEVEL_END + 500;
+level.exit = { x: LEVEL_END, light: '#667d8d', glow: '#8fb8d8', hasSnow: true };
+level.maxX = LEVEL_END + 1700;
 
 level.rests = level.hidingSpots.map(({ x }) => x);

@@ -39,6 +39,40 @@ function play(game, seconds, input) {
   for (let t = 0; t < seconds; t += DT) game.step(DT, typeof input === 'function' ? input(t) : input);
 }
 
+/** Every thing on the street as it was drawn, with all its steps: [from, to, height]. */
+function things({ level }) {
+  const things = [];
+  for (const { x0, x1, top, bottom, isRoof } of [...level.solids].sort((a, b) => a.x0 - b.x0)) {
+    if (isRoof || bottom !== 0) continue;
+    const last = things.at(-1);
+    if (last && x0 < last[1] + 5) {
+      last[1] = Math.max(last[1], x1);
+      last[2] = Math.max(last[2], top);
+    } else things.push([x0, x1, top]);
+  }
+  return things;
+}
+
+for (const Level of LEVELS)
+  test(`${Level.name}: nothing low stops her, from either side, however many steps it has`, () => {
+    const low = things(new Level()).filter(([, , top]) => top <= 235);
+    for (const [from, to, top] of low)
+      for (const run of [false, true])
+        for (const dir of [1, -1]) {
+          const game = before(Level, { x0: from });
+          const { heroine } = game;
+          heroine.reset(dir > 0 ? from - 420 : to + 420, 0);
+          let stood = 0;
+          for (let t = 0; t < 4 && (dir > 0 ? heroine.x < to : heroine.x > from); t += DT) {
+            play(game, DT / 2, { dir, run });
+            if (heroine.grounded && !heroine.action && Math.abs(heroine.vx) < 5) stood += DT;
+          }
+          const place = `${Math.round(from)} (${Math.round(top)} high), run: ${run}, dir: ${dir}`;
+          assert.ok(dir > 0 ? heroine.x >= to : heroine.x <= from, `stopped at ${place}`);
+          assert.ok(stood < 0.1, `stood still for ${stood.toFixed(2)} s at ${place}`);
+        }
+  });
+
 for (const Level of LEVELS) {
   const low = obstacles(new Level(), 0, 235);
   const high = obstacles(new Level(), 235, 440);

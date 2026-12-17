@@ -246,7 +246,8 @@ level.watchers = [
   { x: SUNKEN_STREET + 6650, height: ROOF },
 ];
 
-level.maxX = LEVEL_END + 700;
+level.exit = { x: LEVEL_END, isArch: true };
+level.maxX = LEVEL_END + 2600;
 
 export const line3Lamps = level.lamps.filter((l) => l.onLine3);
 /** The cable that joins the three lamps to the panel. */

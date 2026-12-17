@@ -46,6 +46,8 @@ const LADDER_EXIT_TIME = 0.42;
 const BODY = 55;
 /** As high as her hip. She walks up onto it without being asked to jump. */
 const STEP_UP = 235;
+/** A step narrower than this is not one to stand on. */
+const NARROW = 130;
 /** The highest edge she reaches with a jump from where she stands. */
 const REACH = 1000;
 /** How early she can press jump before landing, and how late after leaving an edge. */
@@ -478,16 +480,17 @@ export class Heroine {
       }
       const facing = this.x <= left + 1 ? 1 : this.x >= right - 1 ? -1 : 0;
       if (facing) {
-        const rise = solid.top + this.y;
-        if (this.wish === facing && !solid.isRoof && this.isFree(solid, facing)) {
+        const step = this.lastStep(solid, facing);
+        const rise = step.top + this.y;
+        if (this.wish === facing && !solid.isRoof && this.isFree(step, facing)) {
           if (this.grounded && rise <= STEP_UP) {
-            const edge = facing > 0 ? solid.x0 : solid.x1;
-            if (isRunning) this.enterHop({ edge, top: solid.top, facing });
-            else this.enterLedge({ edge, top: solid.top, facing, phase: KNEE });
+            const edge = facing > 0 ? step.x0 : step.x1;
+            if (isRunning) this.enterHop({ edge, top: step.top, facing });
+            else this.enterLedge({ edge, top: step.top, facing, phase: KNEE });
             this.game.emit('grab');
             return;
           }
-          if (rise <= REACH) pushed = solid;
+          if (rise <= REACH) pushed = step;
         }
         next = facing > 0 ? left : right;
         // On the way up over something low she keeps her speed, so the jump carries her across.
@@ -506,6 +509,29 @@ export class Heroine {
     this.x = clamp(next, this.game.level.minX, this.game.level.maxX);
     this.pushTime = pushed && this.grounded ? this.pushTime + dt : 0;
     this.climbable = pushed;
+  }
+
+  /**
+   * A drawing can be made of steps that are too narrow to stand on, like the runners of a sled in front of its load.
+   * She goes onto the one behind them in a single movement, as long as it is not too high.
+   */
+  lastStep(solid, facing) {
+    const edgeOf = (s) => (facing > 0 ? s.x0 : s.x1);
+    let step = solid;
+    for (;;) {
+      const next = this.game.level.solids.find(
+        (s) =>
+          s !== step &&
+          !s.isRoof &&
+          s.bottom === 0 &&
+          s.top > step.top &&
+          s.top + this.y <= STEP_UP &&
+          (edgeOf(s) - edgeOf(step)) * facing >= 0 &&
+          (edgeOf(s) - edgeOf(step)) * facing < NARROW,
+      );
+      if (!next) return step;
+      step = next;
+    }
   }
 
   /** Whether there is room for her on top of a solid, behind its edge. */

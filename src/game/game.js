@@ -1,4 +1,5 @@
 import { Heroine } from './heroine.js';
+import { smoothstep } from './math.js';
 
 const { abs, max, min } = Math;
 
@@ -109,7 +110,15 @@ export class Game {
     /** Seconds she has stood still, waiting for something. */
     this.waitTime = 0;
     this.prompt = null;
+    /** Seconds since she reached the way out. */
     this.endingTime = 0;
+    /** Seconds since it closed behind her. The last image of the level. */
+    this.sceneTime = 0;
+    /** The gate she runs through stands open. A door opens when she is near. */
+    this.exitOpen = this.level.exit?.isArch || this.level.exit?.isHeld ? 1 : 0;
+    /** How much of her the light behind a door has swallowed. */
+    this.vanish = 0;
+    this.hasStopped = false;
 
     for (const lamp of level.lamps) {
       lamp.lit = lamp.startsLit && lamp.x >= checkpoint.x - 3000;
@@ -221,7 +230,7 @@ export class Game {
     return false;
   }
 
-  /** Which way she walks by herself when the level ends. */
+  /** Whether she leaves by herself when the level ends. 0 when she stays where she is. */
   get endingWalk() {
     return 1;
   }
@@ -251,6 +260,62 @@ export class Game {
 
   landed() {
     this.makeNoise(this.heroine.x, 700);
+  }
+
+  // ------------------------------------------------------------------ ending
+
+  /** She has made it. From here on she moves on her own. */
+  finish() {
+    if (this.isEnding) return;
+    this.endingTime = 0.001;
+    this.emit('ending');
+  }
+
+  /** How far the dark has come down over the last image, from 0 to 1. */
+  get curtain() {
+    return smoothstep(2.1, 2.9, this.sceneTime);
+  }
+
+  get isOver() {
+    return this.sceneTime > 3;
+  }
+
+  /** A door lets her see from far that there is a way out. */
+  stepExit(dt) {
+    const { exit } = this.level;
+    if (!exit || exit.isArch || exit.isHeld || this.vanish >= 1) return;
+    if (this.heroine.x < exit.x - 2400) return;
+    if (this.exitOpen === 0) this.emit('gate', { x: exit.x });
+    this.exitOpen = min(1, this.exitOpen + dt / 0.5);
+  }
+
+  closeExit(dt) {
+    if (this.exitOpen <= 0) return;
+    this.exitOpen = max(0, this.exitOpen - dt / 0.3);
+    if (this.exitOpen === 0) this.emit('slam', { x: this.level.exit.x });
+  }
+
+  /** What she does at the end: through the gate and a look back at it, or into the light of the door. */
+  stepEnding(dt) {
+    const { heroine, level } = this;
+    const { exit } = level;
+    this.endingTime += dt;
+    if (!this.endingWalk) {
+      this.sceneTime += dt;
+      return { dir: 0 };
+    }
+    if (exit.isArch) {
+      if (heroine.x > exit.x + 330) this.closeExit(dt);
+      if (heroine.x > exit.x + 820) this.hasStopped = true;
+      if (!this.hasStopped) return { dir: 1, run: true };
+      if (this.exitOpen === 0) this.sceneTime += dt;
+      return { dir: heroine.facing > 0 && abs(heroine.vx) < 200 ? -1 : 0 };
+    }
+    if (heroine.x > exit.x - 220) this.vanish = min(1, this.vanish + dt / 0.35);
+    if (this.vanish < 1) return { dir: heroine.x < exit.x - 60 ? 1 : 0, run: heroine.x < exit.x - 200 };
+    if (!exit.isHeld) this.closeExit(dt);
+    if (exit.isHeld || this.exitOpen === 0) this.sceneTime += dt;
+    return { dir: 0 };
   }
 
   // ------------------------------------------------------------------ interaction
@@ -392,9 +457,8 @@ export class Game {
     // Nothing she does under the dark of a faint can be seen, so she waits until it clears.
     let heroineInput = this.isHeld && this.darkness > 0 ? { dir: 0 } : input;
     if (this.isEnding) {
-      this.endingTime += dt;
-      heroineInput = { dir: this.endingTime < 1.6 ? this.endingWalk : 0 };
-    }
+      heroineInput = this.stepEnding(dt);
+    } else this.stepExit(dt);
     if (!heroine.action) this.scareTimer = max(0, this.scareTimer - dt);
     heroine.step(dt, heroineInput);
     this.waitTime = heroine.action || heroine.wish || this.handsBusy ? 0 : this.waitTime + dt;

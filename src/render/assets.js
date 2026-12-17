@@ -106,6 +106,7 @@ const ART = [
   'iron-fence',
   'key',
   'lab-door',
+  'lab-door-open',
   'ladder',
   'lamp-heap',
   'lever-off',
@@ -221,7 +222,7 @@ const OF_LEVEL = {
     creature: ['housekeeper', housekeeperFrames],
   },
   village: {
-    art: ['avalanche', 'boardwalk', 'crank', 'postman-face'],
+    art: ['avalanche', 'boardwalk', 'crank', 'lab-door-open', 'postman-face'],
     creature: ['postman', postmanFrames],
   },
   laboratory: {

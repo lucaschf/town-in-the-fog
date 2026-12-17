@@ -231,4 +231,5 @@ level.crows = [
 ];
 
 level.hasWater = true;
-level.maxX = LEVEL_END + 700;
+level.exit = { x: LEVEL_END, isArch: true };
+level.maxX = LEVEL_END + 2600;

@@ -140,6 +140,7 @@ function showEnding() {
   const next = levelNames[levelNames.indexOf(levelName) + 1];
   find('#next').hidden = !next;
   const ending = game.ending === 'coat' ? 'laboratoryCoat' : levelName;
+  find('#ending-stage').textContent = strings.endings[ending].stage ?? '';
   find('#ending h1').textContent = strings.endings[ending].title;
   find('#ending-text').textContent = strings.endings[ending].body;
   // Whole address, because in a style a short one starts from the folder of the style sheet.
@@ -186,7 +187,7 @@ function update(dt, input) {
   renderer.moveCamera(dt, game, { cut: cutCamera });
   cutCamera = false;
   audio.update(dt, game);
-  if (game.endingTime > 8) showEnding();
+  if (game.isOver) showEnding();
 }
 
 function draw(dt) {

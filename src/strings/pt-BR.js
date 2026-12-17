@@ -191,21 +191,36 @@ export default {
     touch: 'Pular também sobe escadas e beiradas. Esconder funciona atrás de lixeiras e moitas.',
   },
   endings: {
-    town: { title: 'Fim da fase 1', body: 'O portão do cemitério fechou atrás de você.' },
-    cemetery: { title: 'Fim da fase 2', body: 'As carpideiras pararam no portão. A mansão está acesa.' },
+    town: {
+      stage: 'Fase 1 concluída',
+      title: 'O portão fechou',
+      body: 'Ele não passa daqui. Mas tem alguém chorando do lado de dentro.',
+    },
+    cemetery: {
+      stage: 'Fase 2 concluída',
+      title: 'Elas voltaram a chorar',
+      body: 'Nenhuma das carpideiras passou do portão. Lá em cima, a mansão está acesa.',
+    },
     village: {
-      title: 'Fim da fase 4',
+      stage: 'Fase 4 concluída',
+      title: 'Alguém deixou aberto',
       body: 'A neve cobriu a porta por fora. Aqui dentro tem água no chão.',
     },
     laboratory: {
+      stage: 'Fim',
       title: 'Fim do plantão',
       body: 'O ônibus das seis parou no ponto final com a porta aberta. Você subiu e olhou para trás. Os postes estavam apagados e a névoa tinha ido embora. Na calçada, o acendedor tirou o chapéu. As carpideiras enxugaram o rosto. O carteiro sentou para descansar. Ninguém mais estava de serviço.',
     },
     laboratoryCoat: {
+      stage: 'Fim',
       title: 'O décimo terceiro cartão',
       body: 'Ele tirou os óculos, bateu o ponto e saiu pela porta sem olhar para trás. Você sentou na cadeira. A água está no tornozelo. Lá embaixo os postes continuam acesos, e o anúncio sai de novo no jornal de domingo.',
     },
-    mansion: { title: 'Fim da fase 3', body: 'A porta bateu atrás de você. Lá fora só tem neve.' },
+    mansion: {
+      stage: 'Fase 3 concluída',
+      title: 'A porta bateu',
+      body: 'As duas ficaram lá dentro, escutando. Aqui fora só tem neve.',
+    },
   },
   objectives: {
     enterLab: 'Apresente-se para o plantão',

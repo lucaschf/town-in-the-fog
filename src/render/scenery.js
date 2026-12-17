@@ -167,8 +167,9 @@ export class Scenery {
           prop.isBackdrop ? DEPTH.backdrop : DEPTH.prop,
         );
     this.drawClumps(false);
-    this.view.flood.drawDoorway(game);
+    this.view.exit.drawDoorway(game);
     for (const gate of game.gates) this.drawGate(gate.x, gate.open);
+    this.view.exit.drawLeaves(game);
     if (this.view.level.cable) this.drawCable(this.view.level.cable);
     if (game.coffins) this.drawCoffins(game);
     if (game.rafts) this.view.flood.drawRafts(game);

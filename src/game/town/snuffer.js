@@ -1,6 +1,6 @@
 import { approach, clamp } from '../math.js';
 
-const { abs, min, sign } = Math;
+const { abs, max, min, sign } = Math;
 
 const PATROL_SPEED = 430;
 const LAMP_SPEED = 470;
@@ -12,6 +12,8 @@ const HUNT_SPEED = 1380;
 export const LANTERN_X = 289;
 /** How far in front of him the bell is when he lowers it over a lantern. Measured on the drawing. */
 const BELL_REACH = 484;
+/** In the end he never crosses the cemetery gate. This is how close he comes to it. */
+const STOP_AT_GATE = 560;
 /**
  * The bell on his crook is a candle snuffer. Seconds until each part of the gesture ends: he raises the crook,
  * reaches over the lantern, smothers the flame, holds the bell there, and draws it back with the light inside.
@@ -89,9 +91,11 @@ export class Snuffer {
       return;
     }
     if (game.isEnding) {
-      this.vx += (0 - this.vx) * min(1, dt * 5);
+      // Up to the closed gate, and no further.
+      const left = game.level.exit.x - STOP_AT_GATE - this.x;
+      this.vx = clamp(left * 4, 0, max(this.vx, 1640));
       this.x += this.vx * dt;
-      this.frame = 'stare';
+      this.frame = this.vx > 260 ? this.rushFrame(9) : 'stare';
       return;
     }
     // Rubber band: he is a bit slower than her, but never gets left far behind.

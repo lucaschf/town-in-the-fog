@@ -87,7 +87,7 @@ export class Cemetery extends Game {
   startProcession() {
     this.mourners = [0, 1, 2, 3].map((i) => {
       const x = PROCESSION - 1900 - i * 330;
-      return new Mourner({ x, from: x, to: LEVEL_END - 450, lag: i * 330 });
+      return new Mourner({ x, from: x, to: LEVEL_END - 450 - i * 290, lag: i * 330 });
     });
   }
 
@@ -218,11 +218,8 @@ export class Cemetery extends Game {
       this.emit('bell');
       this.message('all');
     }
-    if (x > LEVEL_END + 120 && !this.isEnding) {
-      this.endingTime = 0.001;
-      this.emit('ending');
-    }
-    if (this.endingTime > 3.2) this.message('mansion');
+    if (x > LEVEL_END) this.finish();
+    if (this.sceneTime > 0.4) this.message('mansion');
   }
 
   /** Moves the story on. The mourners of the place she left stay behind. */

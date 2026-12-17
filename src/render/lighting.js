@@ -82,7 +82,7 @@ export class Lighting {
     const blindness = clamp((this.ambient - 0.66) / 0.28, 0, 1);
 
     const tip =
-      game.lightOn && !game.handsBusy && !heroine.action && heroine.mode !== 'crouch'
+      game.lightOn && game.vanish < 0.5 && !game.handsBusy && !heroine.action && heroine.mode !== 'crouch'
         ? this.view.figures.phoneTip(heroine)
         : null;
     const facing = heroine.drawFacing;
@@ -124,6 +124,7 @@ export class Lighting {
         );
       }
       if (game.level.basins) this.view.flood.openLights(game);
+      this.view.exit.openLight(game);
       for (const snuffer of game.snuffers) {
         const bell = this.view.figures.litBell(snuffer);
         if (bell) gl.spot(shapes.light, bell.x, bell.y, 620 * scale, undefined, 0.9 * snuffer.glow);
@@ -147,6 +148,7 @@ export class Lighting {
     });
 
     gl.blendAdd();
+    this.view.exit.drawGlow(game);
     for (const { x, base, power: burn } of candles) {
       gl.spot(
         shapes.halo,

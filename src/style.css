@@ -351,11 +351,38 @@ body {
   }
 }
 
-/* The last level ends with a picture. */
+/* Written over the last image of the level. The last level has a picture of its own. */
 #ending {
   background:
-    linear-gradient(0deg, #020a0bf5, #020a0bb0 45%, #020a0b00 80%),
+    linear-gradient(0deg, #020a0bf2, #020a0ba0 38%, #020a0b00 72%),
     var(--picture, none) 50% 30% / cover;
+}
+
+#ending.visible {
+  animation: ending-in 0.7s ease-out;
+}
+
+@keyframes ending-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.screen #ending-stage {
+  color: var(--cyan);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+}
+
+.screen #result {
+  color: #e6f2dcb0;
+  font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ending.visible {
+    animation: none;
+  }
 }
 
 /* Touch screens */
