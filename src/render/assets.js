@@ -55,6 +55,7 @@ const ART = [
   'crow-up',
   'crypt',
   'dead-tree',
+  'dead-tree-2',
   'dining-table',
   'dumpster',
   'fire-barrel',

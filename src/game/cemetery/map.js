@@ -27,7 +27,7 @@ level.scenery.look = { wetness: 0.12, shine: 90, shade: [0.78, 0.98, 1.1], light
 level.scenery.bed = 'graves';
 level.scenery.mist = 1.6;
 level.scenery.middle = {
-  art: ['dead-tree', 'obelisk', 'crypt', 'dead-tree', 'bell-tower'],
+  art: ['dead-tree', 'obelisk', 'crypt', 'dead-tree-2', 'bell-tower'],
   height: 1250,
   step: 900,
 };
@@ -39,7 +39,9 @@ level.scenery.front = {
   step: 3200,
 };
 
-const tree = (x, height = 1900) => prop('dead-tree', x, height);
+/** Two drawings take turns, so the same tree does not come back right away. */
+let trees = 0;
+const tree = (x, height = 1900) => prop(trees++ % 2 ? 'dead-tree-2' : 'dead-tree', x, height);
 const grave = (x, height = 560) => prop('tombstone', x, height);
 /** Waist high. She has to climb over it, which takes time. */
 const sarcophagus = (x) => solidProp('sarcophagus', x, 330);

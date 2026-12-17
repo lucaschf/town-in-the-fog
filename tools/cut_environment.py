@@ -32,7 +32,7 @@ PROPS_4 = [
     *["suitcases", "hydrant", "street-clock", "rubble", "weeds"],
 ]
 ITEMS = ["fuse", "key", "note", "phone", "lever", "signal-bulbs"]
-CEMETERY_PROPS = ["tombstone", "tombstones", "sarcophagus", "dead-tree", "coffin", "winch", "candles", "crank"]
+CEMETERY_PROPS = ["tombstone", "tombstones", "sarcophagus", None, "coffin", "winch", "candles", "crank"]
 CEMETERY_PROPS_2 = [
     *["iron-fence", "open-grave", "obelisk", "wreath", "urn"],
     *["reeds", "crow", "crow-up", "crow-down", "root-arch"],
@@ -223,6 +223,13 @@ def match_color(name, reference):
     save(MOURNER, name, np.dstack([rgb, alpha]))
 
 
+def erase_rope():
+    """The second tree was drawn with a rope hanging from a branch, which says more than the place needs."""
+    pixels = np.array(Image.open(ART / "dead-tree-2.webp").convert("RGBA"))
+    pixels[600:970, 192:256, 3] = 0
+    save(ART, "dead-tree-2", pixels)
+
+
 def erase_breath():
     """Two drawings of the postman came with a puff of breath. The game draws its own."""
     for name, boxes in {
@@ -265,6 +272,9 @@ def main():
     cut_ground("cemetery-ground")
     cut_objects("cemetery-buildings", ["crypt", "chapel", "niches", "bell-tower"])
     cut_objects("cemetery-props", CEMETERY_PROPS, rows=2)
+    cut_objects("dead-tree", ["dead-tree"])
+    cut_objects("dead-tree-2", ["dead-tree-2"])
+    erase_rope()
     cut_objects("cemetery-props-2", CEMETERY_PROPS_2, rows=2)
     cut_objects("boards", ["hoarding", "wide-hoarding", "slate", "canvas"], rows=2)
     cut_objects("mansion-furniture", MANSION_FURNITURE, rows=2)
