@@ -1,5 +1,24 @@
 import { clamp } from '../game/math.js';
 
+/** The echo of each place: how long, how loud, and how much of the high sounds survive. */
+const PLACES = {
+  street: { seconds: 1.7, level: 0.5, brightness: 0.28 },
+  graves: { seconds: 1.1, level: 0.22, brightness: 0.16 },
+  house: { seconds: 2.6, level: 0.75, brightness: 0.2 },
+};
+const BED_VOLUME = { street: 0.02, house: 0.09 };
+
+/** What each ground sounds like under a step: [noise frequency, sharpness, volume, body]. */
+const GROUNDS = {
+  stone: [760, 1.2, 1, 1],
+  earth: [380, 0.8, 1.1, 0.7],
+  mud: [260, 1.6, 1.6, 0.6],
+  wood: [480, 2.2, 1.1, 1.5],
+  furniture: [420, 2, 0.8, 1.1],
+  rug: [210, 0.6, 0.7, 0.35],
+  glass: [900, 1, 0.7, 0.6],
+};
+
 /** All sound is synthesized with Web Audio. There are no audio files. */
 export class GameAudio {
   constructor() {
@@ -10,6 +29,8 @@ export class GameAudio {
     this.chaseTimer = 0;
     this.distantTimer = 8;
     this.breathTimer = 0;
+    this.placeTimer = 2;
+    this.tickTimer = 0;
   }
 
   /** Browsers only allow sound after a click or key press, so call this from one. */
@@ -28,13 +49,127 @@ export class GameAudio {
     this.noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const samples = this.noiseBuffer.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    this.startEcho();
     this.startWind();
     this.startDrone();
+    this.startBeds();
+  }
+
+  // ------------------------------------------------------------------ places
+
+  /** Every sound also goes through the echo of the place. `setPlace` changes it. */
+  startEcho() {
+    const { context } = this;
+    this.echo = context.createConvolver();
+    this.echoLevel = context.createGain();
+    this.echoLevel.gain.value = 0;
+    this.master.connect(this.echo);
+    this.echo.connect(this.echoLevel).connect(context.destination);
+  }
+
+  /** Continuous sounds: rain outside, rain against the windows, and the night of the cemetery. */
+  startBeds() {
+    const { context } = this;
+    const bed = (type, frequency, q) => {
+      const source = context.createBufferSource();
+      source.buffer = this.noiseBuffer;
+      source.loop = true;
+      const filter = context.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = frequency;
+      filter.Q.value = q;
+      const level = this.gain(0);
+      source.connect(filter).connect(level);
+      source.start(0, Math.random());
+      return level;
+    };
+    this.beds = { street: bed('highpass', 5200, 0.4), house: bed('lowpass', 480, 0.6) };
+  }
+
+  /** @param {string} name the `bed` of the level */
+  setPlace(name) {
+    if (this.place === name) return;
+    this.place = name;
+    const { context } = this;
+    const { seconds, level, brightness } = PLACES[name];
+    const length = Math.floor(context.sampleRate * seconds);
+    const impulse = context.createBuffer(2, length, context.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = impulse.getChannelData(channel);
+      let soft = 0;
+      for (let i = 0; i < length; i++) {
+        // Walls keep the low sounds for longer.
+        soft += (Math.random() * 2 - 1 - soft) * brightness;
+        samples[i] = soft * (1 - i / length) ** 3;
+      }
+    }
+    this.echo.buffer = impulse;
+    this.echoLevel.gain.value = this.muted ? 0 : level;
+    for (const [bed, node] of Object.entries(this.beds))
+      node.gain.setTargetAtTime(bed === name ? BED_VOLUME[bed] : 0, context.currentTime, 0.8);
+  }
+
+  /** Small sounds that belong to each place. */
+  updatePlace(dt, game) {
+    const { heroine, level } = game;
+    this.placeTimer -= dt;
+    if (this.place === 'house') {
+      // Each clock ticks, louder from near.
+      if ((this.tickTimer -= dt) <= 0) {
+        this.tickTimer = 1;
+        this.tock = !this.tock;
+        for (const { x } of level.clocks) {
+          const offset = x - heroine.x;
+          const near = 1 - Math.abs(offset) / 2200;
+          if (near <= 0) continue;
+          const pan = clamp(offset / 1600, -1, 1);
+          this.noise({
+            length: 0.03,
+            frequency: this.tock ? 1900 : 1500,
+            q: 7,
+            volume: 0.22 * near * near,
+            pan,
+          });
+        }
+      }
+      if (this.placeTimer <= 0) {
+        this.placeTimer = 5 + Math.random() * 9;
+        const pan = Math.random() * 1.6 - 0.8;
+        if (Math.random() < 0.5) this.effects.creak(null, pan);
+        else
+          for (const delay of [0, 0.62, 1.24, 1.86])
+            this.tone({ from: 72, to: 46, length: 0.14, volume: 0.06, pan: pan + delay * 0.15 - 0.2, delay });
+      }
+    } else if (this.place === 'graves' && this.placeTimer <= 0) {
+      this.placeTimer = 0.7 + Math.random() * 2.2;
+      const pan = Math.random() * 2 - 1;
+      const isNearWater = level.pits.some(([a, b]) => heroine.x > a - 2500 && heroine.x < b + 2500);
+      const kind = Math.random();
+      if (isNearWater && kind < 0.45) {
+        const from = 130 + Math.random() * 60;
+        for (const delay of [0, 0.16])
+          this.tone({ from, to: from * 1.25, length: 0.12, volume: 0.035, type: 'sawtooth', pan, delay });
+      } else if (kind < 0.93) {
+        const from = 4100 + Math.random() * 500;
+        for (let i = 0; i < 4; i++)
+          this.tone({ from, length: 0.045, volume: 0.008, type: 'triangle', pan, delay: i * 0.065 });
+      } else {
+        this.tone({ from: 372, to: 350, length: 0.3, volume: 0.04, pan, attack: 0.06 });
+        this.tone({ from: 372, to: 330, length: 0.8, volume: 0.045, pan, attack: 0.1, delay: 0.5 });
+      }
+    } else if (this.place === 'street' && this.placeTimer <= 0) {
+      // A drop from a gutter.
+      this.placeTimer = 0.4 + Math.random() * 2.4;
+      const from = 900 + Math.random() * 1100;
+      const pan = Math.random() * 2 - 1;
+      this.tone({ from, to: from * 1.7, length: 0.06, volume: 0.02, pan });
+    }
   }
 
   toggleMute() {
     this.muted = !this.muted;
     if (this.master) this.master.gain.value = this.muted ? 0 : 0.9;
+    if (this.place) this.echoLevel.gain.value = this.muted ? 0 : PLACES[this.place].level;
     return this.muted;
   }
 
@@ -169,11 +304,23 @@ export class GameAudio {
   ];
 
   effects = {
-    step: (gait) => {
+    step: ({ gait, surface }) => {
       const running = gait === 'run';
+      const [frequency, q, loud, body] = GROUNDS[surface];
       const volume = running ? 0.16 : 0.07;
-      this.noise({ length: 0.09, frequency: running ? 900 : 620, q: 1.2, volume });
-      this.tone({ from: running ? 95 : 80, to: 45, length: 0.09, volume });
+      // No two steps are the same.
+      const vary = 0.85 + Math.random() * 0.3;
+      this.noise({
+        length: 0.09,
+        frequency: frequency * vary * (running ? 1.25 : 0.85),
+        q,
+        volume: volume * loud,
+      });
+      this.tone({ from: (running ? 95 : 80) * vary, to: 45, length: 0.09, volume: volume * body });
+      if (surface === 'stone') this.noise({ length: 0.12, frequency: 4800, q: 0.6, volume: volume * 0.16 });
+      if (surface === 'mud')
+        this.noise({ length: 0.2, frequency: 900, q: 3, volume: volume * 0.8, attack: 0.05 });
+      if (surface === 'earth') this.noise({ length: 0.14, frequency: 3100, q: 0.5, volume: volume * 0.22 });
     },
     rung: () => {
       this.noise({ length: 0.06, frequency: 1900, q: 4, volume: 0.06 });
@@ -388,6 +535,8 @@ export class GameAudio {
     if (!this.context) return;
     const now = this.context.currentTime;
     const { heroine, threatDistance } = game;
+    this.setPlace(game.level.scenery.bed);
+    this.updatePlace(dt, game);
     const fear = clamp(1 - threatDistance / 2600, 0, 1);
     this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
     this.wind.gain.setTargetAtTime(heroine.y < -1240 ? 0.1 : 0.05, now, 0.5);

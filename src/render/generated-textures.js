@@ -19,6 +19,26 @@ function radial(radius, stops) {
   });
 }
 
+/** Head and shoulders of somebody behind a window. */
+function figure() {
+  return paint(96, 160, (c) => {
+    c.filter = 'blur(3px)';
+    c.fillStyle = '#fff';
+    c.beginPath();
+    c.ellipse(48, 44, 17, 22, 0, 0, 7);
+    c.fill();
+    c.beginPath();
+    c.moveTo(41, 58);
+    c.lineTo(55, 58);
+    c.quadraticCurveTo(60, 72, 80, 80);
+    c.quadraticCurveTo(88, 90, 88, 158);
+    c.lineTo(8, 158);
+    c.quadraticCurveTo(8, 90, 16, 80);
+    c.quadraticCurveTo(36, 72, 41, 58);
+    c.fill();
+  });
+}
+
 /** Thin circle that shows how far a sound goes. */
 const ring = () =>
   radial(256, [
@@ -118,6 +138,7 @@ export function createGeneratedTextures(gl) {
       [1, 0],
     ]),
     ring: ring(),
+    figure: figure(),
     beam: beam(),
     fog: fog(),
     vignette: vignette(),

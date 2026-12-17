@@ -20,6 +20,9 @@ export const level = new Level(
 const { building, mud, pits, prop, solidProp } = level;
 
 level.scenery = { sky: 'sky', far: 'cemetery-far', ground: 'cemetery-ground', fog: '#7fb6a0' };
+level.scenery.look = { wetness: 0.12, shine: 90, shade: [0.78, 0.98, 1.1], light: [0.97, 1.04, 1.02] };
+level.scenery.bed = 'graves';
+level.scenery.mist = 1.6;
 level.scenery.middle = {
   art: ['dead-tree', 'obelisk', 'crypt', 'dead-tree', 'bell-tower'],
   height: 1250,

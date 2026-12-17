@@ -25,6 +25,9 @@ level.scenery = {
   fog: '#6f9f93',
   groundTop: 3,
   isIndoors: true,
+  mist: 0.35,
+  look: { wetness: 0.3, shine: 120, shade: [0.96, 0.98, 0.9], light: [1.1, 1.02, 0.88] },
+  bed: 'house',
 };
 
 /** Carpet swallows her steps. Broken glass gives her away even when she walks. */

@@ -243,7 +243,7 @@ export class Heroine {
       this.grounded = true;
       this.squashVelocity = -1.1;
       this.cycle = 0.06;
-      this.game.emit('land');
+      this.game.emit('land', { surface: this.game.surfaceAt(this.x, this.y), x: this.x });
       this.game.landed();
     }
     if (this.y > 500) {
@@ -556,7 +556,7 @@ export class Heroine {
     this.cycle = (this.cycle + (speed * dt) / (mode === 'run' ? RUN_CYCLE : WALK_CYCLE)) % 1;
     const footDown = (phase) => before < phase && this.cycle >= phase;
     if (footDown(0.05) || footDown(0.55)) {
-      this.game.emit('step', mode);
+      this.game.emit('step', { gait: mode, surface: this.game.surfaceAt(this.x, this.y), x: this.x });
       this.game.footstep(mode);
     }
   }

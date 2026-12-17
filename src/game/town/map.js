@@ -41,6 +41,9 @@ export const level = new Level(FACADE_RATIO, SHAPES);
 const { hidingSpot, ladder, mark, pits, prop, solidProp } = level;
 const building = (art, x, height = ROOF, walkable = true) => level.building(art, x, height, walkable);
 
+level.scenery.look = { wetness: 0.62, shine: 170, shade: [0.86, 1, 0.94], light: [1.04, 1.03, 0.94] };
+level.scenery.weather = 'drizzle';
+level.scenery.bed = 'street';
 level.scenery.middle = {
   art: ['apartments', 'hotel', 'cinema', 'police-station', 'pharmacy'],
   height: 1750,

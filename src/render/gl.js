@@ -24,7 +24,7 @@ void main() {
   gl_FragColor = c * tint.a;
 }`;
 
-/** Creatures: the same moonlight rim as the heroine, and cloth that sways towards the bottom. */
+/** Creatures and things: the same moonlight rim as the heroine, cloth that sways, plants that bend. */
 const CREATURE_FRAGMENT = `
 precision highp float;
 varying vec2 at;
@@ -32,8 +32,11 @@ uniform sampler2D image;
 uniform vec2 pixel;
 uniform vec3 rimColor;
 uniform vec3 tint;
-uniform float opacity, sway, time;
+uniform float opacity, sway, lean, rimAmount, time;
 vec4 sampleInside(vec2 p) {
+  // Plants bend from the foot, and what hangs swings from the top.
+  float bend = lean > 0. ? 1. - p.y : p.y;
+  p.x += lean * bend * bend * (sin(time * 1.3) + .35 * sin(time * 3.1 + p.y * 3.));
   float down = clamp((p.y - .3) / .7, 0., 1.);
   p.x += sway * down * down * (sin(p.y * 11. - time * 2.6) + .5 * sin(p.y * 23. - time * 4.1 + p.x * 7.));
   vec2 inside = step(vec2(0.), p) * step(p, vec2(1.));
@@ -44,7 +47,7 @@ void main() {
   float covered = 0.;
   for (int i = 1; i <= 3; i++) covered += sampleInside(at + pixel * float(i) * vec2(1., -.75)).a;
   float rim = clamp(c.a - covered / 3., 0., 1.);
-  gl_FragColor = vec4(mix(c.rgb * tint, rimColor * c.a, rim * .5), c.a) * opacity;
+  gl_FragColor = vec4(mix(c.rgb * tint, rimColor * c.a, rim * rimAmount), c.a) * opacity;
 }`;
 
 /** Heroine: moonlight rim on the upper right edges and a glow around the cyan soles. */
@@ -73,6 +76,85 @@ void main() {
     }
   }
   gl_FragColor = vec4(color + vec3(.1, .75, .85) * glow / 21. * .8, c.a);
+}`;
+
+/** First half of the glow: keeps only what is bright, at a quarter of the size. */
+const BRIGHT_FRAGMENT = `
+precision mediump float;
+varying vec2 at;
+uniform sampler2D image;
+uniform vec2 pixel;
+void main() {
+  vec3 c = vec3(0.);
+  for (int x = 0; x < 2; x++)
+    for (int y = 0; y < 2; y++) c += texture2D(image, at + pixel * (vec2(float(x), float(y)) * 2. - 1.)).rgb;
+  c *= .25;
+  float light = max(c.r, max(c.g, c.b));
+  gl_FragColor = vec4(c * smoothstep(.42, .95, light), 1.);
+}`;
+
+const BLUR_FRAGMENT = `
+precision mediump float;
+varying vec2 at;
+uniform sampler2D image;
+uniform vec2 pixel;
+void main() {
+  vec3 c = texture2D(image, at).rgb * .204;
+  c += (texture2D(image, at + pixel * 1.41).rgb + texture2D(image, at - pixel * 1.41).rgb) * .304;
+  c += (texture2D(image, at + pixel * 3.29).rgb + texture2D(image, at - pixel * 3.29).rgb) * .094;
+  gl_FragColor = vec4(c, 1.);
+}`;
+
+/** The whole picture at once: wet reflections, glow, the colour of the place and film grain. */
+const FINISH_FRAGMENT = `
+precision highp float;
+varying vec2 at;
+uniform sampler2D image, glow;
+uniform vec2 resolution;
+uniform vec4 water[4];
+uniform vec2 ground;
+uniform float wetness, time, grain, unit, fringe;
+uniform vec3 shade, light;
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * .1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+vec3 mirrored(vec2 p, float line, float squeeze, float ripple) {
+  float depth = p.y - line;
+  float wave = sin(p.y / unit * .11 + time * 1.7) + .6 * sin(p.y / unit * .31 - time * 2.3 + p.x / unit * .01);
+  vec2 q = vec2(p.x + wave * ripple * unit * (.4 + depth / unit * .02), line - depth * squeeze);
+  return texture2D(image, vec2(q.x, resolution.y - q.y) / resolution).rgb;
+}
+void main() {
+  vec2 p = vec2(at.x, 1. - at.y) * resolution;
+  vec2 off = (at - .5) * fringe;
+  vec3 c = texture2D(image, at).rgb;
+  if (fringe > 0.) c = vec3(texture2D(image, at + off).r, c.g, texture2D(image, at - off).b);
+  bool isWater = false;
+  for (int i = 0; i < 4; i++) {
+    vec4 w = water[i];
+    if (p.x > w.x && p.x < w.y && p.y > ground.x) {
+      isWater = true;
+      if (p.y > w.z) {
+        float fade = exp(-(p.y - w.z) / (unit * 210.));
+        c = c * (1. - .25 * fade) + mirrored(p, w.z, 1.6, 7.) * .62 * fade;
+      }
+    }
+  }
+  if (!isWater && wetness > 0. && p.y > ground.x && p.y < ground.x + ground.y) {
+    float t = (p.y - ground.x) / ground.y;
+    // Puddles: some stretches shine more than others.
+    float puddle = .45 + .55 * smoothstep(-.2, .6, sin(water[0].w * .0021 + p.x / unit * .0021) * sin(p.x / unit * .0057 + water[0].w * .0057));
+    c += mirrored(p, ground.x, 3.4, 3.) * wetness * puddle * (1. - t) * (1. - t);
+  }
+  c += texture2D(glow, at).rgb * .85;
+  float l = dot(c, vec3(.3, .59, .11));
+  c *= mix(shade, light, smoothstep(0., .55, l));
+  c *= 1.14;
+  c = mix(c, c * c * (3. - 2. * c), .18);
+  c += (hash(floor(p / max(1., unit * 2.2)) + fract(time * 12.) * 91.) - .5) * grain * (1. - .6 * l);
+  gl_FragColor = vec4(c, 1.);
 }`;
 
 const FULL = [0, 0, 1, 1];
@@ -112,11 +194,44 @@ export class Gl {
       'tint',
       'opacity',
       'sway',
+      'lean',
+      'rimAmount',
       'time',
     ]);
 
+    this.brightProgram = this.program(BRIGHT_FRAGMENT, ['rect', 'uv', 'resolution', 'pixel']);
+    this.blurProgram = this.program(BLUR_FRAGMENT, ['rect', 'uv', 'resolution', 'pixel']);
+    this.finishProgram = this.program(FINISH_FRAGMENT, [
+      ...['rect', 'uv', 'resolution', 'image', 'glow', 'water', 'ground', 'wetness', 'time'],
+      ...['grain', 'unit', 'fringe', 'shade', 'light'],
+    ]);
+
+    /** The frame before the finishing pass, and two small buffers for the glow. */
+    this.scene = this.target();
+    this.glow = [this.target(), this.target()];
     /** Low resolution darkness map. Lights are erased from it before it covers the scene. */
-    this.darkness = { texture: gl.createTexture(), buffer: gl.createFramebuffer(), width: 0, height: 0 };
+    this.darkness = this.target();
+  }
+
+  target() {
+    return {
+      texture: this.gl.createTexture(),
+      buffer: this.gl.createFramebuffer(),
+      width: 0,
+      height: 0,
+    };
+  }
+
+  resizeTarget(target, width, height) {
+    const { gl } = this;
+    target.width = Math.max(1, Math.ceil(width));
+    target.height = Math.max(1, Math.ceil(height));
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, target.width, target.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    this.sampling(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.buffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target.texture, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
   program(fragment, uniforms) {
@@ -160,35 +275,73 @@ export class Gl {
   }
 
   resize(width, height) {
-    const { gl, darkness } = this;
     this.canvas.width = this.width = width;
     this.canvas.height = this.height = height;
-    darkness.width = Math.ceil(width / 4);
-    darkness.height = Math.ceil(height / 4);
-    gl.bindTexture(gl.TEXTURE_2D, darkness.texture);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      darkness.width,
-      darkness.height,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      null,
-    );
-    this.sampling(gl.LINEAR, gl.CLAMP_TO_EDGE);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, darkness.buffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, darkness.texture, 0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.resizeTarget(this.scene, width, height);
+    this.resizeTarget(this.darkness, width / 4, height / 4);
+    for (const target of this.glow) this.resizeTarget(target, width / 4, height / 4);
   }
 
   beginScene() {
     const { gl } = this;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.buffer);
     gl.viewport(0, 0, this.width, this.height);
     this.useQuads();
     this.blendNormal();
+  }
+
+  /** Draws a whole buffer with a program, into another buffer or the screen. */
+  pass({ handle, at }, source, target, setUniforms) {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.buffer : null);
+    gl.viewport(0, 0, target ? target.width : this.width, target ? target.height : this.height);
+    gl.useProgram(handle);
+    gl.uniform2f(at.resolution, 1, 1);
+    gl.uniform4f(at.rect, 0, 0, 1, 1);
+    gl.uniform4f(at.uv, 0, 1, 1, 0);
+    gl.bindTexture(gl.TEXTURE_2D, source.texture);
+    setUniforms(at);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  /**
+   * Turns the scene into the final picture.
+   * @param {{water:number[][], ground:number[], wetness:number, time:number, grain:number, unit:number,
+   *   fringe:number, shade:number[], light:number[], origin:number}} look measures in pixels. `water` has
+   *   [left, right, surface] of each stretch on screen, `ground` the street and the depth of its shine, and
+   *   `origin` the world position of the left edge, in units
+   */
+  finishScene(look) {
+    const { gl, glow, scene } = this;
+    gl.disable(gl.BLEND);
+    this.pass(this.brightProgram, scene, glow[0], (at) =>
+      gl.uniform2f(at.pixel, 1 / scene.width, 1 / scene.height),
+    );
+    for (const spread of [1, 2.2]) {
+      this.pass(this.blurProgram, glow[0], glow[1], (at) =>
+        gl.uniform2f(at.pixel, spread / glow[0].width, 0),
+      );
+      this.pass(this.blurProgram, glow[1], glow[0], (at) =>
+        gl.uniform2f(at.pixel, 0, spread / glow[0].height),
+      );
+    }
+    const water = new Float32Array(16);
+    for (let i = 0; i < 4; i++) water.set([...(look.water[i] ?? [0, -1, 0]), look.origin], i * 4);
+    this.pass(this.finishProgram, scene, null, (at) => {
+      gl.uniform2f(at.resolution, this.width, this.height);
+      gl.uniform4f(at.rect, 0, 0, this.width, this.height);
+      gl.uniform1i(at.image, 0);
+      gl.uniform1i(at.glow, 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, glow[0].texture);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform4fv(at.water, water);
+      gl.uniform2f(at.ground, ...look.ground);
+      for (const name of ['wetness', 'time', 'grain', 'unit', 'fringe']) gl.uniform1f(at[name], look[name]);
+      gl.uniform3f(at.shade, ...look.shade);
+      gl.uniform3f(at.light, ...look.light);
+    });
+    gl.enable(gl.BLEND);
   }
 
   useQuads() {
@@ -243,7 +396,12 @@ export class Gl {
     this.useQuads();
   }
 
-  creature(texture, rect, uv, { pixel, rimColor, time, tint = WHITE, opacity = 1, sway = 0 }) {
+  creature(
+    texture,
+    rect,
+    uv,
+    { pixel, rimColor, time, tint = WHITE, opacity = 1, sway = 0, lean = 0, rimAmount = 0.5 },
+  ) {
     const { gl } = this;
     const { handle, at } = this.creatureProgram;
     gl.useProgram(handle);
@@ -256,6 +414,8 @@ export class Gl {
     gl.uniform3f(at.tint, ...tint);
     gl.uniform1f(at.opacity, opacity);
     gl.uniform1f(at.sway, sway);
+    gl.uniform1f(at.lean, lean);
+    gl.uniform1f(at.rimAmount, rimAmount);
     gl.uniform1f(at.time, time % 1000);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     this.useQuads();
@@ -270,7 +430,7 @@ export class Gl {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
     drawLights();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.buffer);
     gl.viewport(0, 0, this.width, this.height);
     this.blendNormal();
     this.image({ handle: darkness.texture }, 0, 0, this.width, this.height, { uv: [0, 1, 1, 0] });

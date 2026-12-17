@@ -1,4 +1,5 @@
 import { RUNG } from '../game/heroine.js';
+import { CLOCK_PERIOD } from '../game/mansion/mansion.js';
 import { isPit } from '../game/level.js';
 import { clamp, smoothstep } from '../game/math.js';
 import { heroineFrames, housekeeperFrames, mournerFrames, snufferFrames } from './assets.js';
@@ -14,6 +15,18 @@ const MOONLIGHT = [0.82, 1, 0.6];
 /** The ladder art holds six rungs. The first rung of every ladder is at this height. */
 /** Things that block nothing are a bit darker than the ones that do, so the way ahead stays easy to read. */
 const BACKDROP = [0.62, 0.7, 0.68];
+
+/** How much the wind moves each thing, as a part of its width. Negative: it hangs from the top. */
+const LEAN = {
+  weeds: 0.05,
+  reeds: 0.07,
+  bush: 0.018,
+  'dead-tree': 0.009,
+  wreath: 0.012,
+  chandelier: -0.035,
+  'utility-pole': 0.006,
+};
+const WINDOW_LIGHT = [0.42, 0.78, 0.74];
 
 const LADDER_RUNGS = 6;
 const LADDER_WIDTH = 168;
@@ -70,6 +83,7 @@ export class Renderer {
     this.time = 0;
     this.camera = { x: 0, y: 0 };
     this.ambient = 0.5;
+    this.trauma = 0;
     /** Lowered when the machine cannot keep up. */
     this.quality = 1;
     this.resize();
@@ -143,14 +157,32 @@ export class Renderer {
     const width = ((height * texture.width) / texture.height) * stretch;
     if (!this.isVisible(x - width / 2, width)) return;
     const { scale } = this;
-    this.gl.image(
+    const left = this.screenX(x - width / 2);
+    const top = this.screenY(y) - height * scale;
+    const lean = REDUCED_MOTION ? 0 : (LEAN[name] ?? 0) * this.gust(x);
+    const margin = width * Math.abs(lean) * 1.5;
+    const u = margin / width;
+    const rim = max(2.4 * scale, this.pixelRatio);
+    this.gl.creature(
       texture,
-      this.screenX(x - width / 2),
-      this.screenY(y) - height * scale,
-      width * scale,
-      height * scale,
-      { tint },
+      [left - margin * scale, top, (width + 2 * margin) * scale, height * scale],
+      [-u, 0, 1 + u, 1],
+      {
+        pixel: [rim / (width * scale), rim / (height * scale)],
+        rimColor: this.level.scenery.isIndoors ? WINDOW_LIGHT : MOONLIGHT,
+        rimAmount: tint ? 0.16 : 0.3,
+        // Neighbours do not move together.
+        time: this.time + x * 0.013,
+        tint,
+        lean,
+      },
     );
+  }
+
+  /** The wind comes and goes. Inside the house it is only a draught. */
+  gust(x) {
+    const wave = sin(this.time * 0.37 + x * 0.0002) + 0.6 * sin(this.time * 0.83 + x * 0.0005);
+    return this.level.scenery.isIndoors ? 0.7 : 0.75 + 0.45 * wave;
   }
 
   /** Draws a creature with the moonlight on its edges. `size` is pixels per texture pixel. */
@@ -191,8 +223,14 @@ export class Renderer {
   // ------------------------------------------------------------------ frame
 
   draw(dt, game) {
+    this.dt = dt;
     this.time += dt;
     this.level = game.level;
+    this.trauma = max(0, this.trauma - dt * 1.4);
+    const shake = REDUCED_MOTION ? 0 : this.trauma ** 2 * 26 * this.scale;
+    const rest = { ...this.camera };
+    this.camera.x += shake * sin(this.time * 53);
+    this.camera.y += shake * sin(this.time * 41 + 1);
     this.streetY = this.horizon + this.camera.y;
     this.gl.beginScene();
     this.drawBackground();
@@ -203,6 +241,7 @@ export class Renderer {
     this.drawMourners(game);
     this.drawHousekeepers(game);
     this.drawHeroine(game);
+    this.ambience.drawPuffs(dt, game);
     for (const prop of this.level.props)
       if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
     if (this.level.hasWater) this.drawWater();
@@ -211,6 +250,37 @@ export class Renderer {
     this.ambience.drawFront();
     this.drawLighting(dt, game);
     this.drawCaught(game);
+    this.finish(game);
+    Object.assign(this.camera, rest);
+  }
+
+  /** Reflections, glow, colour and grain over the finished scene. */
+  finish(game) {
+    const { look } = this.level.scenery;
+    const { camera, scale, streetY } = this;
+    const water = [];
+    if (this.level.hasWater)
+      for (const [start, end] of this.level.pits)
+        if (this.isVisible(start, end - start))
+          water.push([this.screenX(start), this.screenX(end), this.screenY(130)]);
+    const fear = game.isEnding ? 0 : clamp(1 - game.threatDistance / 900, 0, 1);
+    this.gl.finishScene({
+      water,
+      ground: [streetY, look.shine * scale],
+      wetness: look.wetness,
+      time: REDUCED_MOTION ? 0 : this.time,
+      grain: 0.04,
+      unit: scale,
+      fringe: REDUCED_MOTION ? 0 : 0.0012 + 0.006 * fear * fear,
+      shade: look.shade,
+      light: look.light,
+      origin: camera.x / scale,
+    });
+  }
+
+  /** Shakes the camera. 1 is the most. */
+  shake(amount) {
+    this.trauma = min(1, this.trauma + amount);
   }
 
   drawBackground() {
@@ -257,6 +327,7 @@ export class Renderer {
         tint: BLACK,
         opacity: 0.6,
       });
+      this.ambience.drawWindows(b, game);
     }
     if (this.level.scenery.isIndoors) {
       const ceiling = this.screenY(-this.level.buildings[0].height);
@@ -622,6 +693,18 @@ export class Renderer {
       const t = age / 0.9;
       draw(x, y, range * (1 - (1 - t) ** 3), SOUND, (isMasked ? 0.06 : 0.34) * (1 - t));
     }
+    // A warm light grows on the dials just before they strike.
+    const untilStrike = CLOCK_PERIOD - game.clockTime;
+    if (untilStrike < 2.5)
+      for (const { x } of this.level.clocks)
+        gl.spot(
+          shapes.halo,
+          this.screenX(x),
+          this.screenY(-860),
+          260 * scale,
+          CHIME,
+          0.4 * (1 - untilStrike / 2.5),
+        );
     const wave = (x, count) => {
       for (let i = 0; i < count; i++) {
         const t = (time * 0.55 + i / count) % 1;
@@ -815,7 +898,7 @@ export class Renderer {
 
   drawFog() {
     const { camera, gl, scale, shapes, streetY, time, width } = this;
-    const density = this.level.scenery.isIndoors ? 0.35 : 1;
+    const density = this.level.scenery.mist ?? 1;
     for (let i = 0; i < 9; i++) {
       const bankWidth = (2200 + i * 190) * scale;
       const bankHeight = (420 + ((i * 71) % 220)) * scale;
@@ -876,6 +959,7 @@ export class Renderer {
         const x = this.screenX(lamp.x + LANTERN.x);
         gl.spot(shapes.light, x, this.screenY(-700), 1450 * scale, undefined, 0.95 * flicker);
       }
+      this.ambience.openWindows();
       for (const { x, power: burn } of candles) {
         gl.spot(shapes.light, this.screenX(x), this.screenY(-330), 1150 * scale, undefined, 0.95 * burn);
       }
@@ -910,8 +994,17 @@ export class Renderer {
     }
     if (game.level.cable) this.drawCableLights(game);
     if (isIndoors) this.drawWindowLight(flash);
+    this.ambience.drawWindowGlow();
+    if (isIndoors) this.ambience.drawPortraitEyes(game);
     this.drawSounds(game);
     this.ambience.drawFireflies();
+    const lights = litLamps.map((lamp) => [
+      this.screenX(lamp.x + LANTERN.x),
+      this.screenY(LANTERN.y),
+      950 * scale,
+    ]);
+    if (tip) lights.push([tip.x + facing * 260 * scale, tip.y, 420 * scale * power]);
+    this.ambience.drawDrizzle(lights);
     this.drawMarks(game);
     this.drawWatcherEyes(game);
     this.drawLevers(blindness);

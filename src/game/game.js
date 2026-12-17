@@ -155,6 +155,11 @@ export class Game {
   /** Tells the creatures that can hear. */
   makeNoise() {}
 
+  /** What she is standing on: it changes the sound of her steps. */
+  surfaceAt() {
+    return 'stone';
+  }
+
   /** One foot touches the ground. @param {'walk'|'run'} gait */
   footstep(gait) {
     if (gait === 'run') this.makeNoise(this.heroine.x, 1500);

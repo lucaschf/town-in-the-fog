@@ -55,6 +55,12 @@ The robe of the Snuffer also sways in the shader (`creature` in `src/render/gl.j
 
 The mansion is made of whole rooms: `room-hall`, `room-dining` and `room-library` are 3:2 images with no magenta, all with the same wainscoting height, so they can stand side by side. A column hides each seam. `WINDOWS` in `renderer.js` says where the light comes in.
 
+## Light and finish
+
+Each level sets its `scenery.look` in `map.js`: how wet the ground is, how deep it shines, and the colour of its shadows and lights. The town is green with warm windows, the cemetery is blue, the mansion is brown. `finishScene` in `src/render/gl.js` applies it to the whole frame, with the glow, the reflections and the film grain.
+
+`LEAN` in `renderer.js` says how much the wind moves each object. `LIT_WINDOWS` and `PORTRAITS` in `ambience.js` hold positions measured on the art, so measure them again if that art changes.
+
 ## Scenery, items and the Snuffer
 
 `marks.webp` is white chalk on black, not magenta: its brightness becomes opacity, and the game tints it.

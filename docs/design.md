@@ -18,6 +18,8 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 
 Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 4 and 5 are still open.
 
+**Places.** Each level has its own colour, echo, footsteps and small sounds: gutters and drizzle in the town, crickets, frogs and an owl in the cemetery, ticking clocks and steps on the floor above in the mansion. Figures stand behind lit windows and portraits follow her with their eyes. They are harmless, and gone when she comes close.
+
 ## Level 1
 
 **Creature: the Snuffer (o Apagador).** A lamplighter who was dismissed when the town got electric light. If he cannot light the lamps, nobody will. He goes to lit lamps and puts them out.

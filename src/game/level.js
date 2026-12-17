@@ -35,9 +35,19 @@ export class Level {
   maxX = 0;
   /**
    * Art of the layers behind the street, and the colour of the fog between them. `middle` is a row of shapes
-   * lost in the fog, and `front` things close to the lens as [art, height, how far below the screen].
+   * lost in the fog, and `front` things close to the lens as [art, height, how far below the screen]. `look` is the finishing
+   * touch: how wet the ground is, how deep it shines, and the colour of its shadows and lights. `bed` is the
+   * sound of the place.
    */
-  scenery = { sky: 'sky', far: 'houses', ground: 'ground', fog: '#8cc48f' };
+  scenery = {
+    sky: 'sky',
+    far: 'houses',
+    ground: 'ground',
+    fog: '#8cc48f',
+    look: null,
+    weather: null,
+    bed: null,
+  };
 
   /**
    * @param {Record<string, number>} facades width divided by height of each building

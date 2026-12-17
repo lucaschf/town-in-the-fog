@@ -236,6 +236,12 @@ export class Cemetery extends Game {
     }
   }
 
+  surfaceAt(x, y) {
+    if (y < -3) return 'stone';
+    if (y > 0) return 'wood';
+    return level.isMuddy(x, y) ? 'mud' : 'earth';
+  }
+
   get face() {
     return 'mourner-face';
   }

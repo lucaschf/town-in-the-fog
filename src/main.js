@@ -76,6 +76,8 @@ function handleEvent({ name, data }) {
   const offset = data?.x === undefined ? 0 : data.x - game.heroine.x;
   if (Math.abs(offset) < 3500) audio.play(name, data, clamp(offset / 1600, -1, 1));
 
+  renderer.ambience.react(name, data, game);
+
   if (name === 'message') hud.showMessage(data);
   else if (name === 'hint') hud.showHint(data);
   else if (name === 'checkpoint') writeSave(levelName, game.save());
@@ -168,6 +170,9 @@ try {
 
 // Hooks for the browser checks in tools/screenshots.mjs.
 window.townInTheFog = {
+  get renderer() {
+    return renderer;
+  },
   get game() {
     return game;
   },
