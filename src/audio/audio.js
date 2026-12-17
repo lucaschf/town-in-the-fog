@@ -27,7 +27,8 @@ export class GameAudio {
     /** How loud each part is. 1 is how the game was mixed. */
     this.mix = { volume: 1, music: 1, ambience: 1 };
     this.heartbeatTimer = 0;
-    this.bellTimer = 0;
+    /** How often the bell of each Snuffer had swung in the last frame. */
+    this.bellSwings = new WeakMap();
     this.chaseTimer = 0;
     this.distantTimer = 12;
     this.breathTimer = 0;
@@ -379,6 +380,7 @@ export class GameAudio {
       this.tone({ from: 52, to: 36, length: 0.12, volume: 0.1 + fear * 0.22, delay: 0.17 });
     }
 
+    for (const snuffer of game.snuffers) this.ringBell(snuffer, heroine);
     const nearest = game.snuffers.reduce(
       (best, s) => (!best || Math.abs(s.x - heroine.x) < Math.abs(best.x - heroine.x) ? s : best),
       null,
@@ -386,19 +388,26 @@ export class GameAudio {
     if (!nearest) return;
     const hunting = nearest.state === 'hunt' || nearest.state === 'rush';
 
-    // The bell on his pole tells which side he is coming from.
-    if (threatDistance < 3200 && (this.bellTimer -= dt) <= 0) {
-      this.bellTimer = hunting ? 0.32 : 1.5 + Math.random() * 0.5;
-      const pan = clamp((nearest.x - heroine.x) / 1600, -1, 1);
-      const volume = 0.05 * (1 - threatDistance / 3200);
-      this.tone({ from: 1870, to: 1860, length: 0.9, volume, pan, attack: 0.002 });
-      this.tone({ from: 2790, to: 2780, length: 0.6, volume: volume * 0.5, pan, attack: 0.002 });
-    }
     if (hunting && (this.chaseTimer -= dt) <= 0) {
       this.chaseTimer = 0.215;
       const pitch = 41 * (Math.random() < 0.2 ? 1.5 : 1);
       this.tone({ from: pitch, to: 39, length: 0.19, volume: 0.26, type: 'sawtooth' });
       this.noise({ length: 0.04, frequency: 6000, volume: 0.03, type: 'highpass' });
     }
+  }
+
+  /** The bell on his crook rings with his steps, and tells which side he is coming from. */
+  ringBell(snuffer, heroine) {
+    const before = this.bellSwings.get(snuffer);
+    const swings = snuffer.bellSwings;
+    this.bellSwings.set(snuffer, swings);
+    if (before === undefined || swings === before || Math.abs(snuffer.vx) < 40) return;
+    const offset = snuffer.x - heroine.x;
+    const distance = Math.hypot(offset, heroine.y);
+    if (distance > 3200) return;
+    const pan = clamp(offset / 1600, -1, 1);
+    const volume = 0.05 * (1 - distance / 3200);
+    this.tone({ from: 1870, to: 1860, length: 0.9, volume, pan, attack: 0.002 });
+    this.tone({ from: 2790, to: 2780, length: 0.6, volume: volume * 0.5, pan, attack: 0.002 });
   }
 }

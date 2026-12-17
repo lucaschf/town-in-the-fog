@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isPit } from '../src/game/level.js';
 import { LINE_3, ROOF, YARD, level, line3Lamps } from '../src/game/town/map.js';
-import { LANTERN_X } from '../src/game/town/snuffer.js';
+import { LANTERN_X, Snuffer } from '../src/game/town/snuffer.js';
 import { Stage, Town } from '../src/game/town/town.js';
 import strings from '../src/strings/pt-BR.js';
 import { playTown } from './play-town.js';
@@ -235,3 +235,24 @@ test('a checkpoint restores what she had already done', () => {
   assert.equal(second.heroine.y, -ROOF);
   assert.equal(second.objective, 'placeFuse');
 });
+
+test('his bell only swings while he walks', () => {
+  const game = new Town();
+  game.start();
+  const snuffer = new Snuffer({ id: 0, x: 5000, from: 4000, to: 9000, dir: 1 });
+  game.level = Object.assign(Object.create(Object.getPrototypeOf(game.level)), game.level, { lamps: [] });
+  const swingsIn = (seconds) => {
+    const before = snuffer.bellSwings;
+    advanceOnly(snuffer, game, seconds);
+    return snuffer.bellSwings - before;
+  };
+  assert.ok(swingsIn(3) >= 2);
+  // He stops to look around.
+  snuffer.setState('search');
+  snuffer.vx = 0;
+  assert.equal(swingsIn(3), 0);
+});
+
+function advanceOnly(snuffer, game, seconds) {
+  for (let t = 0; t < seconds; t += 1 / 120) snuffer.step(1 / 120, game);
+}

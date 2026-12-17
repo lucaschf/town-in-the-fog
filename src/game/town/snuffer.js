@@ -58,6 +58,12 @@ export class Snuffer {
     return ['notice', 'hunt', 'stare', 'rush'].includes(this.state);
   }
 
+  /** How often the bell on his crook has swung. It only does while he walks, so standing still he is silent. */
+  get bellSwings() {
+    const isRunning = this.state === 'hunt' || this.state === 'rush';
+    return Math.floor(this.animationTime * (isRunning ? 3.2 : 0.8));
+  }
+
   setState(state) {
     this.state = state;
     this.stateTime = 0;

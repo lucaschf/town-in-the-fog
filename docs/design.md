@@ -34,6 +34,7 @@ Each level should take 10 to 15 minutes on a first run, about one hour in total.
 
 What he does:
 
+- his bell rings with his steps, so he is only silent when he stands still
 - patrols, and walks to any lit lamp to snuff it. A lamp that was just lit makes him hurry. The bell on his crook is a candle snuffer: he lowers it over the lantern, the flame runs out of air, and for a moment its light burns inside the bell while his eyes feed on it. That takes three seconds, and nothing else matters to him unless he sees her
 - goes to look when he hears running
 - hunts when he sees her or her flashlight
