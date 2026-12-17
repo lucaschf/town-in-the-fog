@@ -31,6 +31,8 @@ npm run format     # prettier
 | Down or S          | Crouch. In a hiding spot, hold your breath |
 | E or Enter         | Use, read                                  |
 | F                  | Flashlight on or off                       |
+| Esc                | Pause, settings                            |
+| M                  | Sound on or off                            |
 | P                  | Show frame rate                            |
 | O                  | Show collision shapes                      |
 
@@ -44,7 +46,7 @@ Phones and tablets get on-screen buttons.
 | `src/game/`              | Rules: level data, heroine, Snuffer, story script           |
 | `src/render/`            | WebGL2 renderer, light and fog, sprite anchors              |
 | `src/audio/`             | All sound, synthesized at run time                          |
-| `src/ui/`                | Input, HUD, saved game, frame rate meter                    |
+| `src/ui/`                | Input, HUD, menu, saved game, frame rate                    |
 | `src/strings/`           | Text the player reads, in Brazilian Portuguese              |
 | `public/`                | Images the game loads                                       |
 | `art/`                   | Original drawings and pose guides those images are cut from |

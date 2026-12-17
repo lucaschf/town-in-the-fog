@@ -1,6 +1,7 @@
 import './fonts.css';
 import './style.css';
 import './notes.css';
+import './menu.css';
 import { GameAudio } from './audio/audio.js';
 import { Cemetery } from './game/cemetery/cemetery.js';
 import { clamp } from './game/math.js';
@@ -13,6 +14,7 @@ import { Renderer } from './render/renderer.js';
 import strings from './strings/pt-BR.js';
 import { Controls } from './ui/input.js';
 import { Hud } from './ui/hud.js';
+import { Menu } from './ui/menu.js';
 import { PerformanceMeter } from './ui/performance-meter.js';
 import { loadSave, writeSave } from './ui/save.js';
 
@@ -39,6 +41,50 @@ const LEVELS = { town: Town, cemetery: Cemetery, mansion: Mansion, village: Vill
 const levelNames = Object.keys(LEVELS);
 let levelName = levelNames[0];
 let game = new LEVELS[levelName]();
+
+const menu = new Menu({
+  onChange: applySettings,
+  onOpen() {
+    controls.enabled = false;
+    controls.release();
+    // Opening it is a click or a key, so the sound may start here and the sliders have something to change.
+    audio.start();
+  },
+  onClose() {
+    controls.enabled = playing;
+    document.activeElement?.blur();
+  },
+  onRetry: () => play(levelName, loadSave(levelName)),
+  onQuit: showTitle,
+});
+applySettings(menu.settings);
+
+/** Sliders are squared, which is closer to how loudness is heard. 50 is the mix the game was made with. */
+function applySettings(settings) {
+  const { sound, volume, music, ambience } = settings;
+  audio.setMix({
+    volume: sound ? (volume / 100) ** 2 : 0,
+    music: (music / 50) ** 2,
+    ambience: (ambience / 50) ** 2,
+  });
+  renderer?.applySettings(settings);
+}
+
+function showTitle() {
+  playing = false;
+  controls.enabled = false;
+  game = new LEVELS[levelName]();
+  cutCamera = true;
+  hud.clear();
+  find('#ending').classList.remove('visible');
+  find('#title').classList.add('visible');
+  showContinues();
+}
+
+function showContinues() {
+  for (const button of document.querySelectorAll('[data-continue]'))
+    button.hidden = !loadSave(button.dataset.continue);
+}
 
 function play(name = levelName, save = null) {
   if (name !== levelName) {
@@ -133,9 +179,11 @@ function loop(now) {
   const started = performance.now();
   watchFrameRate(frameTime);
   const dt = Math.min(0.05, frameTime / 1000);
-  if (playing) update(dt, controls.read());
-  else if (!game.isEnding) renderer.frameTitle();
-  draw(dt);
+  const isPaused = menu.isOpen && playing;
+  if (playing && !isPaused) update(dt, controls.read());
+  else audio.idle(game.level.scenery.bed);
+  if (!playing && !game.isEnding) renderer.frameTitle();
+  draw(isPaused ? 0 : dt);
   meter.add(frameTime, performance.now() - started);
 }
 
@@ -143,18 +191,33 @@ for (const button of document.querySelectorAll('[data-play]'))
   button.addEventListener('click', () => play(button.dataset.play));
 for (const button of document.querySelectorAll('[data-continue]')) {
   const name = button.dataset.continue;
-  button.hidden = !loadSave(name);
   button.addEventListener('click', () => play(name, loadSave(name)));
 }
+showContinues();
+find('#to-title').addEventListener('click', showTitle);
 find('#again').addEventListener('click', () => play());
 find('#next').addEventListener('click', () => play(levelNames[levelNames.indexOf(levelName) + 1]));
 find('#note').addEventListener('click', () => (game.openNote = null));
-find('#sound').addEventListener('click', ({ currentTarget }) => {
-  currentTarget.textContent = audio.toggleMute() ? strings.ui.soundOn : strings.ui.soundOff;
-  currentTarget.blur();
+find('#open-menu').addEventListener('click', () => menu.open(true));
+find('#open-settings').addEventListener('click', () => menu.open(false));
+document.addEventListener('visibilitychange', () => {
+  audio.setAwake(!document.hidden);
+  if (document.hidden && playing && !paused) menu.open(true);
+});
+// The browser keeps the Escape that leaves the full screen to itself, so the pause comes from here.
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && playing) menu.open(true);
 });
 addEventListener('resize', () => renderer?.resize());
-addEventListener('keydown', ({ code }) => {
+addEventListener('keydown', (event) => {
+  const { code } = event;
+  if (code === 'Escape' && playing && !menu.isOpen) {
+    // Without this the same key press would also close the dialog it opens.
+    event.preventDefault();
+    if (game.openNote) game.openNote = null;
+    else menu.open(true);
+  }
+  if (code === 'KeyM') menu.toggleSound();
   if (code === 'KeyP') meter.toggle();
   if (code === 'KeyO') showCollision = !showCollision;
 });
@@ -165,6 +228,7 @@ try {
     loading.textContent = done < total ? strings.ui.loading(done, total) : '';
   });
   renderer = new Renderer(gl, assets);
+  renderer.applySettings(menu.settings);
   for (const button of document.querySelectorAll('#title .button')) button.disabled = false;
   requestAnimationFrame(loop);
 } catch (error) {

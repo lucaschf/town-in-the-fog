@@ -1,5 +1,10 @@
 /** Change the version of a level when it moves things around, so old checkpoints are not used. */
-const KEYS = { town: 'town-in-the-fog/level-1/v2', cemetery: 'town-in-the-fog/level-2/v1' };
+const KEYS = {
+  town: 'town-in-the-fog/level-1/v2',
+  cemetery: 'town-in-the-fog/level-2/v1',
+  mansion: 'town-in-the-fog/level-3/v1',
+  village: 'town-in-the-fog/level-4/v1',
+};
 
 /** Storage can be blocked or empty, so every access is optional. */
 export function loadSave(level) {

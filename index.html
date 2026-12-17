@@ -51,8 +51,6 @@
       </div>
     </div>
 
-    <button class="button" id="sound">Desligar som</button>
-
     <section class="screen visible" id="title">
       <h1>Cidade na Névoa</h1>
       <p>
@@ -76,7 +74,10 @@
         <button class="button" data-continue="village" hidden disabled>Continuar a fase 4</button>
         <span id="loading"></span>
       </div>
-      <p>Melhor com fone de ouvido.</p>
+      <div class="actions">
+        <button class="button" id="open-settings" disabled>Configurações</button>
+        <p>Melhor com fone de ouvido.</p>
+      </div>
     </section>
 
     <section class="screen" id="ending">
@@ -85,8 +86,73 @@
       <div class="actions">
         <button class="button primary" id="next">Próxima fase</button>
         <button class="button" id="again">Jogar de novo</button>
+        <button class="button" id="to-title">Voltar ao início</button>
       </div>
     </section>
+
+    <button class="button" id="open-menu">Menu</button>
+
+    <dialog id="menu" aria-labelledby="menu-title">
+      <h2 id="menu-title">
+        <span class="game-only">Pausa</span><span class="title-only">Configurações</span>
+      </h2>
+      <div class="actions">
+        <button class="button primary" id="resume">
+          <span class="game-only">Continuar</span><span class="title-only">Voltar</span>
+        </button>
+        <button class="button game-only" id="retry">Voltar ao último ponto salvo</button>
+        <button class="button game-only" id="quit">Sair para o início</button>
+      </div>
+      <form>
+        <section>
+          <h3>Som</h3>
+          <label>Som ligado <input type="checkbox" name="sound" /></label>
+          <label>Volume geral <input type="range" name="volume" min="0" max="100" step="5" /></label>
+          <label>Música <input type="range" name="music" min="0" max="100" step="5" /></label>
+          <label>
+            Ambiente: vento, chuva, grilos e bichos
+            <input type="range" name="ambience" min="0" max="100" step="5" />
+          </label>
+        </section>
+        <section>
+          <h3>Imagem</h3>
+          <label>Brilho <input type="range" name="brightness" min="0" max="100" step="5" /></label>
+          <label>
+            Qualidade
+            <select name="quality">
+              <option value="auto">Automática</option>
+              <option value="high">Alta</option>
+              <option value="medium">Média</option>
+              <option value="low">Baixa, mais leve</option>
+            </select>
+          </label>
+          <label>Tela tremendo nos sustos <input type="checkbox" name="shake" /></label>
+          <label>Tela cheia <input type="checkbox" id="fullscreen" /></label>
+          <button type="button" class="button" id="defaults">Restaurar o padrão</button>
+        </section>
+        <section class="keys">
+          <h3>Controles</h3>
+          <dl>
+            <dt>← → ou A D</dt>
+            <dd>Andar</dd>
+            <dt>Shift</dt>
+            <dd>Correr</dd>
+            <dt>Espaço</dt>
+            <dd>Pular e agarrar beiradas</dd>
+            <dt>↑ ↓ ou W S</dt>
+            <dd>Escadas. ↓ também esconde</dd>
+            <dt>F</dt>
+            <dd>Lanterna</dd>
+            <dt>E ou Enter</dt>
+            <dd>Usar e ler</dd>
+            <dt>Esc</dt>
+            <dd>Pausar</dd>
+            <dt>M</dt>
+            <dd>Ligar ou desligar o som</dd>
+          </dl>
+        </section>
+      </form>
+    </dialog>
 
     <script type="module" src="/src/main.js"></script>
   </body>

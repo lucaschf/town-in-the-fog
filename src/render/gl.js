@@ -181,7 +181,7 @@ uniform sampler2D image, glow;
 uniform vec2 resolution;
 uniform vec4 water[4];
 uniform vec2 ground;
-uniform float wetness, time, grain, unit, fringe;
+uniform float wetness, time, grain, unit, fringe, gamma;
 uniform vec3 shade, light;
 float hash(vec2 p) {
   vec3 q = fract(vec3(p.xyx) * .1031);
@@ -222,7 +222,7 @@ void main() {
   c *= 1.14;
   c = mix(c, c * c * (3. - 2. * c), .18);
   c += (hash(floor(p / max(1., unit * 2.2)) + fract(time * 12.) * 91.) - .5) * grain * (1. - .6 * l);
-  gl_FragColor = vec4(c, 1.);
+  gl_FragColor = vec4(pow(max(c, 0.), vec3(gamma)), 1.);
 }`;
 
 const FULL = [0, 0, 1, 1];
@@ -281,7 +281,7 @@ export class Gl {
     this.blurProgram = this.program(BLUR_FRAGMENT, ['rect', 'uv', 'resolution', 'pixel']);
     this.finishProgram = this.program(FINISH_FRAGMENT, [
       ...['rect', 'uv', 'resolution', 'image', 'glow', 'water', 'ground', 'wetness', 'time'],
-      ...['grain', 'unit', 'fringe', 'shade', 'light'],
+      ...['grain', 'unit', 'fringe', 'gamma', 'shade', 'light'],
     ]);
 
     /** The frame before the finishing pass, and two small buffers for the glow. */
@@ -386,7 +386,7 @@ export class Gl {
   /**
    * Turns the scene into the final picture.
    * @param {{water:number[][], ground:number[], wetness:number, time:number, grain:number, unit:number,
-   *   fringe:number, shade:number[], light:number[], origin:number}} look measures in pixels. `water` has
+   *   fringe:number, gamma:number, shade:number[], light:number[], origin:number}} look measures in pixels. `water` has
    *   [left, right, surface] of each stretch on screen, `ground` the street and the depth of its shine, and
    *   `origin` the world position of the left edge, in units
    */
@@ -417,7 +417,8 @@ export class Gl {
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform4fv(at.water, water);
       gl.uniform2f(at.ground, ...look.ground);
-      for (const name of ['wetness', 'time', 'grain', 'unit', 'fringe']) gl.uniform1f(at[name], look[name]);
+      for (const name of ['wetness', 'time', 'grain', 'unit', 'fringe', 'gamma'])
+        gl.uniform1f(at[name], look[name]);
       gl.uniform3f(at.shade, ...look.shade);
       gl.uniform3f(at.light, ...look.light);
     });

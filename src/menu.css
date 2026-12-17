@@ -1,0 +1,169 @@
+/* The menu. It steps aside while the brightness is dragged, so the game behind can be judged. */
+
+#menu {
+  width: min(1160px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: clamp(18px, 4vh, 40px) clamp(18px, 4vw, 48px);
+  overflow: hidden auto;
+  border: 1px solid #dcf58a55;
+  border-radius: 4px;
+  background: #041415fa;
+  scrollbar-color: #dcf58a88 transparent;
+  color: var(--ink);
+  touch-action: pan-y;
+}
+
+#menu::backdrop {
+  background: #01060766;
+}
+
+#menu:has([name='brightness']:active) {
+  border-color: transparent;
+  background: transparent;
+}
+
+#menu:has([name='brightness']:active)::backdrop {
+  background: transparent;
+}
+
+#menu:has([name='brightness']:active)
+  :is(h2, h3, .actions, label, dl, .button):not(:has([name='brightness'])) {
+  opacity: 0;
+}
+
+#menu h2,
+#menu h3 {
+  margin: 0;
+  color: var(--moon);
+  font:
+    600 clamp(36px, 5vw, 52px) / 1 'Grenze Gotisch',
+    Grenze,
+    serif;
+}
+
+#menu h3 {
+  font-size: 27px;
+}
+
+#menu .game-only,
+#menu.in-game .title-only {
+  display: none;
+}
+
+#menu.in-game .game-only {
+  display: inline-block;
+}
+
+#menu .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 26px;
+}
+
+#menu form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 28px 44px;
+}
+
+#menu section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#menu label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+#menu label[hidden] {
+  display: none;
+}
+
+#menu [type='range'] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(90deg, var(--moon) var(--filled), #e6f2dc33 var(--filled)) center / 100% 3px
+    no-repeat;
+  cursor: pointer;
+  touch-action: none;
+}
+
+#menu [type='range']::-webkit-slider-thumb {
+  width: 14px;
+  height: 26px;
+  appearance: none;
+  border: 2px solid #04211f;
+  border-radius: 7px;
+  background: var(--moon);
+}
+
+#menu [type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 22px;
+  border: 2px solid #04211f;
+  border-radius: 7px;
+  background: var(--moon);
+}
+
+#menu [type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--moon);
+}
+
+#menu select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #e6f2dc44;
+  border-radius: 4px;
+  background: #0b1c1e;
+  color: var(--ink);
+  font: inherit;
+}
+
+#menu :is(input, select):focus-visible {
+  outline: 3px solid var(--moon);
+  outline-offset: 2px;
+}
+
+#menu dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 16px;
+  margin: 0;
+}
+
+#menu dt {
+  color: var(--moon);
+}
+
+#menu dd {
+  margin: 0;
+}
+
+.touch #menu .keys {
+  display: none;
+}
+
+#open-menu {
+  position: fixed;
+  top: 14px;
+  right: 20px;
+  z-index: 2;
+}
+
+.screen.visible ~ #open-menu {
+  display: none;
+}

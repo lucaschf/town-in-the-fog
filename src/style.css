@@ -131,13 +131,6 @@ body {
   opacity: 0.8;
 }
 
-#sound {
-  position: fixed;
-  top: 14px;
-  right: 20px;
-  z-index: 5;
-}
-
 #message {
   position: absolute;
   top: 72px;
@@ -268,10 +261,6 @@ body {
 
 #note.visible {
   visibility: visible;
-}
-
-#note.visible ~ #sound {
-  z-index: 2;
 }
 
 /* Title and ending */

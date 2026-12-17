@@ -48,6 +48,8 @@ const LADDER_WIDTH = 168;
 const FIRST_RUNG = 43.5;
 const WATCHER = [0.16, 0.2, 0.2];
 const EYES = rgb('#cfe0a8');
+/** How much of the full resolution each choice in the menu draws. `auto` starts at 1 and goes down if it must. */
+const QUALITIES = { high: 1, medium: 0.75, low: 0.55 };
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Units per pixel of the mourner art. */
 const MOURNER_SCALE = 0.95;
@@ -146,6 +148,10 @@ export class Renderer {
     this.trauma = 0;
     /** Lowered when the machine cannot keep up. */
     this.quality = 1;
+    this.isQualityFixed = false;
+    this.canShake = true;
+    /** The brightness the player chose. Below 1 the dark parts open up. */
+    this.gamma = 1;
     this.resize();
   }
 
@@ -163,8 +169,20 @@ export class Renderer {
     this.horizon = round(height * 0.83);
   }
 
+  /** @param {{quality:string, brightness:number, shake:boolean}} settings */
+  applySettings({ quality, brightness, shake }) {
+    this.canShake = shake;
+    this.gamma = 2 ** ((50 - brightness) / 75);
+    const fixed = QUALITIES[quality];
+    const isChanged = this.isQualityFixed !== Boolean(fixed) || (fixed && fixed !== this.quality);
+    if (!isChanged) return;
+    this.isQualityFixed = Boolean(fixed);
+    this.quality = fixed ?? 1;
+    this.resize();
+  }
+
   lowerQuality() {
-    if (this.quality <= 0.55) return;
+    if (this.isQualityFixed || this.quality <= 0.55) return;
     this.quality *= 0.85;
     this.resize();
   }
@@ -402,7 +420,7 @@ export class Renderer {
     this.level = game.level;
     this.moonlight = game.level.scenery.moonlight ?? MOONLIGHT;
     this.trauma = max(0, this.trauma - dt * 1.4);
-    const shake = REDUCED_MOTION ? 0 : this.trauma ** 2 * 26 * this.scale;
+    const shake = REDUCED_MOTION || !this.canShake ? 0 : this.trauma ** 2 * 26 * this.scale;
     const rest = { ...this.camera };
     this.camera.x += shake * sin(this.time * 53);
     this.camera.y += shake * sin(this.time * 41 + 1);
@@ -456,6 +474,7 @@ export class Renderer {
       grain: 0.04,
       unit: scale,
       fringe: REDUCED_MOTION ? 0 : 0.0012 + 0.006 * fear * fear,
+      gamma: this.gamma,
       shade: look.shade,
       light: look.light,
       origin: camera.x / scale,
@@ -988,7 +1007,7 @@ export class Renderer {
     const opacity = smoothstep(0, 0.05, t) * (1 - smoothstep(0.5, 0.75, t));
     const zoom = 1.04 + (REDUCED_MOTION ? 0 : 0.4 * smoothstep(0, 0.6, t));
     const size = max(width / texture.width, height / texture.height) * zoom;
-    const shake = REDUCED_MOTION ? 0 : 14 * this.scale * (1 - t);
+    const shake = REDUCED_MOTION || !this.canShake ? 0 : 14 * this.scale * (1 - t);
     const w = texture.width * size;
     const h = texture.height * size;
     const x = (width - w) / 2 + shake * sin(time * 61);

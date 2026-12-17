@@ -88,7 +88,7 @@ export class Hud {
     this.hintTimer -= dt;
     this.show('#message', this.messageTimer > 0);
     this.show('#hint', this.hintTimer > 0 && !game.openNote);
-    this.text('#objective', game.objective ? strings.objectives[game.objective] : '');
+    this.text('#objective', playing && game.objective ? strings.objectives[game.objective] : '');
 
     this.show('#prompt', Boolean(prompt) && !game.openNote);
     if (prompt) {

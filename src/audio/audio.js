@@ -1,4 +1,6 @@
 import { clamp } from '../game/math.js';
+import { Crickets } from './crickets.js';
+import { Music } from './music.js';
 import { Night } from './night.js';
 
 /** The echo of each place: how long, how loud, and how much of the high sounds survive. */
@@ -28,7 +30,8 @@ const GROUNDS = {
 export class GameAudio {
   constructor() {
     this.context = null;
-    this.muted = false;
+    /** How loud each part is. 1 is how the game was mixed. */
+    this.mix = { volume: 1, music: 1, ambience: 1 };
     this.heartbeatTimer = 0;
     this.bellTimer = 0;
     this.chaseTimer = 0;
@@ -46,10 +49,12 @@ export class GameAudio {
     }
     const context = (this.context = new AudioContext());
     const limiter = context.createDynamicsCompressor();
-    limiter.connect(context.destination);
-    this.master = context.createGain();
-    this.master.gain.value = this.muted ? 0 : 0.9;
-    this.master.connect(limiter);
+    this.volume = this.gain(0, context.destination);
+    limiter.connect(this.volume);
+    this.master = this.gain(0.9, limiter);
+    /** Everything that belongs to the place and not to what happens in it. */
+    this.ambience = this.gain(1);
+    this.output = this.master;
 
     this.noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const samples = this.noiseBuffer.getChannelData(0);
@@ -58,7 +63,28 @@ export class GameAudio {
     this.startWind();
     this.startDrone();
     this.startBeds();
-    this.night = new Night(context, this.master, this.echo);
+    this.farEcho = this.gain(1, this.echo);
+    this.night = new Night(context, this.ambience, this.farEcho);
+    this.crickets = new Crickets(context, this.ambience);
+    this.musicLevel = this.gain(1);
+    this.music = new Music(context, this.musicLevel);
+    this.setMix(this.mix);
+  }
+
+  /** @param {{volume:number, music:number, ambience:number}} mix */
+  setMix(mix) {
+    this.mix = mix;
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    this.volume.gain.setTargetAtTime(mix.volume, now, 0.03);
+    this.musicLevel.gain.setTargetAtTime(mix.music, now, 0.03);
+    for (const { gain } of [this.ambience, this.farEcho]) gain.setTargetAtTime(mix.ambience, now, 0.03);
+  }
+
+  /** Stops everything while the page is out of sight. */
+  setAwake(isAwake) {
+    if (isAwake) this.context?.resume();
+    else this.context?.suspend();
   }
 
   // ------------------------------------------------------------------ places
@@ -70,10 +96,10 @@ export class GameAudio {
     this.echoLevel = context.createGain();
     this.echoLevel.gain.value = 0;
     this.master.connect(this.echo);
-    this.echo.connect(this.echoLevel).connect(context.destination);
+    this.echo.connect(this.echoLevel).connect(this.volume);
   }
 
-  /** Continuous sounds: rain outside, rain against the windows, and the night of the cemetery. */
+  /** Continuous sounds: rain outside, rain against the windows, and the wind of the mountain. */
   startBeds() {
     const { context } = this;
     const bed = (type, frequency, q) => {
@@ -84,7 +110,7 @@ export class GameAudio {
       filter.type = type;
       filter.frequency.value = frequency;
       filter.Q.value = q;
-      const level = this.gain(0);
+      const level = this.gain(0, this.ambience);
       source.connect(filter).connect(level);
       source.start(0, Math.random());
       return level;
@@ -114,7 +140,7 @@ export class GameAudio {
       }
     }
     this.echo.buffer = impulse;
-    this.echoLevel.gain.value = this.muted ? 0 : level;
+    this.echoLevel.gain.value = level;
     for (const [bed, node] of Object.entries(this.beds))
       node.gain.setTargetAtTime(bed === name ? BED_VOLUME[bed] : 0, context.currentTime, 0.8);
   }
@@ -151,19 +177,14 @@ export class GameAudio {
             this.tone({ from: 72, to: 46, length: 0.14, volume: 0.06, pan: pan + delay * 0.15 - 0.2, delay });
       }
     } else if (this.place === 'graves' && this.placeTimer <= 0) {
-      this.placeTimer = 0.7 + Math.random() * 2.2;
+      // Frogs, near the water.
+      this.placeTimer = 1.2 + Math.random() * 3.6;
       const pan = Math.random() * 2 - 1;
       const isNearWater = level.pits.some(([a, b]) => heroine.x > a - 2500 && heroine.x < b + 2500);
-      const kind = Math.random();
-      if (isNearWater && kind < 0.45) {
-        const from = 130 + Math.random() * 60;
+      const from = 130 + Math.random() * 60;
+      if (isNearWater)
         for (const delay of [0, 0.16])
           this.tone({ from, to: from * 1.25, length: 0.12, volume: 0.035, type: 'sawtooth', pan, delay });
-      } else {
-        const from = 4100 + Math.random() * 500;
-        for (let i = 0; i < 4; i++)
-          this.tone({ from, length: 0.045, volume: 0.008, type: 'triangle', pan, delay: i * 0.065 });
-      }
     } else if (this.place === 'mountain' && this.placeTimer <= 0) {
       this.placeTimer = 4 + Math.random() * 8;
       const pan = Math.random() * 2 - 1;
@@ -179,13 +200,6 @@ export class GameAudio {
       const pan = Math.random() * 2 - 1;
       this.tone({ from, to: from * 1.7, length: 0.06, volume: 0.02, pan });
     }
-  }
-
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.master) this.master.gain.value = this.muted ? 0 : 0.9;
-    if (this.place) this.echoLevel.gain.value = this.muted ? 0 : PLACES[this.place].level;
-    return this.muted;
   }
 
   // ------------------------------------------------------------------ building blocks
@@ -236,7 +250,7 @@ export class GameAudio {
   panner(pan) {
     const node = this.context.createStereoPanner();
     node.pan.value = pan;
-    node.connect(this.master);
+    node.connect(this.output);
     return node;
   }
 
@@ -249,7 +263,7 @@ export class GameAudio {
     filter.type = 'bandpass';
     filter.frequency.value = 330;
     filter.Q.value = 0.8;
-    this.wind = this.gain(0.05);
+    this.wind = this.gain(0.05, this.ambience);
     source.connect(filter).connect(this.wind);
     source.start();
     const gusts = context.createOscillator();
@@ -260,7 +274,7 @@ export class GameAudio {
 
   startDrone() {
     const { context } = this;
-    this.drone = this.gain(0.035);
+    this.drone = this.gain(0.035, this.ambience);
     for (const frequency of [55, 55.4, 82.6]) {
       const oscillator = context.createOscillator();
       oscillator.type = 'sawtooth';
@@ -558,14 +572,28 @@ export class GameAudio {
 
   // ------------------------------------------------------------------ continuous layers
 
+  /** On the title and in the menu only the music and the place go on. */
+  idle(place) {
+    if (!this.context) return;
+    this.setPlace(place);
+    this.music.update(place, 0);
+    this.crickets.update(place, 0);
+    this.drone.gain.setTargetAtTime(0.03, this.context.currentTime, 0.3);
+  }
+
   /** Wind, drone, heartbeat and the Snuffer's bell follow what is happening. */
   update(dt, game) {
     if (!this.context) return;
     const now = this.context.currentTime;
     const { heroine, threatDistance } = game;
     this.setPlace(game.level.scenery.bed);
+    this.output = this.ambience;
     this.updatePlace(dt, game);
+    this.output = this.master;
     const fear = clamp(1 - threatDistance / 2600, 0, 1);
+    // The ending has its own chord.
+    this.music.update(this.place, game.isEnding ? 1 : fear);
+    this.crickets.update(this.place, fear);
     this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
     const isHigh = heroine.y < -1240;
     this.wind.gain.setTargetAtTime((isHigh ? 0.1 : 0.05) + 0.22 * (game.gust ?? 0), now, 0.4);

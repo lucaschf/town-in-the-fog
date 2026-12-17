@@ -126,7 +126,8 @@ export default {
     fuse: 'Deve ter um fusível por aqui. Aquele telhado tem fiação.',
     key: 'Trancado a chave. O zelador guardava tudo no telhado da farmácia.',
     line3: 'O portão precisa dos três lampiões do cabo acesos ao mesmo tempo.',
-    keyboard: 'Setas andam · Shift corre · Espaço pula · ↑ ↓ escadas · ↓ esconde · F lanterna · E usa',
+    keyboard:
+      'Setas andam · Shift corre · Espaço pula · ↑ ↓ escadas · ↓ esconde · F lanterna · E usa · Esc menu',
     touch: 'Pular também sobe escadas e beiradas. Esconder funciona atrás de lixeiras e moitas.',
   },
   endings: {
@@ -171,8 +172,6 @@ export default {
     loadError: 'Uma imagem não carregou. Recarregue a página.',
     hide: '↓ Esconder',
     hidden: 'Escondida',
-    soundOn: 'Ligar som',
-    soundOff: 'Desligar som',
     result(seconds, faints, marks, totalMarks) {
       const minutes = Math.floor(seconds / 60);
       const rest = String(Math.floor(seconds % 60)).padStart(2, '0');

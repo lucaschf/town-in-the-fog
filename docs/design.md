@@ -117,6 +117,12 @@ Route:
 
 Patrols turn at least 900 units away from a shed. A test checks it.
 
+**Music and crickets.** Each level has slow, original music far behind everything else (`src/audio/music.js`): an untuned piano in the town, a cello in the cemetery, a celesta waltz in the mansion and glasses on the mountain. It fades as a creature comes near and rests after each time through. Crickets (`src/audio/crickets.js`) sing in the town and the cemetery, faintly in the mansion, and go silent when a creature is near, so the silence is a warning.
+
+## Menu
+
+Escape or the Menu button pauses the game. The menu goes back to the last checkpoint or to the title, and has the settings: volume, music, ambience, brightness, quality, screen shake and full screen. They are kept in the browser (`src/ui/settings.js`). Leaving the tab pauses too. M turns the sound on and off.
+
 ## Coming back
 
 When she faints she comes back at the last checkpoint. Creatures wait there until the player presses a key, or for five seconds, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and Lucas fainted there in a loop.)
