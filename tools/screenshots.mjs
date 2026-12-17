@@ -28,7 +28,7 @@ const SCENES = {
   key: { save: MARKET, at: [21950, -2004.5], seconds: 0.5 },
   run: { at: [5600, 0], input: { dir: 1, run: true }, seconds: 0.62 },
   'line-3-open': { stage: 7, at: [46100, 0], lit: true, seconds: 0.5 },
-  ladder: { at: [7655, 0], input: { up: true }, seconds: 1.2 },
+  ladder: { at: [7830, 0], input: { up: true }, seconds: 1.2 },
   rooftop: { at: [9900, -2004.5], input: { dir: 1 }, seconds: 0.8 },
   'first-gate': { at: [13700, 0], input: { dir: 1 }, seconds: 1 },
   hiding: {

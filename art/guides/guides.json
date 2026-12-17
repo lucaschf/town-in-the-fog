@@ -570,54 +570,54 @@
     ]
   },
   "ladder-1": {
-    "guide": true,
+    "guide": false,
     "tint": "neutral",
     "cells": [
       {
         "frame": "ladder-0",
         "x": 0,
-        "width": 1024,
+        "width": 768,
         "root": [
-          343.52,
-          1993.72
+          386,
+          1033
         ],
-        "pixelsPerUnit": 2.7
+        "pixelsPerUnit": 1.354
       },
       {
         "frame": "ladder-1",
-        "x": 1024,
-        "width": 1024,
+        "x": 768,
+        "width": 768,
         "root": [
-          377.45,
-          2054.56
+          377,
+          1040
         ],
-        "pixelsPerUnit": 2.7
+        "pixelsPerUnit": 1.354
       }
     ]
   },
   "ladder-2": {
-    "guide": true,
+    "guide": false,
     "tint": "neutral",
     "cells": [
       {
-        "frame": "ladder-2",
+        "frame": "ladder-top-0",
         "x": 0,
-        "width": 1024,
+        "width": 512,
         "root": [
-          412.55,
-          1986.7
+          260,
+          1032
         ],
-        "pixelsPerUnit": 2.7
+        "pixelsPerUnit": 1.354
       },
       {
-        "frame": "ladder-3",
-        "x": 1024,
-        "width": 1024,
+        "frame": "ladder-top-1",
+        "x": 512,
+        "width": 512,
         "root": [
-          382.13,
-          2054.56
+          256,
+          1032
         ],
-        "pixelsPerUnit": 2.7
+        "pixelsPerUnit": 1.354
       }
     ]
   },

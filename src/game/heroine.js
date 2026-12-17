@@ -18,6 +18,20 @@ export const MAX_BREATH = 7;
 
 export const RUNG = 73.5;
 const CLIMB_SPEED = 430;
+/** She climbs two rungs with each step, so hands and feet take turns. */
+const STEP = 2 * RUNG;
+/**
+ * Getting on and off the top of a ladder. Heights are how far her feet are below the roof.
+ * Going down plays it backwards.
+ */
+const LADDER_TOP = 314 + 5 * RUNG;
+const LADDER_EXIT = [
+  { frame: 'ladder-1', until: 0.16, from: LADDER_TOP, to: 600 },
+  { frame: 'ladder-top-0', until: 0.48, from: 520, to: 460 },
+  { frame: 'ladder-top-1', until: 0.82, from: 365, to: 330 },
+  { frame: 'crouch-1', until: 1, from: 0, to: 0 },
+];
+const LADDER_EXIT_TIME = 0.58;
 
 /** Half of her body width, used against walls. */
 const BODY = 55;
@@ -88,6 +102,9 @@ export class Heroine {
     this.ledge = null;
     this.ladder = null;
     this.climbed = 0;
+    /** Progress over the top of the ladder: 0 on the rungs, 1 on the roof. */
+    this.ladderExit = 0;
+    this.exitDirection = 0;
 
     this.hidingSpot = null;
     this.breath = MAX_BREATH;
@@ -282,11 +299,11 @@ export class Heroine {
       this.windupTimer = 0;
       this.jumpBuffer = 0;
     } else if (!this.action && this.grounded && input.down) {
-      const below = level.ladders.find((l) => abs(this.y + l.height) < 3 && abs(this.x - l.edge) < 230);
+      const below = level.ladders.find((l) => abs(this.y + l.height) < 3 && abs(this.x - l.x) < 230);
       if (below) {
         this.enterLadder(below);
-        this.x = below.x;
-        this.climbed = below.height - 316;
+        this.ladderExit = 1;
+        this.exitDirection = -1;
       }
     }
     return near;
@@ -295,6 +312,8 @@ export class Heroine {
   enterLadder(ladder) {
     this.action = 'ladder';
     this.ladder = ladder;
+    this.ladderExit = 0;
+    this.exitDirection = 0;
     this.vx = 0;
     this.grounded = false;
   }
@@ -373,10 +392,10 @@ export class Heroine {
     return false;
   }
 
-  enterLedge({ edge, top, facing, phase, fromLadder = false }) {
+  enterLedge({ edge, top, facing, phase }) {
     this.action = 'ledge';
     this.facing = facing;
-    this.ledge = { edge, top, phase, firstPhase: phase, time: 0, fromLadder, startX: this.x, startY: this.y };
+    this.ledge = { edge, top, phase, firstPhase: phase, time: 0, startX: this.x, startY: this.y };
     this.vx = 0;
     this.vy = 0;
     this.windupTimer = 0;
@@ -430,41 +449,71 @@ export class Heroine {
     return true;
   }
 
+  /** The ladder faces the viewer, so she is drawn from behind. */
   stepLadder(dt, input) {
-    const ladder = this.ladder;
-    const direction = (input.up || input.jump ? 1 : 0) - (input.down ? 1 : 0);
+    const { ladder } = this;
+    this.x += (ladder.x - this.x) * min(1, dt * 16);
     this.jumpHeld = true;
-    this.facing = ladder.facing;
-    if (input.dir === -ladder.facing && !direction) {
-      return this.leaveAction({ cooldown: 0.5, vx: -ladder.facing * 250 });
+    if (this.exitDirection) return this.stepLadderExit(dt);
+
+    const direction = (input.up || input.jump ? 1 : 0) - (input.down ? 1 : 0);
+    if (input.dir && !direction) {
+      this.facing = input.dir;
+      return this.leaveAction({ cooldown: 0.5, vx: input.dir * 250 });
     }
 
     const rungBefore = floor(this.climbed / RUNG);
     this.climbed += direction * CLIMB_SPEED * dt;
-    if (!direction) this.climbed = approach(this.climbed, Math.round(this.climbed / RUNG) * RUNG, 260 * dt);
+    if (!direction) this.climbed = approach(this.climbed, Math.round(this.climbed / STEP) * STEP, 260 * dt);
     if (floor(this.climbed / RUNG) !== rungBefore) this.game.emit('rung');
 
-    const top = ladder.height - LEDGE[PRESS].hand[1];
+    const top = ladder.height - LADDER_TOP;
     if (this.climbed >= top && direction > 0) {
-      this.enterLedge({ edge: ladder.edge, top: ladder.height, facing: ladder.facing, phase: PRESS });
-      return this.stepLedge(0, input);
+      this.exitDirection = 1;
+      return this.stepLadderExit(0);
     }
     if (this.climbed <= 0 && direction < 0) {
       this.y = 0;
-      this.x = ladder.x - ladder.facing * 20;
       return this.leaveAction({ cooldown: 0.3, grounded: true });
     }
     this.climbed = clamp(this.climbed, 0, top);
 
-    // She rests on each rung and then moves quickly to the next, so the fists stay on the rungs.
-    const rungs = this.climbed / RUNG;
-    const rung = floor(rungs + 1e-6);
-    const fraction = rungs - rung;
-    const frame = (rung + (fraction > 0.72 ? 1 : 0)) % 4;
-    this.y = -RUNG * (rung + smoothstep(0.45, 1, fraction));
-    this.x += (ladder.x - this.x) * min(1, dt * 16);
+    // She rests at each step and then moves quickly to the next. One hand and one foot stay in place, and
+    // every other step is the same drawing mirrored.
+    const steps = this.climbed / STEP;
+    const step = floor(steps + 1e-6);
+    const fraction = steps - step;
+    const next = fraction > 0.82 ? 1 : 0;
+    const side = (step + next) % 2 ? -1 : 1;
+    this.y = -STEP * (step + smoothstep(0.3, 1, fraction));
     this.cameraY = this.y;
-    this.setPose('ladder', `ladder-${frame}`);
+    this.setPose('ladder', fraction > 0.42 && !next ? 'ladder-1' : 'ladder-0');
+    this.drawFacing = side;
+    return true;
+  }
+
+  stepLadderExit(dt) {
+    const { height } = this.ladder;
+    this.ladderExit += (this.exitDirection * dt) / LADDER_EXIT_TIME;
+    const progress = this.ladderExit;
+    if (progress >= 1 && this.exitDirection > 0) {
+      this.y = this.cameraY = -height;
+      this.standUpTimer = 0.1;
+      return this.leaveAction({ grounded: true });
+    }
+    if (progress <= 0 && this.exitDirection < 0) {
+      this.climbed = height - LADDER_TOP;
+      this.exitDirection = 0;
+      return true;
+    }
+    const index = LADDER_EXIT.findIndex((phase) => progress <= phase.until);
+    const { frame, until, from, to } = LADDER_EXIT[index];
+    const start = index ? LADDER_EXIT[index - 1].until : 0;
+    this.y = -height + from + (to - from) * smoothstep(start, until, progress);
+    this.cameraY = -height + LADDER_TOP * (1 - smoothstep(0, 1, progress));
+    this.setPose('ladder', frame);
+    // The crouch is a side view, so it follows the way she was facing.
+    if (frame !== 'crouch-1') this.drawFacing = 1;
     return true;
   }
 

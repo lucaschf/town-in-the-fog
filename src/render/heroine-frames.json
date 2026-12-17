@@ -50,10 +50,10 @@
     "phoneDrawn": false
   },
   "jump-windup": { "anchor": [299.0, 960.7], "pixelsPerUnit": 1.7512 },
-  "ladder-0": { "anchor": [126.3, 1164.8], "pixelsPerUnit": 1.6194 },
-  "ladder-1": { "anchor": [124.4, 1113.0], "pixelsPerUnit": 1.6486 },
-  "ladder-2": { "anchor": [101.1, 1166.5], "pixelsPerUnit": 1.6237 },
-  "ladder-3": { "anchor": [106.9, 1115.0], "pixelsPerUnit": 1.6563 },
+  "ladder-0": { "anchor": [193.0, 980.0], "pixelsPerUnit": 1.354 },
+  "ladder-1": { "anchor": [182.0, 990.0], "pixelsPerUnit": 1.354 },
+  "ladder-top-0": { "anchor": [206.0, 928.0], "pixelsPerUnit": 1.354 },
+  "ladder-top-1": { "anchor": [208.0, 901.0], "pixelsPerUnit": 1.354 },
   "land-0": {
     "anchor": [165.8, 847.7],
     "pixelsPerUnit": 1.7512,

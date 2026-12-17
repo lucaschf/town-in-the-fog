@@ -24,15 +24,19 @@ The scripts need Python: `pip install opencv-python-headless numpy pillow`.
 
 ### Options in `art/guides/guides.json`
 
-| Field        | Meaning                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------- |
-| `root`       | Point of the guide that stays on the player's position                                                  |
-| `fixedScale` | Trust the guide's scale. Without it the scale follows how tall she was drawn                            |
-| `tint`       | `match-walk` or `neutral`. Pulls her clothes and skin to the same colours, because the generator drifts |
-| `guide`      | `false` if there was no usable guide and the root was measured on the drawing itself (`faint-2`)        |
-| `frame`      | `null` skips a cell. `jump-1` and `jump-2` each have one that was redrawn elsewhere                     |
+| Field        | Meaning                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `root`       | Point of the guide that stays on the player's position                                                                   |
+| `fixedScale` | Trust the guide's scale. Without it the scale follows how tall she was drawn                                             |
+| `tint`       | `match-walk` or `neutral`. Pulls her clothes and skin to the same colours, because the generator drifts                  |
+| `guide`      | `false` if there was no usable guide and the root was measured on the drawing itself (`faint-2`, `ladder-1`, `ladder-2`) |
+| `frame`      | `null` skips a cell. `jump-1` and `jump-2` each have one that was redrawn elsewhere                                      |
 
 `guides.json` describes the guides the current drawings were made from. `render.mjs --save` replaces that entry, so only save a sheet you are about to redraw.
+
+### Ladder
+
+The ladder faces the viewer, so she climbs it seen from behind. The side-view rig cannot pose that: `python3 tools/pose-rig/back_view.py` draws a simple mannequin with hands and feet on the rungs, into `screenshots/guides`. Two drawings make the whole climb, because every other step is mirrored. `ladder-top-0` and `ladder-top-1` take her over the edge of the roof, and the side-view crouch finishes the move. See `LADDER_EXIT` in `heroine.js`.
 
 ### Known problems
 

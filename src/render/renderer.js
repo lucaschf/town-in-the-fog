@@ -224,8 +224,8 @@ export class Renderer {
   }
 
   /** Stacks the art so that its rungs land where her hands and feet go. */
-  drawLadder({ center, height }) {
-    if (!this.isVisible(center - LADDER_WIDTH / 2, LADDER_WIDTH)) return;
+  drawLadder({ x, height }) {
+    if (!this.isVisible(x - LADDER_WIDTH / 2, LADDER_WIDTH)) return;
     const { scale } = this;
     const piece = LADDER_RUNGS * RUNG;
     const end = height + 60;
@@ -235,7 +235,7 @@ export class Renderer {
       const uv = [0, 1 - (to - start) / piece, 1, 1 - (from - start) / piece];
       this.gl.image(
         this.assets.art.ladder,
-        this.screenX(center - LADDER_WIDTH / 2),
+        this.screenX(x - LADDER_WIDTH / 2),
         this.screenY(-to),
         LADDER_WIDTH * scale,
         (to - from) * scale,

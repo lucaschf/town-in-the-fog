@@ -98,9 +98,9 @@ const dumpster = (x) => hidingSpot('dumpster', x, 480, 300);
 const lampHeap = (x) => hidingSpot('lamp-heap', x, 500, 480);
 const bush = (x) => hidingSpot('bush', x, 470, 270);
 
-/** `facing` is the way the heroine looks while climbing: 1 climbs a left edge, -1 a right edge. */
-function ladder(edge, height, facing) {
-  ladders.push({ edge, height, facing, x: edge - facing * 45, center: edge + facing * 60 });
+/** Stands against the facade, next to a corner. `side` is 1 at a left corner and -1 at a right one. */
+function ladder(corner, height, side) {
+  ladders.push({ x: corner + side * 130, height });
 }
 
 // ---------------------------------------------------------------- 1. Last stop

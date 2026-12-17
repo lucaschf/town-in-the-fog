@@ -133,7 +133,7 @@ export function playLevel1({ reaction = 0.25 } = {}) {
   until(onStreet, { dir: 1 }, 5);
 
   // 2. Rooftops and the first gate
-  walkTo(7640);
+  walkTo(7830);
   climbUp();
   runTo(12300);
   wait(0.5);
@@ -158,7 +158,7 @@ export function playLevel1({ reaction = 0.25 } = {}) {
   // 3. Blackout market
   wantDark = true;
   sneakTo(21150, () => distanceTo(2) < 1250);
-  sneakTo(22830, () => distanceTo(2) < 1500 || (snuffer(2).x > heroine.x && snuffer(2).x < 23600));
+  sneakTo(22710, () => distanceTo(2) < 1500 || (snuffer(2).x > heroine.x && snuffer(2).x < 23600));
   climbUp();
   until(() => heroine.x < 21770, { dir: -1 }, 10);
   use();
@@ -211,7 +211,7 @@ export function playLevel1({ reaction = 0.25 } = {}) {
   until(() => heroine.x > GATE_3 + 400, { dir: 1, run: true }, 10);
 
   // 6. The sunken street
-  walkTo(SUNKEN_STREET - 60);
+  walkTo(SUNKEN_STREET + 130);
   climbUp();
   runTo(SUNKEN_STREET + 9000, () => abs(heroine.x - (SUNKEN_STREET + 2445)) < 90 && heroine.y > -ROOF - 6);
   until(() => heroine.x > SUNKEN_STREET + 9450, { dir: 1 });
