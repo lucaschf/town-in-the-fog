@@ -11,6 +11,16 @@ export default {
       body: 'A família pagou doze mulheres para chorar no enterro e proibiu que parassem. Choraram até virar pedra. Vela acesa segura todas por perto, mas dura pouco. Contei as estátuas hoje cedo. Contei de novo agora. Tem uma a mais.',
       signature: 'Última página',
     },
+    rules: {
+      title: 'REGRAS DA CASA',
+      body: 'A Governanta perdeu a visão e não perdoa barulho. Ande pelo tapete. Não corra. Não mexa nas portas enquanto a casa estiver em silêncio. Quem quebrou a louça da sala de jantar vai catar caco por caco.',
+      signature: 'A Senhora',
+    },
+    maid: {
+      title: 'BILHETE DA COPEIRA',
+      body: 'Parada e quieta ela passa reto, a não ser que esbarre em você. Quando os relógios batem ela não escuta mais nada. E se a vitrola tocar, ela larga tudo e vai ouvir até o disco acabar.',
+      signature: 'Queime depois de ler',
+    },
     warning: {
       title: 'AVISO À POPULAÇÃO',
       body: 'O serviço de iluminação foi suspenso. Não acenda lampiões, velas ou telas depois do anoitecer. Se encontrar um poste aceso, não fique perto dele.',
@@ -38,6 +48,15 @@ export default {
     },
   },
   messages: {
+    inside: 'Tem tapete novo no chão. Alguém ainda cuida desta casa.',
+    creak: 'A madeira range. O tapete não.',
+    blind: 'Ela não vê a lanterna. Ela escuta.',
+    glass: 'Louça quebrada no chão. Por cima das mesas.',
+    shelves: 'Breu. A chave deve estar em cima das estantes.',
+    libraryKey: 'Peguei. Ela não alcança aqui em cima.',
+    sisters: 'São duas governantas. Uma vitrola só.',
+    midnight: 'MEIA-NOITE. ELAS OUVIRAM. CORRE.',
+    snow: 'Lá fora está nevando. Em que mês a gente está?',
     quiet: 'Nenhum poste aqui. Nenhum barulho também.',
     turned: 'Aquela estátua estava chorando. Agora está olhando pra mim.',
     crank: 'Manivela. Vou precisar das duas mãos, e de guardar o celular.',
@@ -59,6 +78,8 @@ export default {
     ending: 'Agora apaga a lanterna.',
   },
   prompts: {
+    forceDoor: 'Segure para abrir',
+    playRecord: 'Tocar o disco',
     takeCrank: 'Pegar a manivela',
     missingCrank: 'Falta a manivela',
     turnWinch: 'Segure para girar',
@@ -74,6 +95,7 @@ export default {
     lightLamp: 'Acender o poste',
   },
   hints: {
+    libraryKey: 'Trancada. A chave fica em cima das estantes, longe das crianças.',
     crank: 'Falta a manivela. O coveiro deixava as ferramentas em cima das gavetas.',
     fuse: 'Deve ter um fusível por aqui. Aquele telhado tem fiação.',
     key: 'Trancado a chave. O zelador guardava tudo no telhado da farmácia.',
@@ -84,8 +106,15 @@ export default {
   endings: {
     town: { title: 'Fim da fase 1', body: 'O portão do cemitério fechou atrás de você.' },
     cemetery: { title: 'Fim da fase 2', body: 'As carpideiras pararam no portão. A mansão está acesa.' },
+    mansion: { title: 'Fim da fase 3', body: 'A porta bateu atrás de você. Lá fora só tem neve.' },
   },
   objectives: {
+    enterMansion: 'Entre na mansão',
+    openDoor: 'Abra a porta do fim do corredor',
+    crossDining: 'Atravesse a sala de jantar',
+    findLibraryKey: 'Ache a chave da biblioteca',
+    openLibrary: 'Abra a porta da biblioteca',
+    lastDoor: 'Abra a última porta',
     enterCemetery: 'Atravesse o cemitério',
     findCrank: 'Ache a manivela do portão',
     useCrank: 'Abra o portão com a manivela',
@@ -112,7 +141,7 @@ export default {
       const rest = String(Math.floor(seconds % 60)).padStart(2, '0');
       const falls =
         faints === 0
-          ? 'Ele não te pegou nenhuma vez.'
+          ? 'Você não caiu nenhuma vez.'
           : faints === 1
             ? 'Você caiu 1 vez.'
             : `Você caiu ${faints} vezes.`;

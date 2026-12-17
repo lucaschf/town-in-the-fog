@@ -47,9 +47,13 @@ The ladder faces the viewer, so she climbs it seen from behind. The side-view ri
 
 ## Creatures
 
-The Snuffer and the mourners have a four-frame walk and a four-frame run, one sheet for each: `snuffer-glide`, `snuffer-rush`, `mourner-walk`, `mourner-run`. `anchor` in their frames file is the middle of the body, and `scale` makes up for sheets drawn smaller than the others. Ask for crouched or running figures in two rows of two, or they come out too small.
+The Snuffer, the mourners and the housekeeper have a four-frame walk and a four-frame run, one sheet for each: `snuffer-glide`, `snuffer-rush`, `mourner-walk`, `mourner-run`, `housekeeper-walk`, `housekeeper-run`. `anchor` in their frames file is the middle of the body, and `scale` makes up for sheets drawn smaller than the others. Ask for crouched or running figures in two rows of two, or they come out too small.
 
 The robe of the Snuffer also sways in the shader (`creature` in `src/render/gl.js`). The mourners are stone, so they do not sway, and their frames change with the distance walked: they move in jerks, like puppets.
+
+## Rooms
+
+The mansion is made of whole rooms: `room-hall`, `room-dining` and `room-library` are 3:2 images with no magenta, all with the same wainscoting height, so they can stand side by side. A column hides each seam. `WINDOWS` in `renderer.js` says where the light comes in.
 
 ## Scenery, items and the Snuffer
 

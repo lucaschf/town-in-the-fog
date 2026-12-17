@@ -236,6 +236,10 @@ export class Cemetery extends Game {
     }
   }
 
+  get face() {
+    return 'mourner-face';
+  }
+
   get nightDepth() {
     return 0.6;
   }

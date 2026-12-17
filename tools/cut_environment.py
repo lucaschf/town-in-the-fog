@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHEETS = ROOT / "art/environment"
 ART = ROOT / "public/art"
 SNUFFER = ROOT / "public/sprites/snuffer"
+HOUSEKEEPER = ROOT / "public/sprites/housekeeper"
 MOURNER = ROOT / "public/sprites/mourner"
 SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 
@@ -34,6 +35,14 @@ CEMETERY_PROPS = ["tombstone", "tombstones", "sarcophagus", "dead-tree", "coffin
 CEMETERY_PROPS_2 = [
     *["iron-fence", "open-grave", "obelisk", "wreath", "urn"],
     *["reeds", "crow", "crow-up", "crow-down", "root-arch"],
+]
+MANSION_FURNITURE = [
+    *["clock", "wardrobe", "gramophone", "bookcase"],
+    *["dining-table", "trunk", "armchair", "piano"],
+]
+MANSION_OBJECTS = [
+    *["mansion-door", "chandelier", "column", "bust"],
+    *["rug", "broken-glass", "side-table", "rocking-chair"],
 ]
 
 # Chalk signs, white on black.
@@ -167,7 +176,7 @@ def cut_ladder():
 
 
 def cut_face(name):
-    """Close-up shown when a creature catches her. Its edges fade to black in the drawing."""
+    """A drawing that fills its whole image: the close-ups of the creatures and the rooms."""
     Image.fromarray(read_rgb(name)).save(ART / f"{name}.webp", quality=88, method=5)
 
 
@@ -233,6 +242,15 @@ def main():
     cut_objects("cemetery-buildings", ["crypt", "chapel", "niches", "bell-tower"])
     cut_objects("cemetery-props", CEMETERY_PROPS, rows=2)
     cut_objects("cemetery-props-2", CEMETERY_PROPS_2, rows=2)
+    cut_objects("mansion-furniture", MANSION_FURNITURE, rows=2)
+    cut_objects("mansion-objects", MANSION_OBJECTS, rows=2)
+    cut_objects("housekeeper", ["stand", "listen", "search", "stare"], HOUSEKEEPER)
+    cut_objects("housekeeper-walk", [f"walk-{i}" for i in range(4)], HOUSEKEEPER)
+    cut_objects("housekeeper-run", [f"run-{i}" for i in range(4)], HOUSEKEEPER, rows=2)
+    cut_face("housekeeper-face")
+    cut_ground("mansion-floor")
+    for room in ("room-hall", "room-dining", "room-library"):
+        cut_face(room)
     cut_objects("mourner", ["weep", "peek", None, None], MOURNER)
     cut_objects("mourner-walk", [f"walk-{i}" for i in range(4)], MOURNER)
     cut_objects("mourner-run", [f"run-{i}" for i in range(4)], MOURNER, rows=2)

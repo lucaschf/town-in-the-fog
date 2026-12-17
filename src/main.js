@@ -2,6 +2,7 @@ import './style.css';
 import { GameAudio } from './audio/audio.js';
 import { Cemetery } from './game/cemetery/cemetery.js';
 import { clamp } from './game/math.js';
+import { Mansion } from './game/mansion/mansion.js';
 import { Town } from './game/town/town.js';
 import { loadAssets } from './render/assets.js';
 import { Gl } from './render/gl.js';
@@ -31,7 +32,7 @@ let cutCamera = true;
 let showCollision = false;
 
 /** In the order they are played. */
-const LEVELS = { town: Town, cemetery: Cemetery };
+const LEVELS = { town: Town, cemetery: Cemetery, mansion: Mansion };
 const levelNames = Object.keys(LEVELS);
 let levelName = levelNames[0];
 let game = new LEVELS[levelName]();

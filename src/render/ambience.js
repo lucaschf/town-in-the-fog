@@ -106,7 +106,7 @@ export class Ambience {
     for (let i = 0; i < 46; i++) {
       const depth = 0.7 + random(i) * 0.9;
       const fall = (24 + 40 * random(i + 1)) * scale * depth;
-      const wind = (70 + 90 * random(i + 2)) * scale * depth;
+      const wind = (70 + 90 * random(i + 2)) * scale * depth * (view.level.scenery.isIndoors ? 0.15 : 1);
       const x =
         wrap(random(i + 3) * width * 1.2 - time * wind - camera.x * depth, width * 1.1) - width * 0.05;
       const y = wrap(random(i + 4) * height + time * fall + camera.y * depth, height);
@@ -114,6 +114,7 @@ export class Ambience {
       const size = (3 + 4 * random(i + 6)) * scale * depth;
       gl.spot(shapes.disc, x + drift, y, max(1, size), [0.62, 0.72, 0.62], 0.22 + 0.2 * random(i + 8));
     }
+    if (view.level.scenery.isIndoors) return;
     for (let i = 0; i < 7; i++) {
       const wind = (330 + 260 * random(i + 60)) * scale;
       const x = width * 1.1 - wrap(time * wind + random(i + 61) * width * 3 + camera.x, width * 3);

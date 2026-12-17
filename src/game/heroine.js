@@ -244,7 +244,7 @@ export class Heroine {
       this.squashVelocity = -1.1;
       this.cycle = 0.06;
       this.game.emit('land');
-      this.game.makeNoise(this.x, 700);
+      this.game.landed();
     }
     if (this.y > 500) {
       this.faint('fell');
@@ -557,7 +557,7 @@ export class Heroine {
     const footDown = (phase) => before < phase && this.cycle >= phase;
     if (footDown(0.05) || footDown(0.55)) {
       this.game.emit('step', mode);
-      if (mode === 'run') this.game.makeNoise(this.x, 1500);
+      this.game.footstep(mode);
     }
   }
 
@@ -602,7 +602,7 @@ export class Heroine {
       this.hidingSpot =
         this.game.level.hidingSpots.find((spot) => abs(this.x - spot.x) < spot.radius) ?? null;
     }
-    this.holdingBreath = Boolean(this.hidingSpot) && this.game.threatDistance < 1000;
+    this.holdingBreath = Boolean(this.hidingSpot) && this.game.threatDistance < this.game.breathRange;
     if (!this.holdingBreath) {
       this.breath = min(MAX_BREATH, this.breath + dt * 1.6);
       return;

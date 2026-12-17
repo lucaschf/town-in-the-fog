@@ -1,13 +1,14 @@
 import { RUNG } from '../game/heroine.js';
 import { isPit } from '../game/level.js';
 import { clamp, smoothstep } from '../game/math.js';
-import { heroineFrames, mournerFrames, snufferFrames } from './assets.js';
+import { heroineFrames, housekeeperFrames, mournerFrames, snufferFrames } from './assets.js';
 import { Ambience } from './ambience.js';
 import { BEAM_ORIGIN, createGeneratedTextures } from './generated-textures.js';
 import { rgb } from './gl.js';
 
 const { exp, max, min, round, sin } = Math;
 
+const INDOORS = rgb('#03100f');
 const BLACK = rgb('#010607');
 const MOONLIGHT = [0.82, 1, 0.6];
 /** The ladder art holds six rungs. The first rung of every ladder is at this height. */
@@ -22,6 +23,11 @@ const EYES = rgb('#cfe0a8');
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Units per pixel of the mourner art. */
 const MOURNER_SCALE = 0.95;
+const HOUSEKEEPER_SCALE = 0.82;
+const SOUND = rgb('#9fe8dc');
+const CHIME = rgb('#d8b45a');
+/** Where the windows are in each room, and how wide: fractions of its width. */
+const WINDOWS = { 'room-hall': [0.302, 0.703], 'room-dining': [0.16], 'room-library': [0.5] };
 const WATER = rgb('#0c2a27');
 const WATER_LIGHT = rgb('#7fb6a0');
 /** Where the candles are on a rack: [x, height]. */
@@ -132,9 +138,9 @@ export class Renderer {
   }
 
   /** Draws art standing on `y`, centered on `x`, `height` units tall. */
-  art(name, x, height, y = 0, tint = undefined) {
+  art(name, x, height, y = 0, tint = undefined, stretch = 1) {
     const texture = this.assets.art[name];
-    const width = (height * texture.width) / texture.height;
+    const width = ((height * texture.width) / texture.height) * stretch;
     if (!this.isVisible(x - width / 2, width)) return;
     const { scale } = this;
     this.gl.image(
@@ -195,6 +201,7 @@ export class Renderer {
     this.drawStreet(game);
     this.drawSnuffers(game);
     this.drawMourners(game);
+    this.drawHousekeepers(game);
     this.drawHeroine(game);
     for (const prop of this.level.props)
       if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
@@ -208,6 +215,10 @@ export class Renderer {
 
   drawBackground() {
     const { assets, camera, gl, height, scale, width } = this;
+    if (this.level.scenery.isIndoors) {
+      this.rect(0, 0, width, height, INDOORS);
+      return;
+    }
     const skyHeight = max(height * 1.18, (width * 1.12) / 1.5);
     const skyWidth = skyHeight * 1.5;
     const progress = clamp(camera.x / (this.level.maxX * scale), 0, 1);
@@ -247,12 +258,24 @@ export class Renderer {
         opacity: 0.6,
       });
     }
+    if (this.level.scenery.isIndoors) {
+      const ceiling = this.screenY(-this.level.buildings[0].height);
+      if (ceiling > 0) this.rect(0, 0, this.width, ceiling + 1, INDOORS);
+    }
     this.drawGround();
+    if (this.level.rugs) this.drawFloorCovers();
     this.drawPropShadows();
     for (const ladder of this.level.ladders) this.drawLadder(ladder);
     for (const prop of this.level.props)
       if (!prop.inFront)
-        this.art(prop.art, prop.x, prop.height, -prop.base, prop.isBackdrop ? BACKDROP : undefined);
+        this.art(
+          prop.art,
+          prop.x,
+          prop.height,
+          -prop.base,
+          prop.isBackdrop ? BACKDROP : undefined,
+          prop.stretch,
+        );
     for (const gate of game.gates) this.drawGate(gate.x, gate.open);
     if (this.level.cable) this.drawCable(this.level.cable);
     if (game.coffins) this.drawCoffins(game);
@@ -262,11 +285,48 @@ export class Renderer {
     this.ambience.drawCrows(game);
   }
 
+  /** Rugs and broken glass, which change how loud her steps are. */
+  drawFloorCovers() {
+    const { assets, gl, scale } = this;
+    for (const [art, places, height, sink] of [
+      ['rug', this.level.rugs, 46, 14],
+      ['broken-glass', this.level.glass, 74, 10],
+    ]) {
+      const texture = assets.art[art];
+      const tile = (height * texture.width) / texture.height;
+      for (const [start, end] of places) {
+        if (!this.isVisible(start, end - start)) continue;
+        const draw = (from, to, u0, u1) =>
+          gl.image(
+            texture,
+            this.screenX(from),
+            this.screenY(sink - height),
+            (to - from) * scale,
+            height * scale,
+            { uv: [u0, 0, u1, 1] },
+          );
+        if (art === 'broken-glass') {
+          draw(start, end, 0, Math.max(1, round((end - start) / tile)));
+          continue;
+        }
+        // The fringes stay at the ends, and only the middle repeats.
+        const edge = tile * 0.12;
+        const middle = tile * 0.76;
+        draw(start, start + edge, 0, 0.12);
+        const count = Math.max(1, round((end - start - 2 * edge) / middle));
+        const step = (end - start - 2 * edge) / count;
+        for (let i = 0; i < count; i++)
+          draw(start + edge + i * step, start + edge + (i + 1) * step, 0.12, 0.88);
+        draw(end - edge, end, 0.88, 1);
+      }
+    }
+  }
+
   drawPropShadows() {
-    for (const { art, x, height, base } of this.level.props) {
+    for (const { art, x, height, base, stretch = 1 } of this.level.props) {
       if (base > 0) continue;
       const texture = this.assets.art[art];
-      const width = (height * texture.width) / texture.height;
+      const width = ((height * texture.width) / texture.height) * stretch;
       if (this.isVisible(x - width, width * 2)) this.groundShadow(x, width * 0.42, 0.75);
     }
   }
@@ -277,8 +337,8 @@ export class Renderer {
     const size = 2.2 * scale;
     const tileWidth = ground.width * size;
     const tileHeight = ground.height * size;
-    // The paving stones start 26 pixels below the top of the art, under the weeds.
-    const top = streetY - 26 * size;
+    // In the street, the paving stones start 26 pixels below the top of the art, under the weeds.
+    const top = streetY - (this.level.scenery.groundTop ?? 26) * size;
     if (top >= height) return;
 
     for (const [start, end] of this.level.pits) {
@@ -330,7 +390,7 @@ export class Renderer {
 
   /** @param {number} open 0 closed, 1 open. The leaves fold against the pillars. */
   drawGate(x, open) {
-    const texture = this.assets.art.gate;
+    const texture = this.assets.art[this.level.scenery.gate ?? 'gate'];
     const { gl, scale } = this;
     const unitWidth = (GATE_HEIGHT * texture.width) / texture.height;
     if (!this.isVisible(x - unitWidth / 2, unitWidth)) return;
@@ -494,7 +554,7 @@ export class Renderer {
     const t = heroine.actionTime;
     if (!heroine.isFainted || heroine.faintCause !== 'caught' || t > 0.75) return;
     const { gl, height, time, width } = this;
-    const texture = this.assets.art[game.mourners.length ? 'mourner-face' : 'snuffer-face'];
+    const texture = this.assets.art[game.face];
     const opacity = smoothstep(0, 0.05, t) * (1 - smoothstep(0.5, 0.75, t));
     const zoom = 1.04 + (REDUCED_MOTION ? 0 : 0.4 * smoothstep(0, 0.6, t));
     const size = max(width / texture.width, height / texture.height) * zoom;
@@ -527,6 +587,80 @@ export class Renderer {
       const left = mourner.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
       this.groundShadow(mourner.x, 170, 0.65);
       this.creature(texture, left, this.screenY(8) - texture.height * size, size, mourner.dir);
+    }
+  }
+
+  drawHousekeepers(game) {
+    for (const housekeeper of game.housekeepers ?? []) {
+      const texture = this.assets.housekeeper[housekeeper.frame];
+      const { anchor, scale = 1 } = housekeeperFrames[housekeeper.frame];
+      const size = HOUSEKEEPER_SCALE * scale * this.scale;
+      const width = texture.width * size;
+      const x = this.screenX(housekeeper.x);
+      if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
+      const left = housekeeper.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
+      this.groundShadow(housekeeper.x, 150, 0.7);
+      this.creature(texture, left, this.screenY(6) - texture.height * size, size, housekeeper.dir, {
+        sway: 0.008,
+      });
+    }
+  }
+
+  /** Rings on the floor: how far each of her sounds goes, and the clocks and records that cover them. */
+  drawSounds(game) {
+    if (!game.noises) return;
+    const { gl, scale, shapes, time } = this;
+    const draw = (x, y, radius, tint, opacity) => {
+      if (opacity <= 0.01) return;
+      const r = radius * scale;
+      gl.image(shapes.ring, this.screenX(x) - r, this.screenY(y) - r * 0.1, r * 2, r * 0.2, {
+        tint,
+        opacity,
+      });
+    };
+    for (const { x, y, range, age, isMasked } of game.noises) {
+      const t = age / 0.9;
+      draw(x, y, range * (1 - (1 - t) ** 3), SOUND, (isMasked ? 0.06 : 0.34) * (1 - t));
+    }
+    const wave = (x, count) => {
+      for (let i = 0; i < count; i++) {
+        const t = (time * 0.55 + i / count) % 1;
+        draw(x, 0, 200 + 2500 * t, CHIME, 0.3 * (1 - t) * smoothstep(0, 0.1, t));
+      }
+    };
+    for (const { x } of this.level.clocks) {
+      if (!game.isStriking || !this.isVisible(x - 2700, 5400)) continue;
+      wave(x, 3);
+      gl.spot(shapes.halo, this.screenX(x), this.screenY(-860), 330 * scale, CHIME, 0.6);
+    }
+    this.level.gramophones.forEach(({ x }, i) => {
+      if (game.recordTime[i] <= 0 || !this.isVisible(x - 2700, 5400)) return;
+      wave(x, 2);
+      gl.spot(shapes.halo, this.screenX(x), this.screenY(-470), 260 * scale, CHIME, 0.5);
+    });
+  }
+
+  /** 0 most of the time, 1 at the peak of a lightning. */
+  lightning(game) {
+    if (REDUCED_MOTION || game.stormTime === undefined) return 0;
+    const t = game.stormTime;
+    return smoothstep(0, 0.08, t) * (1 - smoothstep(0.1, 0.75, t));
+  }
+
+  /** The sky outside, through the windows. */
+  drawWindowLight(flash) {
+    const { gl, scale, shapes } = this;
+    for (const { art, x, width } of this.level.buildings) {
+      for (const at of WINDOWS[art] ?? []) {
+        const center = x + width * at;
+        if (!this.isVisible(center - 900, 1800)) continue;
+        const cx = this.screenX(center);
+        gl.spot(shapes.halo, cx, this.screenY(-1250), 950 * scale, rgb('#4f9d96'), 0.22 + 0.5 * flash);
+        gl.image(shapes.halo, cx - 520 * scale, this.screenY(-40), 1040 * scale, 120 * scale, {
+          tint: rgb('#5fb0a6'),
+          opacity: 0.22 + 0.5 * flash,
+        });
+      }
     }
   }
 
@@ -681,6 +815,7 @@ export class Renderer {
 
   drawFog() {
     const { camera, gl, scale, shapes, streetY, time, width } = this;
+    const density = this.level.scenery.isIndoors ? 0.35 : 1;
     for (let i = 0; i < 9; i++) {
       const bankWidth = (2200 + i * 190) * scale;
       const bankHeight = (420 + ((i * 71) % 220)) * scale;
@@ -690,7 +825,9 @@ export class Renderer {
       const drift = i * 1139 * scale + time * speed - camera.x * parallax;
       const x = (((drift % loop) + loop) % loop) - bankWidth;
       const y = streetY - bankHeight * 0.62 + ((i * 53) % 60) * scale;
-      gl.image(shapes.fog, x, y, bankWidth, bankHeight, { opacity: 0.5 + 0.3 * sin(time * 0.3 + i) });
+      gl.image(shapes.fog, x, y, bankWidth, bankHeight, {
+        opacity: density * (0.5 + 0.3 * sin(time * 0.3 + i)),
+      });
     }
   }
 
@@ -720,7 +857,10 @@ export class Renderer {
     const candles = this.burningCandles(game);
     const litLamps = this.level.lamps.filter((lamp) => lamp.lit && this.isVisible(lamp.x - 1300, 3200));
 
-    gl.withDarkness(this.ambient, () => {
+    const flash = this.lightning(game);
+    const isIndoors = Boolean(this.level.scenery.isIndoors);
+
+    gl.withDarkness(this.ambient * (1 - 0.55 * flash), () => {
       gl.spot(
         shapes.light,
         this.screenX(heroine.x),
@@ -769,6 +909,8 @@ export class Renderer {
       this.drawBeam(tip, facing, 2100 * scale, 0.16 * power, rgb('#a8ffe8'));
     }
     if (game.level.cable) this.drawCableLights(game);
+    if (isIndoors) this.drawWindowLight(flash);
+    this.drawSounds(game);
     this.ambience.drawFireflies();
     this.drawMarks(game);
     this.drawWatcherEyes(game);

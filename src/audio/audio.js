@@ -48,10 +48,9 @@ export class GameAudio {
   }
 
   /** A burst of filtered noise. Returns the filter so its frequency can be moved. */
-  noise({ length, frequency, q = 1, volume, type = 'bandpass', pan = 0 }) {
+  noise({ length, frequency, q = 1, volume, type = 'bandpass', pan = 0, attack = 0.004 }) {
     const { context } = this;
     const now = context.currentTime;
-    const attack = 0.004;
     const source = context.createBufferSource();
     source.buffer = this.noiseBuffer;
     source.loop = true;
@@ -199,6 +198,77 @@ export class GameAudio {
     watcher: (_, pan) => {
       this.whisper({ length: 0.9, volume: 0.16, pan });
       this.tone({ from: 98, to: 46, length: 1.3, volume: 0.14, type: 'sawtooth', pan, attack: 0.25 });
+    },
+    /** A loose board under a slow step. */
+    creak: (_, pan) => {
+      const from = 190 + Math.random() * 120;
+      this.tone({ from, to: from * 1.5, length: 0.2, volume: 0.022, type: 'sawtooth', pan, attack: 0.05 });
+      this.noise({ length: 0.16, frequency: 620, q: 9, volume: 0.1, pan });
+    },
+    crunch: (_, pan) => {
+      for (const delay of [0, 45, 100])
+        setTimeout(
+          () => this.noise({ length: 0.09, frequency: 4200 + Math.random() * 2600, q: 3, volume: 0.16, pan }),
+          delay,
+        );
+    },
+    /** The keys on her belt. They tell how close she is. */
+    keys: (_, pan) => {
+      for (const delay of [0, 0.05, 0.11])
+        this.tone({
+          from: 2300 + Math.random() * 1700,
+          length: 0.12,
+          volume: 0.02,
+          type: 'triangle',
+          pan,
+          delay,
+        });
+      this.tone({ from: 110, to: 60, length: 0.08, volume: 0.07, pan });
+    },
+    hinge: (_, pan) => {
+      const filter = this.noise({ length: 0.5, frequency: 520, q: 16, volume: 0.3, pan });
+      filter.frequency.linearRampToValueAtTime(880, this.context.currentTime + 0.45);
+    },
+    strike: (_, pan) => {
+      for (const delay of [0, 1, 2]) {
+        this.tone({ from: 196, to: 194, length: 1.9, volume: 0.16, pan, delay, attack: 0.004 });
+        this.tone({ from: 523, to: 520, length: 1.1, volume: 0.06, pan, delay, attack: 0.004 });
+      }
+    },
+    midnight: () => {
+      for (let i = 0; i < 12; i++) {
+        this.tone({ from: 98, to: 97, length: 2.4, volume: 0.2, delay: i * 1.35, attack: 0.004 });
+        this.tone({ from: 277, to: 275, length: 1.6, volume: 0.07, delay: i * 1.35, attack: 0.004 });
+      }
+    },
+    thunder: () => {
+      this.noise({ length: 3.2, frequency: 120, q: 0.4, volume: 0.4, type: 'lowpass', attack: 0.15 });
+      this.noise({ length: 1.4, frequency: 260, q: 0.5, volume: 0.16, type: 'lowpass', attack: 0.05 });
+    },
+    /** A slow waltz, a little out of tune. Original, and as long as the record. */
+    record: (_, pan) => {
+      const bass = [110, 98, 87.3, 82.4, 110, 98, 82.4, 110];
+      const melody = [440, 523, 494, 392, 440, 349, 330, 415, 440, 392, 349, 330, 294, 330, 415, 440];
+      const beat = 0.52;
+      const voice = { type: 'triangle', pan };
+      for (let bar = 0; bar < 10; bar++) {
+        const t = bar * beat * 3;
+        this.tone({ ...voice, from: bass[bar % 8], length: 0.6, volume: 0.07, delay: t });
+        for (const i of [1, 2])
+          this.tone({ ...voice, from: bass[bar % 8] * 3, length: 0.25, volume: 0.025, delay: t + i * beat });
+        for (const i of [0, 1]) {
+          const from = melody[(bar * 2 + i) % 16] * 1.007;
+          this.tone({
+            ...voice,
+            from,
+            to: from * 0.985,
+            length: 0.95,
+            volume: 0.06,
+            delay: t + i * beat * 1.5,
+          });
+        }
+      }
+      this.noise({ length: 15.5, frequency: 3200, q: 0.5, volume: 0.02, pan });
     },
     /** Two hoarse calls and the wings. */
     crow: (_, pan) => {

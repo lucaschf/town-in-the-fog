@@ -19,6 +19,16 @@ function radial(radius, stops) {
   });
 }
 
+/** Thin circle that shows how far a sound goes. */
+const ring = () =>
+  radial(256, [
+    [0, 0],
+    [0.8, 0],
+    [0.94, 0.5],
+    [0.965, 1],
+    [1, 0],
+  ]);
+
 /** Height of the light source inside the beam texture, as a fraction. */
 export const BEAM_ORIGIN = 230 / 512;
 
@@ -107,6 +117,7 @@ export function createGeneratedTextures(gl) {
       [0.85, 1],
       [1, 0],
     ]),
+    ring: ring(),
     beam: beam(),
     fog: fog(),
     vignette: vignette(),

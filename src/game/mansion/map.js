@@ -1,0 +1,177 @@
+import { Level } from '../level.js';
+
+// Level 3: the mansion.
+
+const ROOM_HEIGHT = 2100;
+/** Rungs of the library ladders: 314 + 73.5 * n. */
+export const SHELF = 1049;
+
+const FACADE_RATIO = { bookcase: 0.648 };
+
+const SHAPES = {
+  trunk: { ratio: 325 / 223, steps: [[0.02, 0.98, 0.97]] },
+  'dining-table': { ratio: 447 / 224, steps: [[0.02, 0.98, 0.97]] },
+  piano: { ratio: 384 / 328, steps: [[0.02, 0.98, 0.97]] },
+};
+
+export const level = new Level(FACADE_RATIO, SHAPES);
+const { hidingSpot, ladder, mark, pits, prop, solidProp } = level;
+
+level.scenery = {
+  sky: 'sky',
+  far: 'houses',
+  ground: 'mansion-floor',
+  gate: 'mansion-door',
+  fog: '#6f9f93',
+  groundTop: 3,
+  isIndoors: true,
+};
+
+/** Carpet swallows her steps. Broken glass gives her away even when she walks. */
+level.rugs = [];
+level.glass = [];
+level.clocks = [];
+level.gramophones = [];
+
+const rug = (from, to) => level.rugs.push([from, to]);
+const glass = (from, to) => level.glass.push([from, to]);
+const clock = (x) => {
+  level.clocks.push({ x });
+  prop('clock', x, 1150);
+};
+const gramophone = (x) => {
+  level.gramophones.push({ x });
+  prop('gramophone', x, 620);
+};
+const wardrobe = (x) => hidingSpot('wardrobe', x, 860, 230);
+const trunk = (x) => solidProp('trunk', x, 190, { isLow: true });
+const table = (x) => solidProp('dining-table', x, 330);
+const piano = (x) => solidProp('piano', x, 520);
+const chandelier = (x) => prop('chandelier', x, 640, { base: ROOM_HEIGHT - 660, isBackdrop: true });
+
+// Where each part of the house begins, and the doors between them. Doors are measured at their center.
+export const CORRIDOR = 6300;
+export const DOOR_1 = CORRIDOR + 9300;
+export const DINING = DOOR_1 + 500;
+export const LIBRARY = DINING + 9300;
+export const DOOR_2 = LIBRARY + 9300;
+export const MUSIC = DOOR_2 + 500;
+export const DOOR_3 = MUSIC + 8700;
+export const CHASE = DOOR_3 + 500;
+export const LEVEL_END = CHASE + 17800;
+
+const ROOM_WIDTH = ROOM_HEIGHT * 1.5;
+for (let i = 0, x = -1500; x < LEVEL_END + 1500; i++, x += ROOM_WIDTH) {
+  const center = x + ROOM_WIDTH / 2;
+  const isIn = (from, to) => center > from && center < to;
+  let art = 'room-hall';
+  if (isIn(DINING, LIBRARY)) art = 'room-dining';
+  else if (isIn(LIBRARY, DOOR_3)) art = 'room-library';
+  else if (center > CHASE) art = ['room-hall', 'room-dining', 'room-library'][i % 3];
+  level.buildings.push({ art, x, width: ROOM_WIDTH, height: ROOM_HEIGHT });
+  prop('column', x, ROOM_HEIGHT, { isBackdrop: true, stretch: 0.55 });
+}
+
+// ---------------------------------------------------------------- 1. The entrance hall
+rug(-600, 2700);
+prop('mansion-door', -420, 1000, { isBackdrop: true });
+export const RULES_X = 900;
+prop('side-table', RULES_X, 420);
+chandelier(1500);
+trunk(3700);
+rug(4100, 5600);
+export const MAID_X = 5000;
+prop('side-table', MAID_X, 420);
+
+// ---------------------------------------------------------------- 2. The corridor
+export const FIRST_PATROL = [CORRIDOR - 100, CORRIDOR + 6600];
+wardrobe(CORRIDOR + 1200);
+rug(CORRIDOR + 500, CORRIDOR + 1600);
+clock(CORRIDOR + 2300);
+rug(CORRIDOR + 3000, CORRIDOR + 4200);
+wardrobe(CORRIDOR + 3900);
+gramophone(CORRIDOR + 5000);
+rug(CORRIDOR + 5500, CORRIDOR + 6600);
+glass(CORRIDOR + 6900, CORRIDOR + 7900);
+table(CORRIDOR + 7400);
+chandelier(CORRIDOR + 3500);
+
+// ---------------------------------------------------------------- 3. The dining room
+export const SECOND_PATROL = [DINING + 600, DINING + 8300];
+rug(DINING - 100, DINING + 900);
+wardrobe(DINING + 1650);
+// From table to table, over the broken china.
+for (const offset of [2600, 3700, 4800, 5900]) table(DINING + offset);
+glass(DINING + 2950, DINING + 3350);
+glass(DINING + 4050, DINING + 4450);
+glass(DINING + 5150, DINING + 5550);
+clock(DINING + 6650);
+wardrobe(DINING + 7200);
+rug(DINING + 7400, DINING + 8700);
+chandelier(DINING + 3400);
+chandelier(DINING + 5000);
+
+// ---------------------------------------------------------------- 4. The library
+export const LIBRARY_PATROL = [LIBRARY + 900, LIBRARY + 8600];
+const bookcase = (x) => level.building('bookcase', x, SHELF);
+rug(LIBRARY - 100, LIBRARY + 700);
+{
+  const first = bookcase(LIBRARY + 900);
+  ladder(LIBRARY + 900, SHELF, 1);
+  bookcase(first);
+  bookcase(LIBRARY + 2800);
+  bookcase(LIBRARY + 4150);
+  bookcase(LIBRARY + 5350);
+  const last = bookcase(LIBRARY + 5350 + SHELF * FACADE_RATIO.bookcase);
+  ladder(last, SHELF, -1);
+}
+/** On the last bookcase. */
+export const KEY_X = LIBRARY + 6150;
+clock(LIBRARY + 3810);
+wardrobe(LIBRARY + 7300);
+rug(LIBRARY + 6600, LIBRARY + 7700);
+glass(LIBRARY + 7900, LIBRARY + 8300);
+level.darkZones = [[LIBRARY + 300, DOOR_2 - 500]];
+
+// ---------------------------------------------------------------- 5. The music room
+export const MUSIC_PATROLS = [
+  [MUSIC + 1200, MUSIC + 5000],
+  [MUSIC + 3300, MUSIC + 8200],
+];
+rug(MUSIC - 300, MUSIC + 900);
+wardrobe(MUSIC + 2250);
+gramophone(MUSIC + 1500);
+piano(MUSIC + 3300);
+clock(MUSIC + 4500);
+rug(MUSIC + 3700, MUSIC + 4400);
+wardrobe(MUSIC + 5600);
+rug(MUSIC + 5200, MUSIC + 6300);
+glass(MUSIC + 6700, MUSIC + 7050);
+trunk(MUSIC + 6400);
+wardrobe(MUSIC + 7350);
+// ---------------------------------------------------------------- 6. Midnight
+trunk(CHASE + 2400);
+trunk(CHASE + 4600);
+pits.push([CHASE + 6400, CHASE + 7200]);
+trunk(CHASE + 9000);
+trunk(CHASE + 11000);
+pits.push([CHASE + 13000, CHASE + 13850]);
+trunk(CHASE + 15500);
+prop('mansion-door', LEVEL_END, 1000, { isBackdrop: true });
+
+mark('hide', CORRIDOR + 1900, 900, 380);
+mark('lure', CORRIDOR + 4560, 800, 360);
+mark('warning', DINING + 2100, 760, 400);
+mark('key', LIBRARY + 2200, 700, 380);
+mark('hide', MUSIC + 6850, 900, 340);
+mark('breath', LIBRARY + 6900, 760, 340);
+
+// Furniture that blocks nothing.
+for (const [art, height, places] of [
+  ['bust', 760, [2350, 6050, CORRIDOR + 8300, DINING + 8700, MUSIC + 2850, CHASE + 1300, CHASE + 8200]],
+  ['armchair', 440, [1950, CORRIDOR + 2800, DINING + 7800, CHASE + 3500, CHASE + 12200]],
+  ['rocking-chair', 440, [3150, CORRIDOR + 6250, LIBRARY + 8700, MUSIC + 4950, CHASE + 10000]],
+])
+  for (const x of places) prop(art, x, height, { isBackdrop: true });
+
+level.maxX = LEVEL_END + 500;

@@ -80,6 +80,8 @@ export class Game {
     /** She is turning something with both hands, so the phone is in her pocket. */
     this.handsBusy = false;
     this.scareTimer = 0;
+    /** How close a creature has to be for her to hold her breath in a hiding spot. */
+    this.breathRange = 1000;
     this.darkness = 1;
     /** Distance to the nearest creature. */
     this.threatDistance = Infinity;
@@ -145,8 +147,22 @@ export class Game {
     return 0.6;
   }
 
+  /** Close-up shown when she is caught. */
+  get face() {
+    return 'snuffer-face';
+  }
+
   /** Tells the creatures that can hear. */
   makeNoise() {}
+
+  /** One foot touches the ground. @param {'walk'|'run'} gait */
+  footstep(gait) {
+    if (gait === 'run') this.makeNoise(this.heroine.x, 1500);
+  }
+
+  landed() {
+    this.makeNoise(this.heroine.x, 700);
+  }
 
   // ------------------------------------------------------------------ interaction
 

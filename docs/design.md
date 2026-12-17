@@ -12,11 +12,11 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 | --- | --------------------------------- | -------- |
 | 1   | Town in the fog (Cidade na Névoa) | Playable |
 | 2   | Cemetery and swamp                | Playable |
-| 3   | Mansion                           | Planned  |
+| 3   | Mansion (A mansão)                | Playable |
 | 4   | Village in the blizzard           | Planned  |
 | 5   | Flooded laboratory                | Planned  |
 
-Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 3 to 5 are still open.
+Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 4 and 5 are still open.
 
 ## Level 1
 
@@ -69,9 +69,31 @@ Route:
 5. **The chapel.** In the dark, with one on each side and a long winch. She hears them before she sees them.
 6. **Procession.** The bell wakes all of them. Run to the mansion gate.
 
+## Level 3
+
+**Creature: the housekeeper (a Governanta).** She is blind and hunts by sound, so each level has its own sense: light attracts in level 1, light holds in level 2, and here light means nothing. The phone is safe to use, and her steps are not.
+
+- rugs swallow her steps, wood creaks, broken glass gives her away even when she walks. Rings on the floor show how far each sound goes
+- someone who stands still does not exist, unless the housekeeper walks into them. Wardrobes and bookcases are safe
+- all the clocks strike together every 12 s, for 3 s. Nobody hears anything near one, so that is the moment to run
+- a record draws her in until it ends, and covers the sounds next to it
+- a faint sound makes her check, a clear one makes her run. She always stops to listen first, and that is the chance to react
+- doors are heavy and loud. They keep their progress when she lets go
+
+Route:
+
+1. **The hall.** House rules, the first loose boards.
+2. **The corridor.** One housekeeper, wardrobes, the first clock and the first record. The door.
+3. **The dining room.** Broken china on the floor, tables to cross over it.
+4. **The library.** Dark. Over the bookcases to the key, then down and out.
+5. **The music room.** Two housekeepers and one record.
+6. **Midnight.** Both of them come. Run to the way out, into the snow.
+
+Patrols turn at least 800 units away from a wardrobe, and she holds her breath only within 650 units here. A test checks it.
+
 ## Status
 
-Done: every animation, levels 1 and 2 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
+Done: every animation, levels 1 to 3 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
 
 Not checked yet:
 
@@ -80,9 +102,9 @@ Not checked yet:
 
 ## Next
 
-Waiting for Lucas to play: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of level 2.
+Waiting for Lucas to play: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2 and 3.
 
-1. Adjust both levels to what he says.
+1. Adjust the levels to what he says.
 2. Refine the ledge climb and the crouch transition.
-3. Make both levels longer. A bot that knows the way takes 3:45 in level 1 and 1:20 in level 2.
-4. Start level 3, the mansion.
+3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2 and 3:20 in level 3.
+4. Start level 4, the village in the blizzard.
