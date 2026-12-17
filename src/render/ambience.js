@@ -1,3 +1,4 @@
+import { LANTERN } from './look.js';
 import { rgb } from './gl.js';
 
 const { abs, cos, floor, max, sin } = Math;
@@ -55,8 +56,42 @@ export class Ambience {
     else if (name === 'gate') view.shake(0.45);
     else if (name === 'avalanche') view.shake(1);
     else if (name === 'snowshoe' && game.avalancheX) view.shake(0.12);
+    else if (name === 'lampOut') this.smoke(data);
     else if (name === 'land') this.kick(heroine, data.surface, 7);
     else if (name === 'step' && data.gait === 'run') this.kick(heroine, data.surface, 4);
+  }
+
+  /** What is left of a light: a thread of smoke from the lantern, and sparks that go to whoever took it. */
+  smoke({ x, to }) {
+    const top = { x: x + LANTERN.x, y: LANTERN.y - 130 };
+    for (let i = 0; i < 9; i++)
+      this.puffs.push({
+        kind: 'smoke',
+        x: top.x + Math.random() * 24 - 12,
+        y: top.y + 30,
+        vx: Math.random() * 50 - 25,
+        vy: -70 - i * 16,
+        size: 26 + i * 5,
+        age: -i * 0.12,
+        life: 2.1,
+      });
+    // They end where his bell is when he draws it back.
+    const endX = to + Math.sign(top.x - to) * 280;
+    for (let i = 0; i < 14; i++) {
+      const x = top.x + Math.random() * 60 - 30;
+      const y = top.y + 60 + Math.random() * 90;
+      const life = 0.45 + Math.random() * 0.4;
+      this.puffs.push({
+        kind: 'spark',
+        x,
+        y,
+        vx: (endX - x) / life,
+        vy: (-850 - y) / life,
+        size: 3 + Math.random() * 4,
+        age: -i * 0.04,
+        life,
+      });
+    }
   }
 
   /** Water from the wet street, dust and dirt from everywhere else. */
@@ -100,22 +135,26 @@ export class Ambience {
     }
     for (const puff of this.puffs) {
       puff.age += dt;
+      if (puff.age < 0) continue;
       puff.x += puff.vx * dt;
       puff.y += puff.vy * dt;
       if (puff.kind === 'drop') puff.vy += 1900 * dt;
-      else puff.vx *= 1 - 2 * dt;
+      else if (puff.kind !== 'spark') puff.vx *= 1 - 2 * dt;
       const t = puff.age / puff.life;
       if (t >= 1) continue;
       const x = view.screenX(puff.x);
       const y = view.screenY(puff.y);
       if (puff.kind === 'drop')
         gl.spot(shapes.disc, x, y, puff.size * scale, [0.55, 0.78, 0.74], 0.5 * (1 - t));
+      else if (puff.kind === 'spark')
+        gl.spot(shapes.disc, x, y, puff.size * scale, [0.95, 1, 0.6], 1 - t * t);
       else {
         const isBreath = puff.kind === 'breath';
         const size = puff.size * (1 + t * (isBreath ? 2.6 : 1.6)) * scale;
         const opacity = (isBreath ? 0.3 : 0.2) * Math.min(1, t * 8) * (1 - t);
         const tint = isBreath ? [0.85, 1, 0.96] : puff.kind === 'snow' ? [0.86, 0.95, 1] : [0.5, 0.5, 0.4];
-        gl.spot(shapes.halo, x, y, size, tint, puff.kind === 'snow' ? opacity * 2.4 : opacity);
+        const thickness = puff.kind === 'snow' ? 2.4 : puff.kind === 'smoke' ? 1.9 : 1;
+        gl.spot(shapes.halo, x, y, size, tint, opacity * thickness);
       }
     }
     this.puffs = this.puffs.filter((puff) => puff.age < puff.life);

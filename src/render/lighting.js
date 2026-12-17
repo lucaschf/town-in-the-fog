@@ -87,7 +87,7 @@ export class Lighting {
       .burningFires(game)
       .filter(({ x }) => this.view.isVisible(x - 1300, 2600));
     const litLamps = this.view.level.lamps.filter(
-      (lamp) => lamp.lit && this.view.isVisible(lamp.x - 1300, 3200),
+      (lamp) => lamp.power > 0.01 && this.view.isVisible(lamp.x - 1300, 3200),
     );
 
     const flash = this.lightning(game);
@@ -105,10 +105,22 @@ export class Lighting {
       );
       for (const lamp of litLamps) {
         const nearby = game.snuffers.some((s) => Math.abs(s.x - lamp.x) < 1600);
-        const depth = nearby && !REDUCED_MOTION ? 0.3 : 0.08;
+        // A flame that is short of air jumps.
+        const depth = REDUCED_MOTION ? 0.08 : lamp.power < 1 ? 0.45 : nearby ? 0.3 : 0.08;
         const flicker = 1 - depth + depth * sin(time * 7 + lamp.x) * sin(time * 2.9);
         const x = this.view.screenX(lamp.x + LANTERN.x);
-        gl.spot(shapes.light, x, this.view.screenY(-700), 1450 * scale, undefined, 0.95 * flicker);
+        gl.spot(
+          shapes.light,
+          x,
+          this.view.screenY(-700),
+          1450 * scale,
+          undefined,
+          0.95 * flicker * lamp.power,
+        );
+      }
+      for (const snuffer of game.snuffers) {
+        const bell = this.view.figures.litBell(snuffer);
+        if (bell) gl.spot(shapes.light, bell.x, bell.y, 620 * scale, undefined, 0.9 * snuffer.glow);
       }
       for (const { x, power: burn } of candles) {
         gl.spot(
@@ -153,13 +165,13 @@ export class Lighting {
     for (const fire of fires) this.view.scenery.drawFire(fire);
     for (const lamp of litLamps) {
       const x = this.view.screenX(lamp.x + LANTERN.x);
-      gl.spot(shapes.halo, x, this.view.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5);
+      gl.spot(shapes.halo, x, this.view.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5 * lamp.power);
       // A pool of light on the wet stones.
       gl.image(shapes.halo, x - 620 * scale, this.view.screenY(-30), 1240 * scale, 150 * scale, {
         tint: rgb('#a8b450'),
-        opacity: 0.42,
+        opacity: 0.42 * lamp.power,
       });
-      this.view.ambience.drawMoths(x, this.view.screenY(LANTERN.y), lamp.x);
+      if (lamp.lit) this.view.ambience.drawMoths(x, this.view.screenY(LANTERN.y), lamp.x);
     }
     if (tip) {
       gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7 * power);

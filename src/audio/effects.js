@@ -230,6 +230,12 @@ export function createEffects(audio) {
       audio.tone({ from: 110, to: 118, length: 0.5, volume: 0.07, type: 'sawtooth' });
       audio.noise({ length: 0.05, frequency: 2600, q: 3, volume: 0.12 });
     },
+    /** Iron on glass, and a flame short of air. */
+    bellDown: (_, pan) => {
+      audio.tone({ from: 1240, to: 1225, length: 0.9, volume: 0.035, pan, attack: 0.002 });
+      audio.tone({ from: 1870, to: 1860, length: 0.6, volume: 0.02, pan, attack: 0.002 });
+      audio.noise({ length: 0.7, frequency: 900, q: 1.5, volume: 0.05, pan, attack: 0.25 });
+    },
     lampOut: (_, pan) => {
       audio.tone({ from: 760, to: 120, length: 0.5, volume: 0.06, type: 'triangle', pan });
       audio.noise({ length: 0.35, frequency: 1200, q: 0.7, volume: 0.08, type: 'lowpass', pan });

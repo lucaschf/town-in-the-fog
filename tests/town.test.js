@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isPit } from '../src/game/level.js';
 import { LINE_3, ROOF, YARD, level, line3Lamps } from '../src/game/town/map.js';
+import { LANTERN_X } from '../src/game/town/snuffer.js';
 import { Stage, Town } from '../src/game/town/town.js';
 import strings from '../src/strings/pt-BR.js';
 import { playTown } from './play-town.js';
@@ -86,6 +87,28 @@ test('lighting a lamp lures the Snuffer, who puts it out', () => {
   assert.equal(snuffer.dir, -1);
   advance(game, 8);
   assert.equal(lamp.lit, false);
+});
+
+test('he lowers the bell right over the lantern, from either side of the post', () => {
+  for (const snufferX of [17000, 20600]) {
+    const { game, snuffer } = market({ heroineX: 15050, snufferX, snufferDir: 1 });
+    game.lightOn = false;
+    const lamp = level.lamps.find((l) => l.x === 18250);
+    game.lightLamp(lamp);
+    for (let t = 0; t < 12 && snuffer.frame !== 'snuff-cover'; t += 0.1) advance(game, 0.1);
+    assert.equal(snuffer.frame, 'snuff-cover');
+    assert.ok(Math.abs(snuffer.x + snuffer.dir * 484 - (lamp.x + LANTERN_X)) < 12);
+    assert.ok(lamp.lit);
+    // The flame fades before it dies, and then the light is in the bell.
+    advance(game, 0.4);
+    assert.ok(lamp.power < 0.6);
+    advance(game, 0.5);
+    assert.ok(!lamp.lit);
+    assert.ok(snuffer.glow > 0.5);
+    advance(game, 2);
+    assert.equal(snuffer.glow, 0);
+    assert.equal(snuffer.state, 'patrol');
+  }
 });
 
 test('a tram hides her from the Snuffer, unless she stands on it', () => {

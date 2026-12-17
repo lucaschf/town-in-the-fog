@@ -64,7 +64,8 @@ const barricade = (x) => solidProp('barricade', x, 190, { isLow: true });
 const barrels = (x) => solidProp('barrels', x, 200, { isLow: true });
 
 function lamp(x, { lit = true, hasLever = false, onLine3 = false } = {}) {
-  level.lamps.push({ x, lit, startsLit: lit, hasLever, onLine3, justLit: false });
+  // `power` is how bright it burns right now, from 0 to 1.
+  level.lamps.push({ x, power: lit ? 1 : 0, lit, startsLit: lit, hasLever, onLine3, justLit: false });
 }
 
 const dumpster = (x) => hidingSpot('dumpster', x, 480, 295);

@@ -1,3 +1,4 @@
+import { LANTERN_X } from '../game/town/snuffer.js';
 import { rgb } from './gl.js';
 
 /** Measures and colours that more than one part of the renderer needs. */
@@ -11,4 +12,4 @@ export const DEPTH = { backdrop: 8, prop: 16, figure: 30, front: 38 };
 export const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const FROST = rgb('#d4eef2');
 /** Where the lantern hangs, measured from `lamp.x` on the street. */
-export const LANTERN = { x: 289, y: -826 + DEPTH.prop };
+export const LANTERN = { x: LANTERN_X, y: -826 + DEPTH.prop };

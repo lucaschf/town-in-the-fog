@@ -319,6 +319,7 @@ def main():
     cut_objects("snuffer-1", [None, None, "snuff", None], SNUFFER)
     cut_objects("snuffer-2", [None, None, "search", "stare"], SNUFFER)
     cut_objects("snuffer-glide", [f"glide-{i}" for i in range(4)], SNUFFER)
+    cut_objects("snuffer-gesture", ["snuff-raise", "snuff-cover", "snuff-keep"], SNUFFER)
     cut_objects("snuffer-rush", [f"rush-{i}" for i in range(4)], SNUFFER, rows=2)
     frames = json.loads(SNUFFER_FRAMES.read_text())
     for name, frame in frames.items():

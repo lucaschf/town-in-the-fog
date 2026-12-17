@@ -417,10 +417,14 @@ export class Scenery {
       const lever = this.view.assets.art[lamp.lit ? 'lever-on' : 'lever-off'];
       gl.spot(lever, this.view.screenX(lamp.x), this.view.screenY(-330 + DEPTH.prop), 120 * scale);
     }
-    if (lamp.lit) {
-      const x = this.view.screenX(lamp.x + LANTERN.x - 34);
-      const y = this.view.screenY(LANTERN.y - 56);
-      gl.image(shapes.disc, x, y, 68 * scale, 112 * scale, { tint: rgb('#f3ffb0') });
+    if (lamp.power > 0.01) {
+      // Short of air the flame shrinks to the bottom of the glass, and reddens.
+      const { power } = lamp;
+      const x = this.view.screenX(lamp.x + LANTERN.x - 34 * (0.4 + 0.6 * power));
+      const y = this.view.screenY(LANTERN.y + 56 - 112 * power);
+      gl.image(shapes.disc, x, y, 68 * (0.4 + 0.6 * power) * scale, 112 * power * scale, {
+        tint: [0.95, 0.55 + 0.45 * power, 0.3 + 0.39 * power],
+      });
     }
   }
 

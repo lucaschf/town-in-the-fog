@@ -48,6 +48,9 @@ const SCENES = {
     input: { down: true },
     seconds: 1,
   },
+  // The bell over the lantern, and the light inside the bell.
+  snuff: { save: MARKET, at: [19250, 0], snuffAt: [18250, 1.2], light: false, seconds: 0 },
+  'snuff-keep': { save: MARKET, at: [19250, 0], snuffAt: [18250, 2.1], light: false, seconds: 0 },
   market: { save: MARKET, at: [19000, 0], snufferAt: 20300, light: false, seconds: 0.4 },
   'sunken-street': { at: [48400, -2004.5], input: { dir: 1, run: true, jump: true }, seconds: 0.5 },
   'mark-warning': { at: [1300, 0], seconds: 0.8 },
@@ -126,7 +129,7 @@ const SCENES = {
 /** Pictures of the web page: file name and the scene it shows. */
 const SITE = {
   // Wider, so the words have an empty street on the left.
-  hero: { width: 2560, stage: 10, at: [59150, 0], seconds: 1.3 },
+  hero: { width: 3400, stage: 10, at: [59150, 0], seconds: 1.3 },
   town: SCENES.ladder,
   cemetery: SCENES.mourner,
   mansion: SCENES.housekeeper,
@@ -194,6 +197,17 @@ for (const name of names) {
       if (scene.lit) for (const lamp of game.line3Lamps) game.lightLamp(lamp);
       const snuffer = game.snuffers.at(-1);
       if (scene.snufferAt && snuffer) Object.assign(snuffer, { x: scene.snufferAt, opacity: 1, dir: 1 });
+      if (scene.snuffAt) {
+        // She waits behind the bush while he comes to the lamp.
+        const [x, time] = scene.snuffAt;
+        snuffer.canSee = () => false;
+        snuffer.x = x - 900;
+        snuffer.opacity = 1;
+        game.lightLamp(game.level.lamps.find((lamp) => lamp.x === x));
+        t.cutCamera();
+        for (let i = 0; i < 900 && snuffer.state !== 'snuff'; i++) game.step(1 / 120, { dir: 0 });
+        t.advance(time);
+      }
       if (scene.faint) game.heroine.faint('caught');
       t.cutCamera();
       t.showCollision(collision);

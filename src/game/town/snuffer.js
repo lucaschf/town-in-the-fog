@@ -8,6 +8,16 @@ const FRESH_LAMP_SPEED = 880;
 const NOISE_SPEED = 760;
 const HUNT_SPEED = 1380;
 
+/** Where the lantern hangs, to the right of `lamp.x`: the arm of every post points the same way. */
+export const LANTERN_X = 289;
+/** How far in front of him the bell is when he lowers it over a lantern. Measured on the drawing. */
+const BELL_REACH = 484;
+/**
+ * The bell on his crook is a candle snuffer. Seconds until each part of the gesture ends: he raises the crook,
+ * reaches over the lantern, smothers the flame, holds the bell there, and draws it back with the light inside.
+ */
+const GESTURE = { raise: 0.45, reach: 0.8, smother: 1.5, hold: 1.8, keep: 3.1 };
+
 /** On a rooftop, or well up a ladder, she is out of his sight and hearing. A truck is not high enough. */
 export const isOutOfReach = ({ action, y }) => y < (action === 'ladder' ? -620 : -1300);
 
@@ -40,6 +50,8 @@ export class Snuffer {
     this.animationTime = 0;
     this.frame = 'glide-0';
     this.opacity = 0;
+    /** The light he has caught in his bell, from 1 to 0 while he takes it in. */
+    this.glow = 0;
   }
 
   get isAggressive() {
@@ -56,6 +68,7 @@ export class Snuffer {
     // He takes steps only while he moves.
     if (abs(this.vx) > 40) this.animationTime += dt;
     this.opacity = min(1, this.opacity + dt * 0.8);
+    this.glow = approach(this.glow, 0, dt / 1.5);
     if (this.isChase) this.stepChase(dt, game);
     else this.stepStealth(dt, game);
   }
@@ -172,22 +185,48 @@ export class Snuffer {
         return goal;
       }
       case 'snuff':
-        if (this.stateTime > 1.5 && this.targetLamp?.lit) {
-          this.targetLamp.lit = false;
-          game.emit('lampOut', { x: this.targetLamp.x });
-        }
-        if (this.stateTime > 2) this.setState('patrol');
+        this.stepGesture(dt, game);
         return null;
       default:
         return this.patrol(game.level);
     }
   }
 
+  stepGesture(dt, game) {
+    const { stateTime: t, targetLamp: lamp } = this;
+    if (t > GESTURE.keep) {
+      this.setState('patrol');
+      return;
+    }
+    // He slides the last bit until the bell is right over the lantern.
+    if (t < GESTURE.reach) this.x += (this.placeFor(lamp, this.dir) - this.x) * min(1, dt * 7);
+    if (!lamp.lit) return;
+    if (t > GESTURE.reach) {
+      if (t - dt <= GESTURE.reach) game.emit('bellDown', { x: lamp.x });
+      lamp.power = min(lamp.power, 1 - 0.85 * ((t - GESTURE.reach) / (GESTURE.smother - GESTURE.reach)));
+    }
+    if (t > GESTURE.smother) this.takeLight(lamp, game);
+  }
+
+  takeLight(lamp, game) {
+    lamp.lit = false;
+    this.glow = 1;
+    game.emit('lampOut', { x: lamp.x, to: this.x });
+  }
+
+  /** Where he stands to reach the lantern while looking to `side`. */
+  placeFor(lamp, side) {
+    return lamp.x + LANTERN_X - side * BELL_REACH;
+  }
+
   patrol(level) {
     const lamp = this.nearestLitLamp(level);
     if (lamp) {
-      const side = sign(lamp.x - this.x) || 1;
-      const goal = { x: lamp.x - side * 230, speed: lamp.justLit ? FRESH_LAMP_SPEED : LAMP_SPEED };
+      let side = sign(lamp.x + LANTERN_X - this.x) || 1;
+      const isAllowed = (x) => x > this.from - 200 && x < this.to + 200;
+      if (!isAllowed(this.placeFor(lamp, side)) && isAllowed(this.placeFor(lamp, -side))) side *= -1;
+      const x = clamp(this.placeFor(lamp, side), this.from - 200, this.to + 200);
+      const goal = { x, speed: lamp.justLit ? FRESH_LAMP_SPEED : LAMP_SPEED };
       if (abs(goal.x - this.x) < 40) {
         this.dir = side;
         this.targetLamp = lamp;
@@ -233,8 +272,12 @@ export class Snuffer {
         return 'stare';
       case 'search':
         return 'search';
-      case 'snuff':
-        return 'snuff';
+      case 'snuff': {
+        const t = this.stateTime;
+        if (t < GESTURE.raise) return 'snuff-raise';
+        if (t < GESTURE.reach) return 'snuff';
+        return t < GESTURE.hold ? 'snuff-cover' : 'snuff-keep';
+      }
       default:
         return `glide-${Math.floor(this.animationTime * 3.2) % 4}`;
     }

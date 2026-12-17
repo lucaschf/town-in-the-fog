@@ -37,8 +37,16 @@ export class Surroundings {
   findLights(game) {
     const lights = [];
     for (const lamp of this.view.level.lamps)
-      if (lamp.lit && this.view.isVisible(lamp.x - 1500, 3600))
-        lights.push({ x: lamp.x + LANTERN.x, y: LANTERN.y, reach: 1500, power: 1, color: LAMPLIGHT });
+      if (lamp.power > 0.01 && this.view.isVisible(lamp.x - 1500, 3600))
+        lights.push({
+          x: lamp.x + LANTERN.x,
+          y: LANTERN.y,
+          reach: 1500,
+          power: lamp.power,
+          color: LAMPLIGHT,
+        });
+    for (const { glow, x, dir } of game.snuffers)
+      if (glow > 0.02) lights.push({ x: x + dir * 280, y: -860, reach: 900, power: glow, color: LAMPLIGHT });
     for (const { x, power } of this.burningCandles(game))
       lights.push({ x, y: -330, reach: 1150, power, color: FIRELIGHT });
     for (const { x, power } of this.burningFires(game))

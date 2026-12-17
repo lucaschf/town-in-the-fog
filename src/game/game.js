@@ -97,6 +97,7 @@ export class Game {
     for (const lamp of level.lamps) {
       lamp.lit = lamp.startsLit && lamp.x >= checkpoint.x - 3000;
       lamp.justLit = false;
+      lamp.power = lamp.lit ? 1 : 0;
     }
 
     /** Brightness of each chalk mark, 0 to 1. */

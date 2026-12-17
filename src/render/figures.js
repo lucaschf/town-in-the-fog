@@ -56,16 +56,41 @@ export class Figures {
     }
   }
 
+  /** Where the light he took burns, inside his bell, or null. */
+  litBell(snuffer) {
+    const { bell } = snufferFrames[snuffer.frame];
+    if (!bell || snuffer.glow <= 0) return null;
+    const { texture, size, anchor, x, y, dir } = this.placeSnuffer(snuffer);
+    return {
+      x: x + (bell[0] - texture.width * anchor) * size * dir,
+      y: y - (texture.height - bell[1]) * size,
+    };
+  }
+
   drawSnufferEyes(game) {
     const { gl, scale, shapes } = this.view;
     for (const snuffer of game.snuffers) {
       const { texture, size, anchor, x, y, dir } = this.placeSnuffer(snuffer);
       const angry = snuffer.isAggressive;
+      const bell = this.litBell(snuffer);
+      if (bell) {
+        gl.spot(shapes.halo, bell.x, bell.y, 260 * scale, rgb('#a8b450'), 0.75 * snuffer.glow);
+        gl.spot(shapes.disc, bell.x, bell.y, 20 * scale, rgb('#f3ffb0'), snuffer.glow);
+      }
       for (const [eyeX, eyeY] of snufferFrames[snuffer.frame].eyes) {
         const sx = x + (eyeX - texture.width * anchor) * size * dir;
         const sy = y - (texture.height - eyeY) * size;
         const glow = rgb(angry ? '#c8e650' : '#a8cf5a');
-        gl.spot(shapes.halo, sx, sy, (angry ? 80 : 55) * scale, glow, snuffer.opacity * (angry ? 0.6 : 0.5));
+        // They burn brighter as he takes a light in.
+        const fed = snuffer.glow * (1 - snuffer.glow) * 4;
+        gl.spot(
+          shapes.halo,
+          sx,
+          sy,
+          ((angry ? 80 : 55) + 50 * fed) * scale,
+          glow,
+          snuffer.opacity * (angry ? 0.6 : 0.5 + 0.3 * fed),
+        );
         gl.spot(shapes.disc, sx, sy, (angry ? 10 : 7) * scale, rgb('#f4ffc0'), snuffer.opacity);
       }
     }

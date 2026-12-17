@@ -1,4 +1,5 @@
 import { Game } from '../game.js';
+import { approach } from '../math.js';
 import {
   BOOTH_X,
   DIARY_X,
@@ -52,7 +53,8 @@ export class Town extends Game {
     this.gate3 = flags.gate3Open ? 1 : 0;
 
     if (flags.snufferArrived) {
-      for (const lamp of level.lamps) if (lamp.x > 9000 && lamp.x < 13000) lamp.lit = false;
+      for (const lamp of level.lamps)
+        if (lamp.x > 9000 && lamp.x < 13000) Object.assign(lamp, { lit: false, power: 0 });
       this.snuffers.push(new Snuffer({ id: 1, x: 9800, from: 8900, to: 14000, dir: 1 }));
     }
     if (flags.gate1Open && checkpoint.stage < Stage.YARD) this.addMarketSnuffer();
@@ -250,6 +252,8 @@ export class Town extends Game {
   stepCreatures(dt) {
     const { heroine } = this;
     this.threatDistance = Infinity;
+    for (const lamp of level.lamps)
+      lamp.power = approach(lamp.power, lamp.lit ? 1 : 0, dt * (lamp.lit ? 3 : 9));
     // The ones she left far behind cannot come after her.
     this.snuffers = this.snuffers.filter((s) => s.isChase || heroine.x < s.to + 3500);
     for (const snuffer of this.snuffers) {
@@ -261,8 +265,8 @@ export class Town extends Game {
     if (!chaser) return;
     for (const lamp of level.lamps) {
       if (lamp.lit && lamp.x < chaser.x + 200 && lamp.x > CHASE - 2000) {
-        lamp.lit = false;
-        this.emit('lampOut', { x: lamp.x });
+        // No time for the gesture: the light leaves the lamp and goes after him.
+        chaser.takeLight(lamp, this);
       }
     }
     // He never crosses the cemetery gate.
