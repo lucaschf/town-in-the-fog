@@ -1,8 +1,9 @@
 import { approach, clamp } from '../math.js';
+import { patrol } from '../patrol.js';
 
 const { abs, floor, min, sign } = Math;
 
-const PATROL_SPEED = 340;
+const PATROL_SPEED = 370;
 const CHECK_SPEED = 700;
 const HUNT_SPEED = 1300;
 /** Inside this part of the reach of a wave he knows exactly where it came from. */
@@ -32,6 +33,8 @@ export class Attendant {
     this.wadeTimer = 0;
     /** Seconds he has stood at the end of his round. */
     this.pause = 0;
+    /** After a shock no cable hurts him again until he is out of its reach. Without it a cable would hold him for good. */
+    this.isNumb = false;
     /** He felt the gasp inside the locker. */
     this.knowsHiding = false;
     this.frame = 'stand';
@@ -84,6 +87,7 @@ export class Attendant {
   shock(game) {
     if (this.isStunned) return;
     this.setState('stunned');
+    this.isNumb = true;
     this.knowsHiding = false;
     game.emit('shocked', { x: this.x });
   }
@@ -140,15 +144,11 @@ export class Attendant {
         }
         return 0;
       default:
-        if (this.x <= this.from) this.dir = 1;
-        if (this.x >= this.to) this.dir = -1;
-        // He stops at each end and lets the water go still.
-        if (this.x <= this.from + 5 || this.x >= this.to - 5) {
-          this.pause += dt;
-          if (this.pause < 1.4) return 0;
-        } else this.pause = 0;
-        // He knows the cables by heart, and waits for them. After her he forgets about everything else.
-        return game.canCross(this.x, this.dir, PATROL_SPEED) ? this.dir * PATROL_SPEED : 0;
+        // He stops at each end and lets the water go still. He knows the cables by heart, and waits for them.
+        // After her he forgets about everything else.
+        return game.canCross(this.x, this.dir, PATROL_SPEED)
+          ? patrol(this, dt, game.heroine, { speed: PATROL_SPEED, stop: 1.4 })
+          : 0;
     }
   }
 

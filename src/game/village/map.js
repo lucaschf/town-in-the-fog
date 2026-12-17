@@ -93,7 +93,8 @@ mailbox(VILLAGE + 2350);
 shed(VILLAGE + 2950);
 export const POST_OFFICE = VILLAGE + 3400;
 building('post-office', POST_OFFICE, ROOF);
-deck(VILLAGE + 2700, POST_OFFICE + 1750);
+// As far as the mailbox, so the first letter can be delivered without a trail.
+deck(VILLAGE + 2420, POST_OFFICE + 1750);
 export const LETTERS_X = POST_OFFICE + 780;
 building('inn', VILLAGE + 5300, 1900, false);
 deck(VILLAGE + 5650, VILLAGE + 6450);

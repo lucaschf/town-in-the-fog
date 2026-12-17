@@ -123,7 +123,7 @@ desk(4450);
 
 // ---------------------------------------------------------------- 2. The corridor
 export const CORRIDOR_BASIN = basin(CORRIDOR, CORRIDOR + 8000, 125);
-export const FIRST_PATROL = [CORRIDOR + 1700, CORRIDOR + 7200];
+export const FIRST_PATROL = [CORRIDOR + 1700, CORRIDOR + 5300];
 flasks(CORRIDOR - 130);
 locker(CORRIDOR + 1000);
 desk(CORRIDOR + 2450);

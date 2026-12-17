@@ -107,7 +107,7 @@ export class Laboratory extends Game {
     this.attendants = [];
     const add = (basin, [from, to], x, dir = 1) =>
       this.attendants.push(new Attendant({ basin: level.basins[basin], from, to, x, dir }));
-    if (stage === Stage.CORRIDOR && !flags.valve0) add(CORRIDOR_BASIN, FIRST_PATROL, CORRIDOR + 5200, -1);
+    if (stage === Stage.CORRIDOR && !flags.valve0) add(CORRIDOR_BASIN, FIRST_PATROL, CORRIDOR + 5000, -1);
     if (stage === Stage.WARD || stage === Stage.HAS_BADGE) add(WARD_BASIN, WARD_PATROL, WARD + 7000, -1);
     if (stage === Stage.PUMPS && !flags.door3) add(PUMP_BASIN, PUMP_PATROL, PUMPS + 6200, -1);
     if (stage === Stage.TANK) add(TANK_BASIN, TANK_PATROL, TANK_LEFT + 2600, -1);
@@ -196,7 +196,8 @@ export class Laboratory extends Game {
     return level.cables.every((cable) => {
       const edge = dir > 0 ? cable.from : cable.to;
       const ahead = (edge - x) * dir;
-      if (ahead < 0 || ahead > 60) return true;
+      // Far enough to stop in time when he is in a hurry.
+      if (ahead < 0 || ahead > 130) return true;
       const t = (this.clock + cable.phase) % CABLE_PERIOD;
       return t + (cable.to - cable.from + 80) / speed < CABLE_PERIOD - CABLE_LIVE;
     });
@@ -213,6 +214,11 @@ export class Laboratory extends Game {
     return zones.filter(({ from, to }) => level.depthAt((from + to) / 2) > 20);
   }
 
+  /** Whether a cable or a cabinet can reach a place, live or not. */
+  isUnderCurrent(x) {
+    return [...level.cables, ...level.switches].some(({ from, to }) => x > from && x < to);
+  }
+
   stepCurrent(dt) {
     const { heroine } = this;
     for (const cable of level.cables) {
@@ -226,12 +232,16 @@ export class Laboratory extends Game {
       if (time <= SWITCH_DELAY && time + dt > SWITCH_DELAY) this.emit('zap', { x: level.switches[i].x });
       return time + dt;
     });
-    for (const { from, to } of this.liveZones) {
-      for (const attendant of this.attendants)
-        if (attendant.x > from && attendant.x < to && !attendant.isStunned) {
-          attendant.shock(this);
-          this.message('stunned');
-        }
+    for (const attendant of this.attendants)
+      if (!attendant.isStunned && !this.isUnderCurrent(attendant.x)) attendant.isNumb = false;
+    for (const zone of this.liveZones) {
+      const { from, to } = zone;
+      for (const attendant of this.attendants) {
+        if (attendant.x < from || attendant.x > to || attendant.isStunned) continue;
+        if (attendant.isNumb && level.cables.includes(zone)) continue;
+        attendant.shock(this);
+        this.message('stunned');
+      }
       if (heroine.x > from && heroine.x < to && this.isInWater) heroine.faint('shocked');
     }
   }

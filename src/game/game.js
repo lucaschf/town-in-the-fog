@@ -106,6 +106,8 @@ export class Game {
     this.threatDistance = Infinity;
     /** Key of the note being read, if any. */
     this.openNote = null;
+    /** Seconds she has stood still, waiting for something. */
+    this.waitTime = 0;
     this.prompt = null;
     this.endingTime = 0;
 
@@ -156,6 +158,21 @@ export class Game {
     this.checkpoint = { stage, x, y };
     this.faintsHere = 0;
     this.emit('checkpoint');
+  }
+
+  /**
+   * Whether she has been waiting and the way is clear: nobody close behind her, nobody near ahead. The clocks and
+   * the wind listen to it. Otherwise their rhythm and the round of a creature can miss each other for a minute.
+   */
+  get isReadyToGo() {
+    const { x } = this.heroine;
+    return (
+      this.waitTime > 2.5 &&
+      this.walkers.every(
+        (walker) =>
+          !walker.isAggressive && (walker.x < x - 300 || walker.x > x + (walker.dir > 0 ? 3300 : 5000)),
+      )
+    );
   }
 
   /** Whoever starts near her starts at the far end of the round instead, on the way back. */
@@ -331,7 +348,8 @@ export class Game {
     this.useBuffer = use && !this.wasUsing ? USE_BUFFER : this.useBuffer - dt;
     this.wasUsing = use;
     const isEarly = this.useBuffer > 0;
-    const pressed = this.prompt && (use || isEarly) && !(this.useHeld && this.useTime === 0 && !isEarly);
+    // Long jobs have nothing to run: they only advance while the key is down.
+    const pressed = this.prompt?.run && (use || isEarly) && !(this.useHeld && this.useTime === 0 && !isEarly);
     if (!pressed) {
       this.useTime = 0;
       this.useHeld = use;
@@ -378,6 +396,7 @@ export class Game {
     }
     if (!heroine.action) this.scareTimer = max(0, this.scareTimer - dt);
     heroine.step(dt, heroineInput);
+    this.waitTime = heroine.action || heroine.wish || this.handsBusy ? 0 : this.waitTime + dt;
     this.stepInteraction(dt, use);
 
     this.stepMarks(dt);

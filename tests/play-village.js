@@ -167,7 +167,13 @@ export function playVillage() {
   walkTo(LETTERS_X);
   use();
   hideAt(VILLAGE + 2950);
-  gustWithHim(1);
+  // The boards take no footprints, so he only has to be far enough away.
+  until(() => abs(nearest().x - heroine.x) > 1500, { down: true }, 40);
+  until(
+    () => game.flags.letter0,
+    () => (heroine.x > VILLAGE + 2490 ? { dir: -1 } : { use: true }),
+    12,
+  );
   work(level.mailboxes[0].x, () => game.flags.letter0);
   hideAt(VILLAGE + 2950);
   gustWithHim(-1);
@@ -195,7 +201,8 @@ export function playVillage() {
   runTo(FOREST + 5700);
   warmUp(FOREST + 5900);
   // The ice and the boards after it take no footprints, so there is no need for a gust here.
-  until(() => nearest().x - heroine.x > 3500 && nearest().dir > 0, { use: true }, 60);
+  const second = () => game.postmen.at(-1);
+  until(() => second().x - heroine.x > 3500 && second().dir > 0, { use: true }, 60);
   runTo(FOREST + 8700);
   hideAt(FOREST + 8900);
   gustWithHim(-1);

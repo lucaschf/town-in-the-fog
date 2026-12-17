@@ -1,8 +1,9 @@
 import { approach, clamp } from '../math.js';
+import { patrol } from '../patrol.js';
 
 const { abs, floor, min, sign } = Math;
 
-const PATROL_SPEED = 350;
+const PATROL_SPEED = 400;
 const CHECK_SPEED = 760;
 const HUNT_SPEED = 1480;
 /** Inside this part of the reach of a noise she knows exactly where it came from. */
@@ -138,14 +139,8 @@ export class Housekeeper {
         if (music === null) this.setState('search');
         return towards(CHECK_SPEED);
       default:
-        if (this.x <= this.from) this.dir = 1;
-        if (this.x >= this.to) this.dir = -1;
         // She stops at each end to listen to the house.
-        if (this.x <= this.from + 5 || this.x >= this.to - 5) {
-          this.pause += dt;
-          if (this.pause < 1.3) return 0;
-        } else this.pause = 0;
-        return this.dir * PATROL_SPEED;
+        return patrol(this, dt, game.heroine, { speed: PATROL_SPEED, stop: 1.3 });
     }
   }
 

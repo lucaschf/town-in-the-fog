@@ -134,7 +134,7 @@ export function playLaboratory({ ending = 'dawn' } = {}) {
   until(() => isCalm() && him().x < CORRIDOR + 3200 && him().dir > 0, {}, 60);
   hideAt(CORRIDOR + 1000);
   letHimPass(1);
-  until(() => him().x > CORRIDOR + 6000, { down: true }, 60);
+  until(() => him().x > CORRIDOR + 4300, { down: true }, 60);
   walkTo(CORRIDOR + 2450);
   // On the desk he goes by without noticing.
   until(() => isCalm() && him().x < heroine.x - 700, {}, 60);

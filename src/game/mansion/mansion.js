@@ -36,6 +36,8 @@ const NOISE = {
 /** All the clocks strike together. While a near one strikes, nobody can hear her. */
 export const CLOCK_PERIOD = 12;
 export const STRIKE_TIME = 3;
+/** The soonest the next strike can come, see `isReadyToGo`. */
+const EARLY_STRIKE = 4;
 const CLOCK_REACH = 2700;
 
 const RECORD_TIME = 16;
@@ -263,6 +265,7 @@ export class Mansion extends Game {
   stepClocks(dt) {
     const wasStriking = this.isStriking;
     this.clockTime += dt;
+    if (this.clockTime > EARLY_STRIKE && this.isReadyToGo) this.clockTime = CLOCK_PERIOD;
     if (this.clockTime >= CLOCK_PERIOD) this.clockTime -= CLOCK_PERIOD;
     if (this.checkpoint.stage === Stage.CHASE || wasStriking || !this.isStriking) return;
     const clock = level.clocks.reduce((a, b) =>

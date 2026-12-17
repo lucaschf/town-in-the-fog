@@ -1,8 +1,9 @@
 import { approach, clamp } from '../math.js';
+import { patrol } from '../patrol.js';
 
 const { abs, floor, max, min, sign } = Math;
 
-const PATROL_SPEED = 360;
+const PATROL_SPEED = 400;
 const TRACK_SPEED = 980;
 const CHARGE_SPEED = 1500;
 /** How close a footprint has to be for him to catch the scent, and to follow the trail from one to the next. */
@@ -155,13 +156,7 @@ export class Postman {
 
   patrol(dt, game) {
     if (this.catchScent(game)) return 0;
-    if (this.x <= this.from) this.dir = 1;
-    if (this.x >= this.to) this.dir = -1;
-    if (this.x <= this.from + 5 || this.x >= this.to - 5) {
-      this.pause += dt;
-      if (this.pause < 1.3) return 0;
-    } else this.pause = 0;
-    return this.dir * PATROL_SPEED;
+    return patrol(this, dt, game.heroine, { speed: PATROL_SPEED, stop: 1.3 });
   }
 
   catchScent(game) {

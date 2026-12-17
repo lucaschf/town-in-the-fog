@@ -36,7 +36,7 @@ const SHED = level.hidingSpots[0].x;
 test('level 4 can be finished from start to end', () => {
   const { game, time } = playVillage();
   assert.equal(game.faints, 0);
-  assert.ok(time > 240);
+  assert.ok(time > 150);
 });
 
 test('every objective, prompt, note and message of level 4 has a text', () => {

@@ -340,13 +340,13 @@ export class Heroine {
     this.jumpBuffer = 0;
     this.coyoteTimer = 0;
     this.vy = -JUMP_SPEED;
+    // The jump came a moment too late, and still carries her as if it had not.
+    if (this.bump) this.vx = this.bump.facing * this.bump.speed;
+    this.bump = null;
     this.isLeaping = abs(this.vx) > LEAP_SPEED;
     this.isSteppingDown = false;
     this.grounded = false;
     this.squashVelocity = 1.4;
-    // The jump came a moment too late, and still carries her as if it had not.
-    if (this.bump) this.vx = this.bump.facing * this.bump.speed;
-    this.bump = null;
     this.game.emit('jump');
   }
 

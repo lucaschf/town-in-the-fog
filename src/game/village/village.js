@@ -30,6 +30,8 @@ export const Stage = { START: 0, VILLAGE: 1, LETTERS: 2, RIVER: 3, FOREST: 4, CH
 export const PRINT_LIFE = 26;
 export const GUST_PERIOD = 17;
 export const GUST_TIME = 4.2;
+/** The soonest the next howl can come after a gust, see `isReadyToGo`. */
+const EARLY_GUST = 2;
 /** The howl that comes before the gust. */
 const GUST_WARNING = 1.6;
 
@@ -141,10 +143,12 @@ export class Village extends Game {
 
   stepWeather(dt) {
     this.clock += dt;
+    const start = GUST_PERIOD - GUST_TIME;
+    if (this.gustTime > EARLY_GUST && this.gustTime < start - GUST_WARNING && this.isReadyToGo)
+      this.gustTime = start - GUST_WARNING;
     const before = this.gustTime;
     this.gustTime += dt;
-    const start = GUST_PERIOD - GUST_TIME;
-    const crossed = (time) => before < time && this.gustTime >= time;
+    const crossed = (time) => before <= time && this.gustTime >= time;
     if (crossed(start - GUST_WARNING)) this.emit('howl');
     if (crossed(start)) this.emit('gust');
     if (this.gustTime >= GUST_PERIOD) this.gustTime -= GUST_PERIOD;
