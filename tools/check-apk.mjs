@@ -54,7 +54,43 @@ if (picture) await device.screenshot({ path: picture });
 console.log('picture taken');
 assert(after > before + 100, 'the pad must move her');
 
-await device.shell('input keyevent BACK');
+const focus = async (w) =>
+  console.log(
+    w,
+    String(await device.shell('dumpsys window | grep -E "mCurrentFocus|mFocusedApp"')).replace(/\s+/g, ' '),
+  );
+await focus('before');
+await page.evaluate(() => {
+  const t = window.townInTheFog,
+    g = t.goBack;
+  window.calls = 0;
+  t.goBack = () => {
+    window.calls++;
+    return g();
+  };
+});
+const state = async (w) =>
+  console.log(
+    w,
+    JSON.stringify(
+      await page.evaluate(() => ({
+        calls: window.calls,
+        open: document.querySelector('#menu').open,
+        note: window.townInTheFog.game.openNote,
+        title: document.querySelector('#title').className,
+        hidden: document.hidden,
+        focus: document.hasFocus(),
+      })),
+    ),
+  );
+await state('s0');
+await device.shell('input keyevent 4');
+await new Promise((r) => setTimeout(r, 4000));
+await state('s1');
+await focus('after');
+await device.shell('input keyevent 4');
+await new Promise((r) => setTimeout(r, 4000));
+await state('s2');
 await page.waitForFunction(() => document.querySelector('#menu').open);
 console.log('the back button pauses');
 assert.deepEqual(errors, []);
