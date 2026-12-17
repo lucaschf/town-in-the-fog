@@ -65,6 +65,22 @@ for (const Level of LEVELS) {
   });
 }
 
+for (const Level of LEVELS)
+  test(`${Level.name}: her feet never go into the floor when she climbs`, () => {
+    for (const solid of obstacles(new Level(), 0, 600))
+      for (const run of [false, true])
+        for (const jumps of [false, true]) {
+          const game = before(Level, solid, 420);
+          let lowest = 0;
+          play(game, 3, (t) => {
+            // Further on there may be a hole, and falling into it is fine.
+            if (game.heroine.x < solid.x1 + 200) lowest = Math.max(lowest, game.heroine.y);
+            return { dir: 1, run, jump: jumps && t % 0.5 < 0.2 };
+          });
+          assert.ok(lowest <= 1, `${lowest} below the floor at ${solid.x0} (${solid.top} high)`);
+        }
+  });
+
 test('the level has something to walk over in every place', () => {
   for (const Level of LEVELS) assert.ok(obstacles(new Level(), 0, 440).length > 0, Level.name);
 });

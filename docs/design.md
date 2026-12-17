@@ -160,7 +160,7 @@ The same two signs in every level tell what holds her from what is only scenery:
 
 Going over things:
 
-- up to her hip (235 units) she walks or runs up without a jump, and steps down without floating or making noise
+- up to her hip (235 units) she walks up with one foot on the edge, or hops over it running, without a jump, and steps down without floating or making noise
 - up to her chest, one press of jump next to it is enough, even without a direction. Holding the direction carries her on
 - after half a second against something higher, the screen says which key climbs it
 - running, she goes over in half the time and keeps most of her speed. A well-timed jump keeps all of it
