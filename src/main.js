@@ -1,8 +1,8 @@
 import './style.css';
 import { GameAudio } from './audio/audio.js';
-import { Game } from './game/game.js';
-import { level } from './game/level1.js';
+import { Cemetery } from './game/cemetery/cemetery.js';
 import { clamp } from './game/math.js';
+import { Town } from './game/town/town.js';
 import { loadAssets } from './render/assets.js';
 import { Gl } from './render/gl.js';
 import { Renderer } from './render/renderer.js';
@@ -20,7 +20,6 @@ const isTouch = matchMedia('(hover: none)').matches;
 document.body.classList.toggle('touch', isTouch);
 
 const gl = new Gl(find('#screen'));
-const game = new Game();
 const audio = new GameAudio();
 const controls = new Controls();
 const hud = new Hud(strings);
@@ -30,10 +29,19 @@ let renderer = null;
 let playing = false;
 let cutCamera = true;
 let showCollision = false;
-const savedGame = loadSave();
 
-function play(save = null) {
-  writeSave(save);
+/** In the order they are played. */
+const LEVELS = { town: Town, cemetery: Cemetery };
+const levelNames = Object.keys(LEVELS);
+let levelName = levelNames[0];
+let game = new LEVELS[levelName]();
+
+function play(name = levelName, save = null) {
+  if (name !== levelName) {
+    levelName = name;
+    game = new LEVELS[name]();
+  }
+  writeSave(name, save);
   game.start(save);
   game.events.length = 0;
   cutCamera = true;
@@ -50,11 +58,15 @@ function play(save = null) {
 function showEnding() {
   playing = false;
   controls.enabled = false;
+  const next = levelNames[levelNames.indexOf(levelName) + 1];
+  find('#next').hidden = !next;
+  find('#ending h1').textContent = strings.endings[levelName].title;
+  find('#ending-text').textContent = strings.endings[levelName].body;
   find('#result').textContent = strings.ui.result(
     game.time,
     game.faints,
     game.marksFound,
-    level.marks.length,
+    game.level.marks.length,
   );
   find('#ending').classList.add('visible');
 }
@@ -65,8 +77,8 @@ function handleEvent({ name, data }) {
 
   if (name === 'message') hud.showMessage(data);
   else if (name === 'hint') hud.showHint(data);
-  else if (name === 'checkpoint') writeSave(game.save());
-  else if (name === 'ending') writeSave(null);
+  else if (name === 'checkpoint') writeSave(levelName, game.save());
+  else if (name === 'ending') writeSave(levelName, null);
   else if (name === 'respawn') {
     cutCamera = true;
     for (const snuffer of game.snuffers) snuffer.opacity = 1;
@@ -120,10 +132,15 @@ function loop(now) {
   meter.add(frameTime, performance.now() - started);
 }
 
-find('#start').addEventListener('click', () => play());
+for (const button of document.querySelectorAll('[data-play]'))
+  button.addEventListener('click', () => play(button.dataset.play));
+for (const button of document.querySelectorAll('[data-continue]')) {
+  const name = button.dataset.continue;
+  button.hidden = !loadSave(name);
+  button.addEventListener('click', () => play(name, loadSave(name)));
+}
 find('#again').addEventListener('click', () => play());
-find('#continue').addEventListener('click', () => play(savedGame));
-find('#continue').hidden = !savedGame?.checkpoint;
+find('#next').addEventListener('click', () => play(levelNames[levelNames.indexOf(levelName) + 1]));
 find('#note').addEventListener('click', () => (game.openNote = null));
 find('#sound').addEventListener('click', ({ currentTarget }) => {
   currentTarget.textContent = audio.toggleMute() ? strings.ui.soundOn : strings.ui.soundOff;
@@ -141,7 +158,7 @@ try {
     loading.textContent = done < total ? strings.ui.loading(done, total) : '';
   });
   renderer = new Renderer(gl, assets);
-  find('#start').disabled = false;
+  for (const button of document.querySelectorAll('#title .button')) button.disabled = false;
   requestAnimationFrame(loop);
 } catch (error) {
   console.error(error);
@@ -150,7 +167,9 @@ try {
 
 // Hooks for the browser checks in tools/screenshots.mjs.
 window.townInTheFog = {
-  game,
+  get game() {
+    return game;
+  },
   play,
   isReady: () => renderer !== null,
   pause: () => (paused = true),

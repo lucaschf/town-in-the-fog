@@ -1,30 +1,39 @@
 import heroineFrames from './heroine-frames.json';
+import mournerFrames from './mourner-frames.json';
 import snufferFrames from './snuffer-frames.json';
 
 const ART = [
   'apartments',
   'barrels',
   'barricade',
-  'bush',
+  'bell-tower',
   'bus-stop',
+  'bush',
+  'candles',
+  'cemetery-far',
   'cemetery-gate',
+  'cemetery-ground',
+  'chapel',
   'cinema',
+  'coffin',
+  'crank',
   'crates',
+  'crypt',
+  'dead-tree',
   'dumpster',
   'fuse',
   'fuse-box',
   'gate',
   'grocery',
+  'ground',
   'handcart',
+  'hotel',
+  'houses',
   'key',
   'ladder',
   'lamp-heap',
   'lever-off',
   'lever-on',
-  'note',
-  'ground',
-  'hotel',
-  'houses',
   'mark-breath',
   'mark-hide',
   'mark-key',
@@ -33,20 +42,27 @@ const ART = [
   'mark-twelve',
   'mark-two',
   'mark-warning',
+  'mourner-face',
+  'niches',
+  'note',
   'notice-board',
   'pharmacy',
   'phone',
   'phone-booth',
-  'signal-bulbs',
   'police-station',
+  'sarcophagus',
+  'signal-bulbs',
   'sky',
   'snuffer-face',
   'street-lamp',
+  'tombstone',
+  'tombstones',
   'tram',
   'tram-depot',
   'truck',
+  'winch',
 ];
-const TILED = new Set(['ground', 'houses']);
+const TILED = new Set(['ground', 'houses', 'cemetery-far', 'cemetery-ground']);
 
 const base = import.meta.env.BASE_URL;
 
@@ -60,10 +76,11 @@ const loadImage = (url) =>
 
 /** Loads every image and uploads it to the GPU, so nothing stalls during play. */
 export async function loadAssets(gl, onProgress) {
-  const assets = { art: {}, heroine: {}, snuffer: {} };
+  const assets = { art: {}, heroine: {}, mourner: {}, snuffer: {} };
   const jobs = [
     ...ART.map((name) => ['art', name, `${base}art/${name}.webp`]),
     ...Object.keys(heroineFrames).map((name) => ['heroine', name, `${base}sprites/heroine/${name}.webp`]),
+    ...Object.keys(mournerFrames).map((name) => ['mourner', name, `${base}sprites/mourner/${name}.webp`]),
     ...Object.keys(snufferFrames).map((name) => ['snuffer', name, `${base}sprites/snuffer/${name}.webp`]),
   ];
   let done = 0;
@@ -73,7 +90,9 @@ export async function loadAssets(gl, onProgress) {
       onProgress(++done, jobs.length);
     }),
   );
+  // Some statues are only scenery.
+  assets.art['mourner-weep'] = assets.mourner.weep;
   return assets;
 }
 
-export { heroineFrames, snufferFrames };
+export { heroineFrames, mournerFrames, snufferFrames };

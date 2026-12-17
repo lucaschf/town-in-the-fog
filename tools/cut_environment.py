@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHEETS = ROOT / "art/environment"
 ART = ROOT / "public/art"
 SNUFFER = ROOT / "public/sprites/snuffer"
+MOURNER = ROOT / "public/sprites/mourner"
 SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 
 # Objects from left to right, the top row first. None is a drawing the game does not use.
@@ -25,6 +26,7 @@ PROPS_1 = ["street-lamp", "phone-booth", "bus-stop", "fuse-box", "dumpster", "cr
 PROPS_2 = ["gate", "cemetery-gate", "barricade", "truck", "barrels", "notice-board"]
 PROPS_3 = ["tram", "tram-depot", "lamp-heap", "handcart"]
 ITEMS = ["fuse", "key", "note", "phone", "lever", "signal-bulbs"]
+CEMETERY_PROPS = ["tombstone", "tombstones", "sarcophagus", "dead-tree", "coffin", "winch", "candles", "crank"]
 
 # Chalk signs, white on black.
 MARKS = ["warning", "hide", "breath", "key", "lure", "two", "line", "twelve"]
@@ -77,21 +79,33 @@ def cut_objects(sheet, names, folder=ART, rows=1):
         save(folder, name, cutout[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1])
 
 
-def cut_houses():
-    image = read_cutout("houses")
+def cut_far_layer(name):
+    image = read_cutout(name)
     rows = np.where(image[..., 3].max(1) > 40)[0]
-    save(ART, "houses", image[rows.min() : rows.max() - 6])
+    save(ART, name, image[rows.min() : rows.max() - 6])
 
 
-def cut_ground(blend=90):
-    """The street repeats, so its right edge is blended into the left one."""
-    image = read_cutout("ground")
+def cut_ground(name, blend=90):
+    """The ground repeats, so its right edge is blended into the left one."""
+    image = read_cutout(name)
     first = np.where((image[..., 3] > 200).mean(1) > 0.9)[0][0]
     image = image[first - 26 :].astype(float)
     fade = np.linspace(0, 1, blend)[None, :, None]
     tile = image[:, :-blend].copy()
     tile[:, :blend] = image[:, -blend:] * (1 - fade) + image[:, :blend] * fade
-    save(ART, "ground", tile.astype(np.uint8), 88)
+    save(ART, name, tile.astype(np.uint8), 88)
+
+
+def cut_far_seam(name, blend=70):
+    """Like cut_far_layer, for a layer whose edges do not match."""
+    image = read_cutout(name)
+    rows = np.where(image[..., 3].max(1) > 40)[0]
+    # The lowest part is plain earth, and the street hides it anyway.
+    image = image[rows.min() : rows.min() + int(0.78 * (rows.max() - rows.min()))].astype(float)
+    fade = np.linspace(0, 1, blend)[None, :, None]
+    tile = image[:, :-blend].copy()
+    tile[:, :blend] = image[:, -blend:] * (1 - fade) + image[:, :blend] * fade
+    save(ART, name, tile.astype(np.uint8))
 
 
 def rotated(pixels, pivot, degrees, radius):
@@ -144,9 +158,9 @@ def cut_ladder():
     save(ART, "ladder", image[top : round(top + 6 * period), left:right])
 
 
-def cut_face():
-    """Close-up shown when he catches her. Its edges fade to black in the drawing."""
-    Image.fromarray(read_rgb("snuffer-face")).save(ART / "snuffer-face.webp", quality=88, method=5)
+def cut_face(name):
+    """Close-up shown when a creature catches her. Its edges fade to black in the drawing."""
+    Image.fromarray(read_rgb(name)).save(ART / f"{name}.webp", quality=88, method=5)
 
 
 def cut_marks():
@@ -190,9 +204,15 @@ def main():
     cut_items()
     cut_ladder()
     cut_marks()
-    cut_face()
-    cut_houses()
-    cut_ground()
+    cut_face("snuffer-face")
+    cut_face("mourner-face")
+    cut_far_layer("houses")
+    cut_far_seam("cemetery-far")
+    cut_ground("ground")
+    cut_ground("cemetery-ground")
+    cut_objects("cemetery-buildings", ["crypt", "chapel", "niches", "bell-tower"])
+    cut_objects("cemetery-props", CEMETERY_PROPS, rows=2)
+    cut_objects("mourner", ["weep", "peek", "walk", "lunge"], MOURNER)
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)
 
     cut_objects("snuffer-1", ["glide-0", "glide-1", "snuff", None], SNUFFER)

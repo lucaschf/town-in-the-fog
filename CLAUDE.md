@@ -21,6 +21,10 @@ npm run screenshots -- --collision   # solids outlined over the art
 
 If Playwright has no browser, look for one in `/opt/pw-browsers` and pass it as `CHROMIUM_PATH`.
 
+## Adding a level
+
+Each level is a folder in `src/game`: `map.js` fills a `Level` with scenery, solids and zones, and a class that extends `Game` adds its creatures, interactions and script. `src/game/game.js` lists what a level can define. Register the class in `LEVELS` in `src/main.js`, and write a bot in `tests/play-<level>.js` that finishes it.
+
 ## Conventions
 
 - Units: the heroine is 650 units tall. x grows right, **y grows down**, the street is y = 0. Level data uses heights above the street, so a height `h` is drawn at y = `-h`.
@@ -33,7 +37,7 @@ If Playwright has no browser, look for one in `/opt/pw-browsers` and pass it as 
 
 1. `npm test`, `npm run format:check` and `npm run build` pass.
 2. For anything visible, take screenshots and look at them.
-3. If the level's timing changed on purpose, update the bot in `tests/playthrough.js`. It must finish the level.
+3. If the level's timing changed on purpose, update its bot in `tests/play-*.js`. It must finish the level.
 
 ## Decisions already made with Lucas
 

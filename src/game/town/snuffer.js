@@ -1,5 +1,4 @@
-import { isCovered, level } from './level1.js';
-import { approach, clamp } from './math.js';
+import { approach, clamp } from '../math.js';
 
 const { abs, min, sign } = Math;
 
@@ -93,7 +92,7 @@ export class Snuffer {
     const offset = heroine.x - this.x;
     const inFront = offset * this.dir > 0;
     const range = inFront ? (lightOn ? 2300 : 850) : lightOn ? 900 : 260;
-    return abs(offset) < range && !isCovered(this.x, heroine.x, heroine.y);
+    return abs(offset) < range && !game.level.isCovered(this.x, heroine.x, heroine.y);
   }
 
   stepStealth(dt, game) {
@@ -172,12 +171,12 @@ export class Snuffer {
         if (this.stateTime > 2) this.setState('patrol');
         return null;
       default:
-        return this.patrol();
+        return this.patrol(game.level);
     }
   }
 
-  patrol() {
-    const lamp = this.nearestLitLamp();
+  patrol(level) {
+    const lamp = this.nearestLitLamp(level);
     if (lamp) {
       const side = sign(lamp.x - this.x) || 1;
       const goal = { x: lamp.x - side * 230, speed: lamp.justLit ? FRESH_LAMP_SPEED : LAMP_SPEED };
@@ -198,7 +197,7 @@ export class Snuffer {
     return goal;
   }
 
-  nearestLitLamp() {
+  nearestLitLamp(level) {
     const inArea = level.lamps.filter((l) => l.lit && l.x > this.from - 400 && l.x < this.to + 700);
     return inArea.reduce((best, l) => (!best || abs(l.x - this.x) < abs(best.x - this.x) ? l : best), null);
   }

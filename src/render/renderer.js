@@ -1,26 +1,13 @@
-import { items } from '../game/game.js';
 import { RUNG } from '../game/heroine.js';
-import {
-  GATE_1,
-  GATE_2,
-  GATE_3,
-  LEVEL_END,
-  PANEL_X,
-  floorAt,
-  isDark,
-  isPit,
-  level,
-  line3Lamps,
-} from '../game/level1.js';
+import { isPit } from '../game/level.js';
 import { clamp, smoothstep } from '../game/math.js';
-import { heroineFrames, snufferFrames } from './assets.js';
+import { heroineFrames, mournerFrames, snufferFrames } from './assets.js';
 import { BEAM_ORIGIN, createGeneratedTextures } from './generated-textures.js';
 import { rgb } from './gl.js';
 
 const { exp, max, min, round, sin } = Math;
 
 const BLACK = rgb('#010607');
-const FOG = rgb('#8cc48f');
 const MOONLIGHT = [0.82, 1, 0.6];
 /** The ladder art holds six rungs. The first rung of every ladder is at this height. */
 const LADDER_RUNGS = 6;
@@ -29,17 +16,39 @@ const FIRST_RUNG = 43.5;
 const WATCHER = [0.16, 0.2, 0.2];
 const EYES = rgb('#cfe0a8');
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Units per pixel of the mourner art. */
+const MOURNER_SCALE = 1.32;
+const WATER = rgb('#0c2a27');
+const WATER_LIGHT = rgb('#7fb6a0');
+/** Where the candles are on a rack: [x, height]. */
+const FLAMES = [
+  [-105, 478],
+  [-55, 496],
+  [0, 480],
+  [50, 500],
+  [100, 480],
+  [-105, 318],
+  [-50, 336],
+  [5, 318],
+  [60, 330],
+  [105, 316],
+  [-100, 160],
+  [-45, 182],
+  [10, 160],
+  [60, 176],
+  [105, 160],
+];
 const CHALK = rgb('#c9fff0');
 const CABLE_LIGHT = rgb('#8f8062');
 /** Height of the pick-ups, in units. */
-const ITEM_SIZE = { fuse: 130, key: 145, note: 120 };
+const ITEM_SIZE = { crank: 120, fuse: 130, key: 145, note: 120 };
 
 /** Units per pixel of the Snuffer art. */
 const SNUFFER_SCALE = 1.45;
 const GATE_HEIGHT = 1000;
 /** Where the lantern hangs, measured from `lamp.x` on the street. */
 const LANTERN = { x: 289, y: -826 };
-const LINE_3_HEIGHT = 1060;
+const CABLE_HEIGHT = 1060;
 
 export class Renderer {
   /** @param {import('./gl.js').Gl} gl */
@@ -88,7 +97,7 @@ export class Renderer {
   }
 
   moveCamera(dt, game, { cut = false } = {}) {
-    const { heroine, chaser } = game;
+    const { heroine, chaser, level } = game;
     const { camera, scale, width } = this;
     const staring = chaser?.state === 'stare' && chaser.stateTime < 1.05;
     const targetX = staring
@@ -101,7 +110,7 @@ export class Renderer {
       camera.y = targetY;
     }
     camera.x += (targetX - camera.x) * (1 - exp(-dt * (staring ? 4 : 5)));
-    camera.x = max((level.minX - 300) * scale, min(camera.x, (LEVEL_END + 900) * scale - width));
+    camera.x = max((level.minX - 300) * scale, min(camera.x, (level.maxX + 200) * scale - width));
     camera.y += (targetY - camera.y) * (1 - exp(-dt * 6));
   }
 
@@ -136,14 +145,18 @@ export class Renderer {
 
   draw(dt, game) {
     this.time += dt;
+    this.level = game.level;
     this.streetY = this.horizon + this.camera.y;
     this.gl.beginScene();
     this.drawBackground();
     this.drawWatchers(game);
     this.drawStreet(game);
     this.drawSnuffers(game);
+    this.drawMourners(game);
     this.drawHeroine(game);
-    for (const prop of level.props) if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+    for (const prop of this.level.props)
+      if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+    if (this.level.hasWater) this.drawWater();
     this.drawFog();
     this.drawLighting(dt, game);
     this.drawCaught(game);
@@ -153,11 +166,12 @@ export class Renderer {
     const { assets, camera, gl, height, scale, width } = this;
     const skyHeight = max(height * 1.18, (width * 1.12) / 1.5);
     const skyWidth = skyHeight * 1.5;
-    const progress = clamp(camera.x / (level.maxX * scale), 0, 1);
+    const progress = clamp(camera.x / (this.level.maxX * scale), 0, 1);
     const skyY = -height * 0.06 + camera.y * 0.05 - (skyHeight - height * 1.18) * 0.2;
-    gl.image(assets.art.sky, -(skyWidth - width) * progress, skyY, skyWidth, skyHeight);
+    const { far, fog, sky } = this.level.scenery;
+    gl.image(assets.art[sky], -(skyWidth - width) * progress, skyY, skyWidth, skyHeight);
 
-    const { houses } = assets.art;
+    const houses = assets.art[far];
     const housesHeight = 2350 * scale;
     const housesWidth = (housesHeight * houses.width) / houses.height;
     const offset = (camera.x * 0.35) / housesWidth;
@@ -165,16 +179,16 @@ export class Renderer {
     const bottom = top + housesHeight;
     gl.image(houses, 0, top, width, housesHeight, { uv: [offset, 0, offset + width / housesWidth, 1] });
     gl.image(this.shapes.verticalFade, 0, top + housesHeight * 0.3, width, housesHeight * 0.7, {
-      tint: FOG,
+      tint: rgb(fog),
       opacity: 0.69,
     });
-    if (bottom < height) this.rect(0, bottom - 1, width, height - bottom + 1, FOG);
+    if (bottom < height) this.rect(0, bottom - 1, width, height - bottom + 1, rgb(fog));
     this.rect(0, 0, width, height, rgb('#06201f'), 0.5);
   }
 
   drawStreet(game) {
     const { assets, gl, scale } = this;
-    for (const b of level.buildings) {
+    for (const b of this.level.buildings) {
       if (!this.isVisible(b.x, b.width)) continue;
       gl.image(
         assets.art[b.art],
@@ -185,19 +199,20 @@ export class Renderer {
       );
     }
     this.drawGround();
-    for (const ladder of level.ladders) this.drawLadder(ladder);
-    for (const prop of level.props) if (!prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
-    this.drawGate(GATE_1, game.gate1);
-    this.drawGate(GATE_2, game.gate2);
-    this.drawGate(GATE_3, game.gate3);
-    this.drawLine3();
-    for (const item of items) if (item.isVisible(game.flags)) this.drawItem(item);
-    for (const lamp of level.lamps) if (this.isVisible(lamp.x - 400, 1200)) this.drawLamp(lamp);
+    for (const ladder of this.level.ladders) this.drawLadder(ladder);
+    for (const prop of this.level.props)
+      if (!prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+    for (const gate of game.gates) this.drawGate(gate.x, gate.open);
+    if (this.level.cable) this.drawCable(this.level.cable);
+    if (game.coffins) this.drawCoffins(game);
+    for (const winch of game.winches ?? []) this.drawCrank(winch);
+    for (const item of game.items) this.drawItem(item);
+    for (const lamp of this.level.lamps) if (this.isVisible(lamp.x - 400, 1200)) this.drawLamp(lamp);
   }
 
   drawGround() {
     const { assets, camera, gl, height, scale, streetY, width } = this;
-    const { ground } = assets.art;
+    const ground = assets.art[this.level.scenery.ground];
     const size = 2.2 * scale;
     const tileWidth = ground.width * size;
     const tileHeight = ground.height * size;
@@ -205,7 +220,7 @@ export class Renderer {
     const top = streetY - 26 * size;
     if (top >= height) return;
 
-    for (const [start, end] of level.pits) {
+    for (const [start, end] of this.level.pits) {
       if (!this.isVisible(start, end - start)) continue;
       const x = this.screenX(start);
       const pitWidth = (end - start) * scale;
@@ -214,8 +229,8 @@ export class Renderer {
       this.rect(x, streetY + 325 * scale, pitWidth, height, BLACK);
     }
 
-    let start = level.minX - 4000;
-    for (const [pitStart, pitEnd] of [...level.pits, [level.maxX + 4000, null]]) {
+    let start = this.level.minX - 4000;
+    for (const [pitStart, pitEnd] of [...this.level.pits, [this.level.maxX + 4000, null]]) {
       const left = max(0, this.screenX(start));
       const right = min(width, this.screenX(pitStart));
       if (right > left) {
@@ -270,26 +285,27 @@ export class Renderer {
   }
 
   /** The cable that joins the three lamps to the panel. It shows which lamps matter. */
-  drawLine3() {
+  drawCable({ lamps, panelX }) {
     const { scale } = this;
-    const start = line3Lamps[0].x + 190;
-    if (!this.isVisible(start, PANEL_X - start)) return;
+    const start = lamps[0].x + 190;
+    if (!this.isVisible(start, panelX - start)) return;
     const thickness = max(2, 9 * scale);
-    const top = this.screenY(-LINE_3_HEIGHT);
-    const width = (PANEL_X - start) * scale;
+    const top = this.screenY(-CABLE_HEIGHT);
+    const width = (panelX - start) * scale;
     this.rect(this.screenX(start), top, width, thickness, BLACK, 0.9);
     this.rect(this.screenX(start), top, width, max(1, 2 * scale), CABLE_LIGHT, 0.8);
-    this.rect(this.screenX(PANEL_X), top, thickness, (LINE_3_HEIGHT - 625) * scale, BLACK, 0.9);
-    this.art('signal-bulbs', PANEL_X, 146, -608);
+    this.rect(this.screenX(panelX), top, thickness, (CABLE_HEIGHT - 625) * scale, BLACK, 0.9);
+    this.art('signal-bulbs', panelX, 146, -608);
   }
 
   /** One light over the panel for each lamp of the line, on while that lamp burns. */
-  drawLine3Lights(game) {
+  drawCableLights(game) {
     const { gl, scale, shapes } = this;
-    if (!this.isVisible(PANEL_X - 300, 600)) return;
-    line3Lamps.forEach((lamp, i) => {
+    const { lamps, panelX } = game.level.cable;
+    if (!this.isVisible(panelX - 300, 600)) return;
+    lamps.forEach((lamp, i) => {
       const on = lamp.lit || game.flags.gate3Open;
-      const x = this.screenX(PANEL_X + (i - 1) * 95);
+      const x = this.screenX(panelX + (i - 1) * 95);
       const y = this.screenY(-715);
       if (on) gl.spot(shapes.disc, x, y, 36 * scale, rgb('#c8ff7a'), 0.75);
       gl.spot(shapes.halo, x, y, (on ? 130 : 48) * scale, rgb(on ? '#c8ff7a' : '#ff5a3c'), on ? 0.9 : 0.45);
@@ -297,9 +313,18 @@ export class Renderer {
   }
 
   /** Drawn over the darkness, so they keep glowing for a moment after the light goes off. */
+  /** Racks that are lit, dimming in their last seconds. */
+  burningCandles(game) {
+    return (game.candleTime ?? []).flatMap((time, i) => {
+      if (time <= 0) return [];
+      const flicker = 0.94 + 0.06 * sin(this.time * 8 + i) * sin(this.time * 3.3);
+      return [{ x: this.level.candles[i].x, power: smoothstep(0, 3, time) * flicker }];
+    });
+  }
+
   drawMarks(game) {
     const { assets, gl, scale, time } = this;
-    level.marks.forEach(({ art, x, height, size }, i) => {
+    this.level.marks.forEach(({ art, x, height, size }, i) => {
       const glow = game.markGlow[i];
       if (glow <= 0) return;
       const texture = assets.art[art];
@@ -320,7 +345,7 @@ export class Renderer {
   /** A faint glint on the red grips, so an unlit lamp can be found in the dark. */
   drawLevers(opacity) {
     if (opacity <= 0) return;
-    for (const lamp of level.lamps) {
+    for (const lamp of this.level.lamps) {
       if (!lamp.hasLever || lamp.lit || !this.isVisible(lamp.x - 200, 400)) continue;
       const x = this.screenX(lamp.x - 60);
       this.gl.spot(this.shapes.halo, x, this.screenY(-405), 60 * this.scale, rgb('#ff5a3c'), 0.4 * opacity);
@@ -381,7 +406,7 @@ export class Renderer {
   }
 
   drawWatchers(game) {
-    level.watchers.forEach((watcher, i) => {
+    this.level.watchers.forEach((watcher, i) => {
       const { opacity } = game.watchers[i];
       if (opacity <= 0 || !this.isVisible(watcher.x - 300, 600)) return;
       const { texture, size, left, top } = this.placeWatcher(watcher);
@@ -394,7 +419,7 @@ export class Renderer {
 
   drawWatcherEyes(game) {
     const { gl, scale, shapes } = this;
-    level.watchers.forEach((watcher, i) => {
+    this.level.watchers.forEach((watcher, i) => {
       const { opacity } = game.watchers[i];
       if (opacity <= 0 || !this.isVisible(watcher.x - 300, 600)) return;
       const { size, left, top } = this.placeWatcher(watcher);
@@ -406,11 +431,12 @@ export class Renderer {
   }
 
   /** His face fills the screen for a moment when he catches her. */
-  drawCaught({ heroine }) {
+  drawCaught(game) {
+    const { heroine } = game;
     const t = heroine.actionTime;
     if (!heroine.isFainted || heroine.faintCause !== 'caught' || t > 0.75) return;
     const { gl, height, time, width } = this;
-    const texture = this.assets.art['snuffer-face'];
+    const texture = this.assets.art[game.mourners.length ? 'mourner-face' : 'snuffer-face'];
     const opacity = smoothstep(0, 0.05, t) * (1 - smoothstep(0.5, 0.75, t));
     const zoom = 1.04 + (REDUCED_MOTION ? 0 : 0.4 * smoothstep(0, 0.6, t));
     const size = max(width / texture.width, height / texture.height) * zoom;
@@ -426,10 +452,71 @@ export class Renderer {
   /** The phone falters when he is near. 1 is full light. */
   phonePower(game) {
     const fear = clamp(1 - game.threatDistance / 1900, 0, 1);
-    if (REDUCED_MOTION || fear <= 0 || game.isEnding) return 1;
+    if (REDUCED_MOTION || !game.phoneFalters || fear <= 0 || game.isEnding) return 1;
     const wave = sin(this.time * 7.3) * sin(this.time * 3.1 + 1);
     const limit = 0.75 - fear * 0.45;
     return 1 - 0.85 * smoothstep(limit, limit + 0.1, wave);
+  }
+
+  drawMourners(game) {
+    for (const mourner of game.mourners) {
+      const texture = this.assets.mourner[mourner.frame];
+      const { anchor } = mournerFrames[mourner.frame];
+      const size = MOURNER_SCALE * this.scale;
+      const width = texture.width * size;
+      const x = this.screenX(mourner.x);
+      if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
+      const left = mourner.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
+      const uv = mourner.dir > 0 ? undefined : [1, 0, 0, 1];
+      this.gl.image(texture, left, this.screenY(8) - texture.height * size, width, texture.height * size, {
+        uv,
+      });
+    }
+  }
+
+  /** The crank on the axle of a winch. Squeezing it up and down reads as turning. */
+  drawCrank({ x, progress }) {
+    if (!this.isVisible(x, 700)) return;
+    const { scale } = this;
+    const texture = this.assets.art.crank;
+    const turn = Math.cos(progress * 40);
+    const width = 240 * scale;
+    const height = (width * texture.height) / texture.width;
+    const top = this.screenY(-350) - height * 0.12 * turn;
+    const uv = turn > 0 ? undefined : [0, 1, 1, 0];
+    const size = max(0.12, Math.abs(turn)) * height;
+    this.gl.image(texture, this.screenX(x + 225), turn > 0 ? top : top - size, width, size, { uv });
+  }
+
+  drawCoffins(game) {
+    for (const { solid, sink } of game.coffins) {
+      const bob = sink > 0 ? 0 : 5 * sin(this.time * 1.6 + solid.x0);
+      const depth = sink > 230 ? 900 : 30 - sink + bob;
+      this.art('coffin', (solid.x0 + solid.x1) / 2, 265, 265 - depth - 4);
+    }
+  }
+
+  /** Drawn over the coffins, so they look half sunk. */
+  drawWater() {
+    const { gl, height, scale, shapes, time } = this;
+    for (const [start, end] of this.level.pits) {
+      if (!this.isVisible(start, end - start)) continue;
+      const x = this.screenX(start);
+      const width = (end - start) * scale;
+      const y = this.screenY(130);
+      this.rect(x, y, width, height, WATER, 0.82);
+      gl.image(shapes.verticalFade, x, y, width, 380 * scale, { tint: BLACK, opacity: 0.85 });
+      this.rect(x, y + 379 * scale, width, height, BLACK, 0.85);
+      this.rect(x, y, width, max(1, 5 * scale), WATER_LIGHT, 0.5);
+      for (let i = 0; i < (end - start) / 260; i++) {
+        const length = 90 + ((i * 67) % 120);
+        const rx = start + 40 + i * 260 + 60 * sin(time * 0.5 + i * 1.7);
+        if (rx + length > end) continue;
+        const ry = 146 + ((i * 41) % 90);
+        const glint = 0.1 + 0.08 * sin(time * 1.3 + i);
+        this.rect(this.screenX(rx), this.screenY(ry), length * scale, max(1, 4 * scale), WATER_LIGHT, glint);
+      }
+    }
   }
 
   drawSnuffers(game) {
@@ -522,7 +609,7 @@ export class Renderer {
 
   drawShadow(heroine, x) {
     const { scale } = this;
-    const ground = floorAt(heroine.x, heroine.y);
+    const ground = this.level.floorAt(heroine.x, heroine.y);
     if (isPit(ground)) return;
     const altitude = heroine.y - ground;
     const lying = heroine.frame === 'faint-3';
@@ -561,25 +648,21 @@ export class Renderer {
   drawLighting(dt, game) {
     const { gl, scale, shapes, time } = this;
     const { heroine } = game;
-    const dark = isDark(heroine.x, heroine.y);
-    const target = dark
-      ? 0.94
-      : heroine.y < -1200
-        ? 0.42
-        : game.chaser
-          ? 0.5
-          : heroine.x < 6000
-            ? 0.52
-            : 0.64;
+    const dark = game.level.isDark(heroine.x, heroine.y);
+    const target = dark ? 0.94 : game.nightDepth;
     this.ambient += (target - this.ambient) * (this.cutLight ? 1 : 1 - exp(-dt * 2));
     this.cutLight = false;
     // 0 in the open street, 1 in a dark zone. Without the phone she only sees what is next to her.
     const blindness = clamp((this.ambient - 0.66) / 0.28, 0, 1);
 
-    const tip = game.lightOn && !heroine.action && heroine.mode !== 'crouch' ? this.phoneTip(heroine) : null;
+    const tip =
+      game.lightOn && !game.handsBusy && !heroine.action && heroine.mode !== 'crouch'
+        ? this.phoneTip(heroine)
+        : null;
     const facing = heroine.drawFacing;
     const power = this.phonePower(game);
-    const litLamps = level.lamps.filter((lamp) => lamp.lit && this.isVisible(lamp.x - 1300, 3200));
+    const candles = this.burningCandles(game);
+    const litLamps = this.level.lamps.filter((lamp) => lamp.lit && this.isVisible(lamp.x - 1300, 3200));
 
     gl.withDarkness(this.ambient, () => {
       gl.spot(
@@ -597,6 +680,9 @@ export class Renderer {
         const x = this.screenX(lamp.x + LANTERN.x);
         gl.spot(shapes.light, x, this.screenY(-700), 1450 * scale, undefined, 0.95 * flicker);
       }
+      for (const { x, power: burn } of candles) {
+        gl.spot(shapes.light, this.screenX(x), this.screenY(-330), 1150 * scale, undefined, 0.95 * burn);
+      }
       if (tip) {
         this.drawBeam(tip, facing, 2500 * scale, power);
         gl.spot(shapes.light, tip.x, tip.y, 330 * scale, undefined, 0.6 * power);
@@ -604,6 +690,13 @@ export class Renderer {
     });
 
     gl.blendAdd();
+    for (const { x, power: burn } of candles) {
+      gl.spot(shapes.halo, this.screenX(x), this.screenY(-330), 520 * scale, rgb('#a8742a'), 0.5 * burn);
+      for (const [dx, height] of FLAMES) {
+        const size = (16 + 3 * sin(time * 9 + dx)) * scale;
+        gl.spot(shapes.halo, this.screenX(x + dx), this.screenY(-height), size * 2, rgb('#ffcf70'), burn);
+      }
+    }
     for (const lamp of litLamps) {
       const x = this.screenX(lamp.x + LANTERN.x);
       gl.spot(shapes.halo, x, this.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5);
@@ -612,7 +705,7 @@ export class Renderer {
       gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7 * power);
       this.drawBeam(tip, facing, 2100 * scale, 0.16 * power, rgb('#a8ffe8'));
     }
-    this.drawLine3Lights(game);
+    if (game.level.cable) this.drawCableLights(game);
     this.drawMarks(game);
     this.drawWatcherEyes(game);
     this.drawLevers(blindness);
@@ -631,7 +724,7 @@ export class Renderer {
     const { scale } = this;
     const red = [1, 0, 0];
     const line = 3;
-    for (const { x0, x1, top, bottom } of level.solids) {
+    for (const { x0, x1, top, bottom } of this.level.solids) {
       const height = (top - bottom) * scale;
       const y = this.screenY(-top);
       this.rect(this.screenX(x0), y, (x1 - x0) * scale, line, red);

@@ -1,0 +1,6 @@
+{
+  "weep": { "anchor": 0.5 },
+  "peek": { "anchor": 0.45 },
+  "walk": { "anchor": 0.33 },
+  "lunge": { "anchor": 0.29 }
+}

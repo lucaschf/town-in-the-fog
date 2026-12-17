@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Cidade na Névoa, fase 1</title>
+    <title>Cidade na Névoa</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link
       rel="stylesheet"
@@ -61,17 +61,24 @@
         celular é a única luz que sobrou.
       </p>
       <div class="actions">
-        <button class="button primary" id="start" disabled>Começar a fase 1</button>
-        <button class="button" id="continue" hidden>Continuar de onde parou</button>
+        <button class="button primary" id="start" data-play="town" disabled>Fase 1: a cidade</button>
+        <button class="button" data-continue="town" hidden disabled>Continuar a fase 1</button>
+      </div>
+      <div class="actions">
+        <button class="button primary" data-play="cemetery" disabled>Fase 2: o cemitério</button>
+        <button class="button" data-continue="cemetery" hidden disabled>Continuar a fase 2</button>
         <span id="loading"></span>
       </div>
       <p>Melhor com fone de ouvido.</p>
     </section>
 
     <section class="screen" id="ending">
-      <h1>Fim da fase 1</h1>
-      <p>O portão do cemitério fechou atrás de você. <span id="result"></span></p>
-      <div class="actions"><button class="button primary" id="again">Jogar de novo</button></div>
+      <h1></h1>
+      <p><span id="ending-text"></span> <span id="result"></span></p>
+      <div class="actions">
+        <button class="button primary" id="next">Próxima fase</button>
+        <button class="button" id="again">Jogar de novo</button>
+      </div>
     </section>
 
     <script type="module" src="/src/main.js"></script>

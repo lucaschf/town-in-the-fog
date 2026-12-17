@@ -55,4 +55,4 @@ The ladder art is cut to exactly six rungs and stacked, so its rungs stay under 
 
 Sheets in `art/environment` have separate objects on magenta, with space between them. `python3 tools/cut_environment.py` cuts all of them and finds the Snuffer's eyes. A new sheet needs its list of names in that script, from left to right and the top row first.
 
-A new object the player can stand on also needs collision steps in `level1.js`. See `SHAPES` there and `tools/silhouette.py`.
+A new object the player can stand on also needs collision steps in the `map.js` of its level and `tools/silhouette.py`.

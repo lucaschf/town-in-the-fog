@@ -1,0 +1,136 @@
+import { Level } from '../level.js';
+
+// Level 2: the cemetery and the swamp.
+
+/** Low enough to climb from the ground, and too high for a mourner. */
+const TOMB = 980;
+
+export const level = new Level(
+  {
+    crypt: 340 / 371,
+    chapel: 369 / 642,
+    niches: 477 / 325,
+    'bell-tower': 223 / 522,
+  },
+  {
+    sarcophagus: { ratio: 370 / 189, steps: [[0.01, 0.99, 0.99]] },
+    tombstones: { ratio: 377 / 297, steps: [[0.1, 0.9, 0.62]] },
+  },
+);
+const { building, mud, pits, prop, solidProp } = level;
+
+level.scenery = { sky: 'sky', far: 'cemetery-far', ground: 'cemetery-ground', fog: '#7fb6a0' };
+
+const tree = (x, height = 1900) => prop('dead-tree', x, height);
+const grave = (x, height = 560) => prop('tombstone', x, height);
+/** Waist high. She has to climb over it, which takes time. */
+const sarcophagus = (x) => solidProp('sarcophagus', x, 330);
+/** Can be cleared with a running jump. */
+const lowGraves = (x) => solidProp('tombstones', x, 300, { isLow: true });
+/** Statues that never move. They look exactly like the ones that do. */
+const statue = (x) => prop('mourner-weep', x, 1080);
+
+/** Racks of candles she can light. While they burn, nothing moves near them. */
+level.candles = [];
+function candles(x) {
+  level.candles.push({ x });
+  prop('candles', x, 560);
+}
+
+/** Coffins that float in the swamp, and sink under her weight. */
+level.coffins = [];
+function coffin(x, { drift = 0, phase = 0 } = {}) {
+  const solid = { x0: x - 330, x1: x + 330, top: 30, bottom: -90, isRoof: true, isCoffin: true };
+  level.solids.push(solid);
+  level.coffins.push({ x, drift, phase, solid });
+}
+
+// ---------------------------------------------------------------- 1. The way in
+prop('cemetery-gate', -60, 1500);
+tree(700);
+grave(1150);
+prop('notice-board', 1650, 620);
+statue(2350);
+grave(2900);
+export const FIRST_MOURNER = 3500;
+tree(4150, 1700);
+building('crypt', 4500, TOMB);
+
+// ---------------------------------------------------------------- 2. The crank and the first gate
+grave(5900);
+building('niches', 6350, TOMB);
+export const CRANK_X = 7400;
+tree(8150, 2000);
+sarcophagus(8900);
+export const WINCH_1 = 9900;
+prop('winch', WINCH_1, 520);
+export const GATE_1 = 11000;
+
+// ---------------------------------------------------------------- 3. The avenue, one on each side
+export const AVENUE = GATE_1 + 600;
+statue(AVENUE + 700);
+grave(AVENUE + 1200);
+candles(AVENUE + 1900);
+sarcophagus(AVENUE + 3100);
+tree(AVENUE + 3700);
+statue(AVENUE + 4200);
+prop('phone-booth', AVENUE + 4800, 900);
+building('crypt', AVENUE + 5300, TOMB);
+lowGraves(AVENUE + 6900);
+candles(AVENUE + 7700);
+mud.push([AVENUE + 8100, AVENUE + 9300]);
+tree(AVENUE + 8700, 1700);
+
+// ---------------------------------------------------------------- 4. The swamp
+export const SWAMP = AVENUE + 9600;
+/** Solid ground between the two stretches of water. */
+export const ISLAND = SWAMP + 4600;
+pits.push([SWAMP, ISLAND], [ISLAND + 2300, ISLAND + 7600]);
+coffin(SWAMP + 520);
+coffin(SWAMP + 1500);
+coffin(SWAMP + 2560, { drift: 170 });
+coffin(SWAMP + 3800);
+mud.push([ISLAND + 200, ISLAND + 2100]);
+tree(ISLAND + 600, 1800);
+grave(ISLAND + 1900);
+coffin(ISLAND + 2850);
+coffin(ISLAND + 4000, { drift: 220 });
+coffin(ISLAND + 5250, { drift: 220, phase: 3 });
+coffin(ISLAND + 6500);
+coffin(ISLAND + 7250);
+
+// ---------------------------------------------------------------- 5. The chapel
+export const CHAPEL = ISLAND + 7700;
+building('chapel', CHAPEL + 900, 1900, false);
+statue(CHAPEL + 2400);
+sarcophagus(CHAPEL + 3300);
+building('niches', CHAPEL + 4000, TOMB, false);
+candles(CHAPEL + 5300);
+statue(CHAPEL + 5900);
+export const WINCH_2 = CHAPEL + 6700;
+prop('winch', WINCH_2, 520);
+statue(CHAPEL + 7300);
+candles(CHAPEL + 7600);
+export const GATE_2 = CHAPEL + 8900;
+building('bell-tower', CHAPEL + 9300, 2300, false);
+level.darkZones = [[CHAPEL + 1800, GATE_2 - 200]];
+
+// ---------------------------------------------------------------- 6. They all wake up
+export const PROCESSION = GATE_2 + 1100;
+export const LEVEL_END = PROCESSION + 15500;
+for (let i = 0; i < 12; i++) {
+  const x = PROCESSION + 600 + i * 1230;
+  if (i % 3 === 0) tree(x, 1700 + ((i * 97) % 400));
+  else if (i % 3 === 1) grave(x, 520 + ((i * 53) % 90));
+  else statue(x);
+}
+lowGraves(PROCESSION + 2500);
+lowGraves(PROCESSION + 4700);
+pits.push([PROCESSION + 6500, PROCESSION + 7300]);
+lowGraves(PROCESSION + 9100);
+lowGraves(PROCESSION + 10900);
+pits.push([PROCESSION + 12600, PROCESSION + 13400]);
+prop('cemetery-gate', LEVEL_END, 1500);
+
+level.hasWater = true;
+level.maxX = LEVEL_END + 700;

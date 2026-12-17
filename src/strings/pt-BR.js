@@ -1,6 +1,16 @@
 /** Every text the player reads. Copy this file to add a language. */
 export default {
   notes: {
+    mourners: {
+      title: 'REGULAMENTO DO CEMITÉRIO',
+      body: 'É proibido visitar sem lanterna. Mantenha a luz sobre as carpideiras até se afastar. Não vire as costas para nenhuma delas. A administração não se responsabiliza por quem correr.',
+      signature: 'A administração',
+    },
+    digger: {
+      title: 'CADERNO DO COVEIRO',
+      body: 'A família pagou doze mulheres para chorar no enterro e proibiu que parassem. Choraram até virar pedra. Vela acesa segura todas por perto, mas dura pouco. Contei as estátuas hoje cedo. Contei de novo agora. Tem uma a mais.',
+      signature: 'Última página',
+    },
     warning: {
       title: 'AVISO À POPULAÇÃO',
       body: 'O serviço de iluminação foi suspenso. Não acenda lampiões, velas ou telas depois do anoitecer. Se encontrar um poste aceso, não fique perto dele.',
@@ -28,6 +38,14 @@ export default {
     },
   },
   messages: {
+    quiet: 'Nenhum poste aqui. Nenhum barulho também.',
+    turned: 'Aquela estátua estava chorando. Agora está olhando pra mim.',
+    crank: 'Manivela. Vou precisar das duas mãos, e de guardar o celular.',
+    both: 'Uma na frente, outra atrás. Elas só andam quando eu não ilumino.',
+    coffins: 'São caixões. Não fica parada em cima.',
+    listen: 'Não dá pra ver. Dá pra ouvir a pedra arrastando.',
+    all: 'O sino acordou todas.',
+    mansion: 'Tem uma luz acesa na mansão.',
     bus: 'Não desce do ônibus.',
     lights: 'Ele está apagando a cidade. Rua por rua.',
     marks: 'Riscaram a parede toda. Só aparece com a luz. Quem fez isso?',
@@ -41,6 +59,10 @@ export default {
     ending: 'Agora apaga a lanterna.',
   },
   prompts: {
+    takeCrank: 'Pegar a manivela',
+    missingCrank: 'Falta a manivela',
+    turnWinch: 'Segure para girar',
+    lightCandles: 'Acender as velas',
     read: 'Ler',
     takeFuse: 'Pegar o fusível',
     placeFuse: 'Encaixar o fusível',
@@ -52,13 +74,23 @@ export default {
     lightLamp: 'Acender o poste',
   },
   hints: {
+    crank: 'Falta a manivela. O coveiro deixava as ferramentas em cima das gavetas.',
     fuse: 'Deve ter um fusível por aqui. Aquele telhado tem fiação.',
     key: 'Trancado a chave. O zelador guardava tudo no telhado da farmácia.',
     line3: 'O portão precisa dos três lampiões do cabo acesos ao mesmo tempo.',
     keyboard: 'Setas andam · Shift corre · Espaço pula · ↑ ↓ escadas · ↓ esconde · F lanterna · E usa',
     touch: 'Pular também sobe escadas e beiradas. Esconder funciona atrás de lixeiras e moitas.',
   },
+  endings: {
+    town: { title: 'Fim da fase 1', body: 'O portão do cemitério fechou atrás de você.' },
+    cemetery: { title: 'Fim da fase 2', body: 'As carpideiras pararam no portão. A mansão está acesa.' },
+  },
   objectives: {
+    enterCemetery: 'Atravesse o cemitério',
+    findCrank: 'Ache a manivela do portão',
+    useCrank: 'Abra o portão com a manivela',
+    crossSwamp: 'Atravesse o pântano',
+    secondWinch: 'Abra o portão da capela',
     follow: 'Siga a rua',
     findFuse: 'Ache um fusível para o portão',
     placeFuse: 'Leve o fusível ao quadro de luz',
@@ -84,7 +116,8 @@ export default {
           : faints === 1
             ? 'Você caiu 1 vez.'
             : `Você caiu ${faints} vezes.`;
-      return `Tempo: ${minutes} min ${rest} s. ${falls} Marcas encontradas: ${marks} de ${totalMarks}.`;
+      const found = totalMarks ? ` Marcas encontradas: ${marks} de ${totalMarks}.` : '';
+      return `Tempo: ${minutes} min ${rest} s. ${falls}${found}`;
     },
   },
 };

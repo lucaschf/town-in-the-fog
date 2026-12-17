@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Game, Stage } from '../src/game/game.js';
-import { LINE_3, ROOF, YARD, floorAt, isDark, isPit, level, line3Lamps } from '../src/game/level1.js';
+import { isPit } from '../src/game/level.js';
+import { LINE_3, ROOF, YARD, level, line3Lamps } from '../src/game/town/map.js';
+import { Stage, Town } from '../src/game/town/town.js';
 import strings from '../src/strings/pt-BR.js';
-import { playLevel1 } from './playthrough.js';
+import { playTown } from './play-town.js';
 
 const DT = 1 / 120;
 
@@ -13,7 +14,7 @@ function advance(game, seconds, input = {}) {
 
 /** A game placed in the blackout market, with the Snuffer wherever the test needs him. */
 function market({ heroineX, snufferX, snufferDir = 1, lightOn = false }) {
-  const game = new Game();
+  const game = new Town();
   game.start({
     time: 60,
     faints: 0,
@@ -28,10 +29,11 @@ function market({ heroineX, snufferX, snufferDir = 1, lightOn = false }) {
 }
 
 test('level 1 can be finished from start to end', () => {
-  const { game, time, log } = playLevel1();
+  const { game, time, log } = playTown();
   assert.ok(game.isEnding);
   assert.ok(time < 300, `took ${time.toFixed(0)} s`);
-  for (const key of Object.keys(strings.messages)) {
+  const keys = ['bus', 'lights', 'marks', 'dark', 'below', 'bait', 'cover', 'two', 'line3', 'run', 'ending'];
+  for (const key of keys) {
     assert.ok(
       log.some((e) => e.name === 'message' && e.data === key),
       `message "${key}" was never sent`,
@@ -40,7 +42,7 @@ test('level 1 can be finished from start to end', () => {
 });
 
 test('every text the game asks for exists', () => {
-  const { log } = playLevel1();
+  const { log } = playTown();
   for (const { name, data } of log) {
     if (name === 'message') assert.ok(strings.messages[data], data);
     if (name === 'hint') assert.ok(strings.hints[data], data);
@@ -56,8 +58,8 @@ test('she climbs the truck step by step: hood, cab, cargo', () => {
 
 test('pits have no floor, and rooftops do', () => {
   const [start, end] = level.pits[0];
-  assert.ok(isPit(floorAt((start + end) / 2, 0)));
-  assert.equal(floorAt(8000, -ROOF), -ROOF);
+  assert.ok(isPit(level.floorAt((start + end) / 2, 0)));
+  assert.equal(level.floorAt(8000, -ROOF), -ROOF);
 });
 
 test('the phone light is seen from far away, darkness is not', () => {
@@ -97,7 +99,7 @@ test('a tram hides her from the Snuffer, unless she stands on it', () => {
 
 test('patrols turn back far enough from every hiding spot for one breath', () => {
   for (const stage of [Stage.YARD, Stage.LINE_3]) {
-    const game = new Game();
+    const game = new Town();
     game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage, x: YARD, y: 0 } });
     for (const { from, to } of game.snuffers) {
       for (const spot of level.hidingSpots.filter((s) => s.x > from - 1500 && s.x < to + 1500)) {
@@ -109,7 +111,7 @@ test('patrols turn back far enough from every hiding spot for one breath', () =>
 });
 
 test('the line 3 gate opens only with its three lamps lit at once', () => {
-  const game = new Game();
+  const game = new Town();
   game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.LINE_3, x: LINE_3 + 50, y: 0 } });
   const [first, second, third] = line3Lamps;
   game.lightLamp(first);
@@ -122,7 +124,7 @@ test('the line 3 gate opens only with its three lamps lit at once', () => {
 });
 
 test('chalk marks show up in the phone light, and glow for a moment after it goes off', () => {
-  const index = level.marks.findIndex((mark) => isDark(mark.x, 0));
+  const index = level.marks.findIndex((mark) => level.isDark(mark.x, 0));
   const { game, snuffer } = market({ heroineX: level.marks[index].x - 600, snufferX: 24000, lightOn: false });
   snuffer.from = 23500;
   advance(game, 1);
@@ -139,7 +141,7 @@ test('chalk marks show up in the phone light, and glow for a moment after it goe
 });
 
 test('a watcher disappears when the light touches it', () => {
-  const game = new Game();
+  const game = new Town();
   const [first] = level.watchers;
   game.heroine.reset(first.x - 1400, 0);
   game.lightOn = false;
@@ -152,7 +154,7 @@ test('a watcher disappears when the light touches it', () => {
 
 test('every chalk mark can be lit from the street', () => {
   for (const mark of level.marks) {
-    const game = new Game();
+    const game = new Town();
     const spots = [-1500, -900, -600, 600, 900, 1500].filter((offset) => {
       game.heroine.reset(mark.x + offset, 0);
       game.heroine.drawFacing = -Math.sign(offset);
@@ -163,9 +165,9 @@ test('every chalk mark can be lit from the street', () => {
 });
 
 test('a checkpoint restores what she had already done', () => {
-  const first = new Game();
+  const first = new Town();
   first.takeFuse();
-  const second = new Game();
+  const second = new Town();
   second.start(JSON.parse(JSON.stringify(first.save())));
   assert.equal(second.flags.hasFuse, true);
   assert.equal(second.heroine.y, -ROOF);

@@ -1,4 +1,4 @@
-import { Game } from '../src/game/game.js';
+import { Town } from '../src/game/town/town.js';
 import {
   CHASE,
   GATE_1,
@@ -9,7 +9,7 @@ import {
   SUNKEN_STREET,
   YARD,
   level,
-} from '../src/game/level1.js';
+} from '../src/game/town/map.js';
 
 const { abs, sign } = Math;
 const DT = 1 / 120;
@@ -19,8 +19,8 @@ const DT = 1 / 120;
  * `reaction` is how long it hesitates at each step of the line 3 puzzle.
  * Throws when it gets stuck, which usually means a jump, ladder or gate stopped working.
  */
-export function playLevel1({ reaction = 0.25 } = {}) {
-  const game = new Game();
+export function playTown({ reaction = 0.25 } = {}) {
+  const game = new Town();
   const { heroine } = game;
   const log = [];
   let time = 0;

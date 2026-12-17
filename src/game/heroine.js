@@ -1,4 +1,4 @@
-import { floorAt, isPit, level } from './level1.js';
+import { isPit } from './level.js';
 import { approach, clamp, smoothstep } from './math.js';
 
 const { abs, floor, max, min, sin } = Math;
@@ -6,6 +6,8 @@ const { abs, floor, max, min, sin } = Math;
 // Speeds in units per second, accelerations in units per second squared.
 export const WALK_SPEED = 520;
 export const RUN_SPEED = 1800;
+/** The best she can do on wet ground. */
+const MUD_SPEED = 760;
 const JUMP_SPEED = 1450;
 /** Distance covered by one full animation cycle. It keeps the feet from sliding. */
 const WALK_CYCLE = 370;
@@ -161,7 +163,7 @@ export class Heroine {
     this.stepJump(dt, jump, scared);
     if (!this.grounded) {
       if (this.stepAirborne(dt, input, jump)) return;
-    } else if (floorAt(this.x, this.y) > this.y + 4) {
+    } else if (this.game.level.floorAt(this.x, this.y) > this.y + 4) {
       this.grounded = false;
       this.coyoteTimer = 0.08;
     }
@@ -179,7 +181,8 @@ export class Heroine {
   // ------------------------------------------------------------------ normal movement
 
   stepRunning(dt, dir, run) {
-    const target = dir * (run ? RUN_SPEED : WALK_SPEED);
+    const isMuddy = this.game.level.isMuddy(this.x, this.y);
+    const target = dir * (run ? (isMuddy ? MUD_SPEED : RUN_SPEED) : WALK_SPEED);
     this.speedBefore = abs(this.vx);
     let acceleration = 4200;
     if (this.grounded) {
@@ -226,7 +229,7 @@ export class Heroine {
     if (abs(this.vy) < 250) gravity = 2900;
     else if (this.vy < 0) gravity = jump || this.vy > -650 ? 3500 : 5200;
     this.vy = min(this.vy + gravity * dt, 3200);
-    const ground = floorAt(this.x, before);
+    const ground = this.game.level.floorAt(this.x, before);
     this.y += this.vy * dt;
 
     if (this.tryGrabLedge(input)) {
@@ -252,7 +255,7 @@ export class Heroine {
 
   stepHorizontal(dt) {
     let next = this.x + this.vx * dt;
-    for (const solid of level.solids) {
+    for (const solid of this.game.level.solids) {
       if (-this.y < solid.bottom - 5 || -this.y >= solid.top - 3) continue;
       const left = solid.x0 - BODY;
       const right = solid.x1 + BODY;
@@ -283,7 +286,7 @@ export class Heroine {
         this.vx = 0;
       }
     }
-    this.x = clamp(next, level.minX, level.maxX);
+    this.x = clamp(next, this.game.level.minX, this.game.level.maxX);
   }
 
   // ------------------------------------------------------------------ special states
@@ -291,7 +294,8 @@ export class Heroine {
   /** Starts a ladder climb when asked to. Returns the ladder within reach, if any. */
   startLadder(input) {
     const free = !this.action && this.grabCooldown <= 0;
-    const near = free && level.ladders.find((l) => abs(this.x - l.x) < 110 && this.y > -l.height + 320);
+    const near =
+      free && this.game.level.ladders.find((l) => abs(this.x - l.x) < 110 && this.y > -l.height + 320);
     if (near && (input.up || (input.jump && !this.jumpHeld)) && this.windupTimer <= 0) {
       this.climbed = max(0, -this.y);
       this.enterLadder(near);
@@ -299,7 +303,9 @@ export class Heroine {
       this.windupTimer = 0;
       this.jumpBuffer = 0;
     } else if (!this.action && this.grounded && input.down) {
-      const below = level.ladders.find((l) => abs(this.y + l.height) < 3 && abs(this.x - l.x) < 230);
+      const below = this.game.level.ladders.find(
+        (l) => abs(this.y + l.height) < 3 && abs(this.x - l.x) < 230,
+      );
       if (below) {
         this.enterLadder(below);
         this.ladderExit = 1;
@@ -347,7 +353,7 @@ export class Heroine {
       return true;
     }
     if (t < 0.3) this.x -= this.facing * 260 * dt;
-    const ground = floorAt(this.x, this.y);
+    const ground = this.game.level.floorAt(this.x, this.y);
     if (this.y < ground) this.y = min(ground, this.y + 1800 * dt);
     this.setPose('faint', t < 0.3 ? 'faint-0' : t < 0.95 ? 'faint-1' : t < 1.2 ? 'faint-2' : 'faint-3');
     this.game.darkness = smoothstep(1.7, 2.5, t);
@@ -357,7 +363,7 @@ export class Heroine {
 
   tryGrabLedge(input) {
     if (this.grabCooldown > 0 || this.vy < -950) return false;
-    for (const solid of level.solids) {
+    for (const solid of this.game.level.solids) {
       if (solid.isLow) continue;
       const above = solid.top + this.y;
       if (above < 190 || above > 790) continue;
@@ -376,7 +382,7 @@ export class Heroine {
         if (phase === HANG && !pressing && this.vx * facing < -50) continue;
 
         // Never hang so low that the body would go through the floor under the ledge.
-        const floorBelow = floorAt(edge - facing * 60, this.y);
+        const floorBelow = this.game.level.floorAt(edge - facing * 60, this.y);
         const feetAt = (p) => LEDGE[p].hand[1] - solid.top;
         if (phase === HANG && feetAt(HANG) > floorBelow - 12) phase = PULL;
         if (phase === PULL && feetAt(PULL) > floorBelow - 6) phase = PRESS;
@@ -593,7 +599,8 @@ export class Heroine {
 
   stepBreath(dt) {
     if (this.mode === 'crouch' && this.standUpTimer <= 0 && this.y === 0) {
-      this.hidingSpot = level.hidingSpots.find((spot) => abs(this.x - spot.x) < spot.radius) ?? null;
+      this.hidingSpot =
+        this.game.level.hidingSpots.find((spot) => abs(this.x - spot.x) < spot.radius) ?? null;
     }
     this.holdingBreath = Boolean(this.hidingSpot) && this.game.threatDistance < 1000;
     if (!this.holdingBreath) {

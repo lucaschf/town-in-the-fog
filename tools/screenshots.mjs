@@ -65,6 +65,24 @@ const SCENES = {
   'line-3-panel': { stage: 7, at: [46100, 0], seconds: 0.5 },
   stare: { stage: 10, at: [59150, 0], seconds: 1.1 },
   chase: { stage: 10, at: [59150, 0], input: { dir: 1, run: true }, seconds: 3.4 },
+  'cemetery-gate': { level: 'cemetery', at: [1000, 0], input: { dir: 1 }, seconds: 0.6 },
+  mourner: { level: 'cemetery', at: [4350, 0], input: { dir: 1 }, seconds: 0.5 },
+  winch: {
+    level: 'cemetery',
+    stage: 2,
+    flags: { hasCrank: true },
+    at: [9850, 0],
+    input: { use: true },
+    seconds: 1.3,
+  },
+  candles: { level: 'cemetery', stage: 3, at: [13450, 0], input: { use: true }, seconds: 1 },
+  digger: { level: 'cemetery', stage: 3, at: [15600, 0], seconds: 0.5 },
+  coffins: { level: 'cemetery', stage: 4, at: [23560, -40], input: { dir: 1 }, seconds: 0.5 },
+  island: { level: 'cemetery', stage: 4, at: [25850, 0], seconds: 0.5 },
+  chapel: { level: 'cemetery', stage: 6, at: [35000, 0], seconds: 0.5 },
+  'second-winch': { level: 'cemetery', stage: 6, flags: { hasCrank: true }, at: [39900, 0], seconds: 0.5 },
+  procession: { level: 'cemetery', stage: 7, at: [43400, 0], input: { dir: 1, run: true }, seconds: 0.9 },
+  'mourner-caught': { level: 'cemetery', at: [1000, 0], faint: true, seconds: 0.3 },
   fainted: { at: [2000, 0], faint: true, seconds: 1.5 },
 };
 
@@ -95,8 +113,9 @@ for (const name of names) {
     ([scene, collision]) => {
       const t = window.townInTheFog;
       t.pause();
-      t.play(scene.save);
+      t.play(scene.level ?? 'town', scene.save);
       const { game } = t;
+      Object.assign(game.flags, scene.flags);
       if (scene.stage) {
         game.checkpoint.stage = scene.stage;
         game.restoreCheckpoint();

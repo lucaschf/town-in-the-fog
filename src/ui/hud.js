@@ -61,7 +61,7 @@ export class Hud {
     if (prompt) {
       const x = renderer.screenX(prompt.x) / renderer.pixelRatio;
       const y = renderer.screenY(prompt.y - 820) / renderer.pixelRatio;
-      const progress = prompt.hold ? clamp(game.useTime / prompt.hold, 0, 1) : 0;
+      const progress = prompt.progress ?? (prompt.hold ? clamp(game.useTime / prompt.hold, 0, 1) : 0);
       this.text('#prompt-text', strings.prompts[prompt.label]);
       this.style('#prompt', 'transform', `translate(${x}px, ${y}px) translate(-50%, 0)`);
       this.style('#prompt-progress', 'transform', `scaleX(${progress})`);

@@ -1,4 +1,3 @@
-import { isDark } from '../game/level1.js';
 import { clamp } from '../game/math.js';
 
 /** All sound is synthesized with Web Audio. There are no audio files. */
@@ -207,6 +206,35 @@ export class GameAudio {
       this.tone({ from: 740, to: 733, length: 1.4, volume: 0.035, pan, delay: 0.08 });
       this.tone({ from: 1108, to: 1100, length: 0.9, volume: 0.015, pan, delay: 0.08 });
     },
+    /** Stone dragged over stone. */
+    scrape: (_, pan) => {
+      this.noise({ length: 0.3, frequency: 210 + Math.random() * 90, q: 2.5, volume: 0.3, pan });
+      this.noise({ length: 0.12, frequency: 2600, q: 6, volume: 0.03, pan });
+    },
+    ratchet: () => {
+      this.noise({ length: 0.05, frequency: 1700, q: 5, volume: 0.2 });
+      this.tone({ from: 240, to: 170, length: 0.09, volume: 0.09, type: 'square' });
+    },
+    candles: (_, pan) => {
+      this.noise({ length: 0.5, frequency: 2900, q: 0.8, volume: 0.07, pan });
+      this.tone({ from: 392, to: 390, length: 1.4, volume: 0.03, type: 'triangle', pan });
+    },
+    splash: () => {
+      this.noise({ length: 0.7, frequency: 700, q: 0.6, volume: 0.35, type: 'lowpass' });
+      this.tone({ from: 170, to: 60, length: 0.4, volume: 0.15 });
+    },
+    bell: () => {
+      for (const delay of [0, 2.4, 4.8]) {
+        for (const [from, volume] of [
+          [98, 0.2],
+          [196, 0.12],
+          [247, 0.07],
+          [415, 0.04],
+        ]) {
+          this.tone({ from, to: from * 0.99, length: 4, volume, delay, attack: 0.005 });
+        }
+      }
+    },
     paper: () => {
       this.noise({ length: 0.22, frequency: 3800, q: 0.7, volume: 0.07 });
       this.noise({ length: 0.12, frequency: 5200, q: 0.8, volume: 0.05 });
@@ -291,7 +319,7 @@ export class GameAudio {
       this.distant[Math.floor(Math.random() * this.distant.length)](side * (0.5 + Math.random() * 0.5));
     }
     // In the dark she can hear her own breath.
-    if (isDark(heroine.x, heroine.y) && !heroine.holdingBreath && (this.breathTimer -= dt) <= 0) {
+    if (game.level.isDark(heroine.x, heroine.y) && !heroine.holdingBreath && (this.breathTimer -= dt) <= 0) {
       this.breathTimer = 2.9 - fear * 1.3;
       this.noise({ length: 0.55, frequency: 1250, q: 1.1, volume: 0.02 + fear * 0.035 });
       setTimeout(() => this.noise({ length: 0.7, frequency: 780, q: 1.1, volume: 0.018 + fear * 0.03 }), 900);

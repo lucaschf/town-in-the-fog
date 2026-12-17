@@ -11,12 +11,12 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 | #   | Level                             | Status   |
 | --- | --------------------------------- | -------- |
 | 1   | Town in the fog (Cidade na Névoa) | Playable |
-| 2   | Cemetery and swamp                | Planned  |
+| 2   | Cemetery and swamp                | Playable |
 | 3   | Mansion                           | Planned  |
 | 4   | Village in the blizzard           | Planned  |
 | 5   | Flooded laboratory                | Planned  |
 
-Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 2 to 5 are still open.
+Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 3 to 5 are still open.
 
 ## Level 1
 
@@ -49,9 +49,29 @@ Route:
 
 Patrols must turn back at least 1000 units from any hiding spot. Closer than that he lingers within her 7 seconds of breath. A test checks it.
 
+## Level 2
+
+**Creature: the mourners (as carpideiras).** Twelve women were paid to cry at a burial and forbidden to stop, until they turned to stone. They turn the light rule of level 1 around: a mourner is only a statue while light falls on her, and walks when it does not. Some statues never move, and they look exactly the same.
+
+- they take 0.9 s to wake after the light leaves them. That is the rhythm of the level: look, work for a moment, look again
+- they creep from far away and lunge when they are near
+- on top of a crypt, or hanging from its edge, she is safe
+- burning candles hold everything near them for 13 s
+
+Turning a winch takes both hands, so the phone goes dark. Letting go keeps the progress.
+
+Route:
+
+1. **The way in.** Rules on the notice board, a statue that only wakes after she has gone by.
+2. **The crank.** On top of the burial niches. Then the first winch, with one or two of them coming.
+3. **The avenue.** One ahead, one behind, candles, stone tombs to climb over, mud that does not let her run.
+4. **The swamp.** Floating coffins that sink under her weight. One mourner waits on the island.
+5. **The chapel.** In the dark, with one on each side and a long winch. She hears them before she sees them.
+6. **Procession.** The bell wakes all of them. Run to the mansion gate.
+
 ## Status
 
-Done: every animation, all eight sections, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
+Done: every animation, levels 1 and 2 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
 
 Not checked yet:
 
@@ -60,6 +80,9 @@ Not checked yet:
 
 ## Next
 
-1. Refine the ledge climb and the crouch transition.
-2. Level 1 takes 3:45 for a bot that knows the way, so a first run is probably 7 to 10 minutes. Add one more section to reach 10 to 15.
-3. Start level 2. `game.js` and `level1.js` hold one level today, so split the level script from the general rules first.
+Waiting for Lucas to play: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of level 2.
+
+1. Adjust both levels to what he says.
+2. Refine the ledge climb and the crouch transition.
+3. Make both levels longer. A bot that knows the way takes 3:45 in level 1 and 1:20 in level 2.
+4. Start level 3, the mansion.

@@ -1,4 +1,4 @@
-"""Prints how tall an object is along its width, to write its collision steps in src/game/level1.js.
+"""Prints how tall an object is along its width, to write its collision steps in the map.js of a level.
 
     python3 tools/silhouette.py truck barrels
 
