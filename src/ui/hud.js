@@ -3,6 +3,24 @@ import { clamp, smoothstep } from '../game/math.js';
 
 const find = (selector) => document.querySelector(selector);
 
+/** What each note is written on. The looks are in `notes.css`, and the sheets in `public/art/papers`. */
+const PAPERS = {
+  warning: 'notice',
+  mourners: 'notice',
+  mountain: 'notice',
+  diary: 'notebook',
+  digger: 'notebook',
+  route: 'notebook',
+  rules: 'letter',
+  letter: 'typed',
+  line3: 'order',
+  maid: 'burnt',
+  child: 'child',
+};
+/** Two of them share the sheet of another. */
+const SAME_SHEET = { typed: 'letter', order: 'notice' };
+const paperUrl = (paper) => `${import.meta.env.BASE_URL}art/papers/${SAME_SHEET[paper] ?? paper}.webp`;
+
 /** Everything drawn with HTML over the canvas. It only touches the DOM when a value changes. */
 export class Hud {
   constructor(strings) {
@@ -10,6 +28,21 @@ export class Hud {
     this.cache = new Map();
     this.messageTimer = 0;
     this.hintTimer = 0;
+    this.paper = null;
+    // Loaded ahead, so the first note does not open without its paper.
+    this.sheets = [...new Set(Object.values(PAPERS))].map((paper) => {
+      const image = new Image();
+      image.src = paperUrl(paper);
+      return image;
+    });
+  }
+
+  setPaper(paper) {
+    if (this.paper === paper) return;
+    this.paper = paper;
+    const sheet = find('#note .sheet');
+    sheet.dataset.paper = paper;
+    sheet.style.setProperty('--paper', `url('${new URL(paperUrl(paper), document.baseURI)}')`);
   }
 
   text(selector, value) {
@@ -54,7 +87,7 @@ export class Hud {
     this.messageTimer -= dt;
     this.hintTimer -= dt;
     this.show('#message', this.messageTimer > 0);
-    this.show('#hint', this.hintTimer > 0);
+    this.show('#hint', this.hintTimer > 0 && !game.openNote);
     this.text('#objective', game.objective ? strings.objectives[game.objective] : '');
 
     this.show('#prompt', Boolean(prompt) && !game.openNote);
@@ -70,6 +103,7 @@ export class Hud {
     this.show('#note', Boolean(game.openNote));
     if (game.openNote) {
       const note = strings.notes[game.openNote];
+      this.setPaper(PAPERS[game.openNote] ?? 'notice');
       this.text('#note-title', note.title);
       this.text('#note-body', note.body);
       this.text('#note-signature', note.signature);

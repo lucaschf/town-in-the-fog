@@ -1,0 +1,211 @@
+/*
+ * The notes she finds. Each one is a drawing of a sheet, 3 wide by 2 tall, with the handwriting of whoever
+ * wrote it. Sizes are in cqw, parts of the width of the sheet, so the text always fits the paper.
+ */
+
+#note .sheet {
+  container-type: inline-size;
+  position: relative;
+  width: min(860px, 94vw, 118vh);
+  aspect-ratio: 3 / 2;
+  background: var(--paper) center / 100% 100% no-repeat;
+  color: #1f2620;
+  filter: drop-shadow(0 22px 34px #000c) brightness(0.93);
+  transform: rotate(var(--tilt, -1deg));
+}
+
+#note.visible .sheet {
+  animation: pick-up 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes pick-up {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotate(calc(var(--tilt, -1deg) - 5deg)) scale(0.94);
+  }
+}
+
+#note article {
+  position: absolute;
+  inset: var(--margins);
+  font: var(--hand);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Ink is not even, and the paper shows through it. */
+#note h2,
+#note p {
+  margin: 0;
+  font-weight: inherit;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  text-wrap: pretty;
+}
+
+#note small {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 0;
+  width: 100%;
+  color: var(--ink);
+  font:
+    400 18px 'IM Fell English',
+    Georgia,
+    serif;
+  text-align: center;
+  opacity: 0.8;
+}
+
+/* Printed and nailed to a board. */
+#note [data-paper='notice'] {
+  --margins: 13% 12% 14%;
+  --hand: 400 3.5cqw/1.36 'IM Fell English', Georgia, serif;
+  text-align: center;
+}
+
+#note [data-paper='notice'] h2 {
+  margin-bottom: 2.2cqw;
+  padding-bottom: 1.7cqw;
+  border-bottom: 0.25cqw double #1f2620;
+  font:
+    600 6.2cqw/1 'Grenze Gotisch',
+    serif;
+}
+
+#note [data-paper='notice'] #note-signature {
+  margin-top: 2.4cqw;
+  font-size: 2.9cqw;
+  font-style: italic;
+}
+
+/* A worker's notebook. */
+#note [data-paper='notebook'] {
+  --margins: 11% 9% 9% 11%;
+  --tilt: 1.2deg;
+  color: #22304a;
+  --hand: 600 4.45cqw/1.22 Caveat, cursive;
+}
+
+#note [data-paper='notebook'] h2 {
+  margin-bottom: 1.6cqw;
+  font-size: 4.7cqw;
+  text-decoration: underline 0.25cqw;
+  text-underline-offset: 0.8cqw;
+}
+
+#note [data-paper='notebook'] #note-signature {
+  margin-top: 1.6cqw;
+  padding-right: 16cqw;
+  text-align: right;
+}
+
+/* Fine paper, a wax seal and a steady hand. */
+#note [data-paper='letter'] {
+  --margins: 12% 11% 12% 13%;
+  --tilt: -0.6deg;
+  color: #2c1d22;
+  --hand: 400 4.25cqw/1.38 'La Belle Aurore', cursive;
+}
+
+#note [data-paper='letter'] h2 {
+  margin-bottom: 1.4cqw;
+  font:
+    600 5.6cqw/1 'Grenze Gotisch',
+    serif;
+  text-align: center;
+}
+
+#note [data-paper='letter'] #note-signature {
+  margin-top: 1.2cqw;
+  font-size: 5.6cqw;
+  text-align: right;
+}
+
+/* The same paper, out of an office. */
+#note [data-paper='typed'] {
+  --margins: 12% 12% 12% 13%;
+  --tilt: 0.7deg;
+  --hand: 400 2.95cqw/1.55 'Special Elite', monospace;
+}
+
+#note [data-paper='typed'] h2 {
+  margin-bottom: 2.4cqw;
+  font-size: 3.5cqw;
+  letter-spacing: 0.08em;
+}
+
+#note [data-paper='typed'] #note-signature {
+  margin-top: 2.6cqw;
+  color: #26355c;
+  font:
+    600 4.2cqw Caveat,
+    cursive;
+  text-align: right;
+}
+
+/* These letters are hard to read in capitals. */
+#note :is([data-paper='notice'], [data-paper='letter']) h2 {
+  text-transform: lowercase;
+}
+
+#note :is([data-paper='notice'], [data-paper='letter']) h2::first-letter {
+  text-transform: uppercase;
+}
+
+/* A work order, typed and put up by the panel. */
+#note [data-paper='order'] {
+  --margins: 14% 13% 14%;
+  --tilt: 0.8deg;
+  --hand: 400 2.95cqw/1.55 'Special Elite', monospace;
+}
+
+#note [data-paper='order'] h2 {
+  margin-bottom: 2cqw;
+  font-size: 4.4cqw;
+  letter-spacing: 0.1em;
+}
+
+#note [data-paper='order'] #note-signature {
+  margin-top: 2.2cqw;
+}
+
+/* Written in a hurry, and almost burnt. */
+#note [data-paper='burnt'] {
+  --margins: 12% 14% 16% 10%;
+  --tilt: -2deg;
+  color: #20140c;
+  --hand: 400 5.5cqw/1.02 'Reenie Beanie', cursive;
+}
+
+#note [data-paper='burnt'] h2 {
+  margin-bottom: 1.4cqw;
+  font-size: 6cqw;
+}
+
+#note [data-paper='burnt'] #note-signature {
+  margin-top: 1.6cqw;
+  font-size: 5cqw;
+  text-align: right;
+}
+
+/* A child's, with a drawing at the bottom. */
+#note [data-paper='child'] {
+  --margins: 9% 10% 34%;
+  --tilt: 2deg;
+  color: #2d3a63;
+  --hand: 400 4.1cqw/1.34 Schoolbell, cursive;
+}
+
+#note [data-paper='child'] h2 {
+  margin-bottom: 1.6cqw;
+  color: #8a3b34;
+  font-size: 3.7cqw;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #note.visible .sheet {
+    animation: none;
+  }
+}

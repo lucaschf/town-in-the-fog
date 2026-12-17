@@ -117,6 +117,10 @@ Route:
 
 Patrols turn at least 900 units away from a shed. A test checks it.
 
+## Coming back
+
+When she faints she comes back at the last checkpoint. Creatures wait there until the player presses a key, or for five seconds, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and Lucas fainted there in a loop.)
+
 ## Status
 
 Done: every animation, levels 1 to 4 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.

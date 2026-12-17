@@ -1,0 +1,55 @@
+/* Licenses in src/fonts/README.md. */
+@font-face {
+  font-family: 'Grenze';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/grenze.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Grenze';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/grenze-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Grenze Gotisch';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/grenze-gotisch.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IM Fell English';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/im-fell-english.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Special Elite';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/special-elite.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'La Belle Aurore';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/la-belle-aurore.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Caveat';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/caveat.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Reenie Beanie';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/reenie-beanie.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Schoolbell';
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/schoolbell.woff2') format('woff2');
+}

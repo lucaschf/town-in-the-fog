@@ -59,12 +59,13 @@ export class Cemetery extends Game {
     if (stage <= Stage.AWAKE) add({ x: FIRST_MOURNER, from: 3000, to: 6000, wakesAt: FIRST_MOURNER + 1100 });
     if (stage <= Stage.HAS_CRANK) add({ x: 5050, from: 4700, to: 10300 });
     if (stage === Stage.AVENUE) {
-      add({ x: AVENUE - 500, from: AVENUE - 500, to: AVENUE + 4600 });
+      // The one behind. She comes from far enough to be heard first.
+      add({ x: GATE_1 - 2700, from: GATE_1 - 2700, to: AVENUE + 4600 });
       add({ x: AVENUE + 4200 + 260, from: AVENUE + 2500, to: AVENUE + 9100 });
       add({ x: AVENUE + 8300, from: AVENUE + 6200, to: AVENUE + 9400 });
     }
     if (stage === Stage.SWAMP) add({ x: ISLAND + 1700, from: ISLAND + 150, to: ISLAND + 2150 });
-    if (stage === Stage.ISLAND) add({ x: ISLAND + 300, from: ISLAND + 150, to: ISLAND + 2150 });
+    if (stage === Stage.ISLAND) add({ x: ISLAND + 300, from: ISLAND + 150, to: ISLAND + 1900 });
     if (stage === Stage.CHAPEL) {
       add({ x: CHAPEL + 4400, from: CHAPEL + 2600, to: GATE_2 - 800 });
       add({ x: GATE_2 - 800, from: CHAPEL + 4600, to: GATE_2 - 800 });
@@ -202,6 +203,9 @@ export class Cemetery extends Game {
     const { candleTime, coffins, gate1, gate2 } = this;
     this.setUp();
     Object.assign(this, { candleTime, coffins, gate1, gate2 });
+    // Those already after her take the place of new ones at her back.
+    if (behind.length) this.mourners = this.mourners.filter((m) => m.x > this.heroine.x);
+    if (stage === Stage.AVENUE) for (const m of behind) m.to = AVENUE + 4600;
     this.mourners.push(...behind.filter((m) => !this.mourners.some((other) => abs(other.x - m.x) < 400)));
   }
 

@@ -20,6 +20,7 @@ ART = ROOT / "public/art"
 SNUFFER = ROOT / "public/sprites/snuffer"
 HOUSEKEEPER = ROOT / "public/sprites/housekeeper"
 MOURNER = ROOT / "public/sprites/mourner"
+PAPERS = ROOT / "public/art/papers"
 POSTMAN = ROOT / "public/sprites/postman"
 SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 
@@ -212,6 +213,12 @@ def cut_marks():
             save(ART, f"mark-{MARKS[row * 4 + column]}", np.dstack([white, cell]).astype(np.uint8))
 
 
+def cut_papers():
+    """The sheets the notes are written on. They are shown by the page, not by the game canvas."""
+    for name in ("notice", "notebook", "letter", "burnt", "child"):
+        cut_objects(f"paper-{name}", [name], PAPERS)
+
+
 def match_color(name, reference):
     """Gives a drawing the average colour of another one, for sheets that came out in another tone."""
     read = lambda n: cv2.cvtColor(np.array(Image.open(MOURNER / f"{n}.webp").convert("RGBA"))[..., :3], cv2.COLOR_RGB2LAB)
@@ -291,6 +298,7 @@ def main():
     cut_objects("mourner-run", [f"run-{i}" for i in range(4)], MOURNER, rows=2)
     for i in range(4):
         match_color(f"run-{i}", "walk-0")
+    cut_papers()
     cut_objects("clumps-1", CLUMPS_1, rows=2)
     cut_objects("clumps-2", CLUMPS_2, rows=2)
     cut_objects("village-buildings", ["cabin", "post-office", "inn", "barn"], rows=2)

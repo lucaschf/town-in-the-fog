@@ -1,4 +1,6 @@
+import './fonts.css';
 import './style.css';
+import './notes.css';
 import { GameAudio } from './audio/audio.js';
 import { Cemetery } from './game/cemetery/cemetery.js';
 import { clamp } from './game/math.js';
@@ -45,6 +47,7 @@ function play(name = levelName, save = null) {
   }
   writeSave(name, save);
   game.start(save);
+  if (save) game.holdCreatures();
   game.events.length = 0;
   cutCamera = true;
   playing = true;

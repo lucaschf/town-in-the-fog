@@ -70,6 +70,10 @@ Drawings come with their own neutral light, so the renderer does the rest:
 - **Light.** `airAt` gives each figure the colour of the night, light that comes back from the ground, the nearest lamp, candle or fire on one side, and mist at its foot. Her cyan soles are left alone. `scenery.air` sets the colours of each level.
 - **Clumps.** Weeds, leaves, rubble or snow gather at the foot of things (`scenery.clumps`, placed by `placeClumps`). They keep away from rugs, broken china, ice, boardwalks and water, because those change how she plays.
 
+## Notes and fonts
+
+Each note is written on a drawn sheet, `public/art/papers`, with the hand of whoever wrote it. `PAPERS` in `src/ui/hud.js` gives each note its sheet, and `src/notes.css` the hand, the margins and the tilt. A sheet is 3:2, empty in the middle. The fonts are in `src/fonts`, with their licenses: check that a new one has ã, õ and ç.
+
 ## What covers what
 
 The alpha of the scene buffer remembers what stands in front of the walls. Light that comes from a wall (lit windows, chalk, the eyes of the portraits) uses `blendAddBehind` and `openBehind`, so people and furniture cover it. Draw anything that belongs to the wall before `startFront`.

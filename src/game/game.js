@@ -86,6 +86,7 @@ export class Game {
      */
     this.breathRange = 700;
     this.darkness = 1;
+    this.holdTime = 0;
     /** Distance to the nearest creature. */
     this.threatDistance = Infinity;
     /** Key of the note being read, if any. */
@@ -114,9 +115,24 @@ export class Game {
     this.setUp();
   }
 
+  /**
+   * When she comes back, every creature waits for the player: until the first key, once the screen is clear, or
+   * for five seconds. Without it a chase can catch her before there is anything to see.
+   */
+  holdCreatures() {
+    this.holdTime = 5;
+  }
+
+  stepHold(dt, { dir, jump, up, down, use }) {
+    if (this.holdTime <= 0) return;
+    this.holdTime -= dt;
+    if (this.darkness <= 0 && (dir || jump || up || down || use)) this.holdTime = 0;
+  }
+
   respawn() {
     this.faints++;
     this.restoreCheckpoint();
+    this.holdCreatures();
     this.emit('respawn');
   }
 
@@ -315,6 +331,7 @@ export class Game {
     this.stepWatchers(dt);
     this.stepCrows(dt);
     this.runScript(dt);
-    this.stepCreatures(dt);
+    this.stepHold(dt, input);
+    if (this.holdTime <= 0) this.stepCreatures(dt);
   }
 }
