@@ -92,6 +92,7 @@ export default {
     below: 'Olha para baixo. Devagar.',
     bait: 'Ele vem na luz. Usa isso.',
     cover: 'Ele não enxerga através do bonde. Nem eu.',
+    roof: 'Aqui em cima ele não me alcança. Com a luz apagada, nem me vê.',
     two: 'São dois.',
     line3: 'Três lampiões, um portão. Preciso dele bem longe.',
     run: 'CORRE.',

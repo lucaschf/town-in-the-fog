@@ -15,7 +15,7 @@ import {
   level,
   line3Lamps,
 } from './map.js';
-import { Snuffer, isOutOfReach } from './snuffer.js';
+import { Snuffer, isOutOfReach, isOverhead } from './snuffer.js';
 
 const { abs, min } = Math;
 
@@ -201,6 +201,8 @@ export class Town extends Game {
       this.addYardSnuffers();
     }
     if (checkpoint.stage === Stage.YARD && x > YARD + 1300) this.message('cover');
+    if (checkpoint.stage === Stage.YARD && grounded && isOverhead(heroine) && x < YARD + 5000)
+      this.message('roof');
     if (checkpoint.stage === Stage.YARD && grounded && x > YARD + 6600) {
       this.setCheckpoint(Stage.YARD_HALFWAY, YARD + 6750);
       this.message('two');

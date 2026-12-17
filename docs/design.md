@@ -29,7 +29,7 @@ What he does:
 - patrols, and walks to any lit lamp to snuff it. A lamp that was just lit makes him hurry
 - goes to look when he hears running
 - hunts when he sees her or her flashlight
-- cannot see through trams, but sees her standing on one
+- cannot see through trams. On top of one he cannot reach her, and he only looks up when her light is on
 - loses her when she hides in the dark, and searches for a while before leaving
 
 She can hold her breath for 7 seconds in a hiding spot. A child's note teaches this ("count to seven").
@@ -44,7 +44,7 @@ Route:
 2. **Rooftops.** Ladder, jumps, the fuse. The Snuffer is seen from above for the first time.
 3. **First gate.** The fuse box needs power, and using it makes him come.
 4. **Market.** He patrols the street. Lighting a lamp works as bait. The key is on the pharmacy roof.
-5. **Tram yard.** There are two of them now. Each patrols half of the yard, and the trams in the middle block their sight and have to be climbed.
+5. **Tram yard.** There are two of them now. Each patrols half of the yard, and the trams in the middle block their sight and have to be climbed. Their roofs are a place to wait in the dark until he has walked by. (At first he saw and caught her up there, and Lucas got stuck.)
 6. **Line 3.** The gate opens only while the three lamps on the cable are lit at once, and he keeps putting them out. Lighting the first lamp of the street, which is not on the line, draws him away.
 7. **Sunken street.** The floor is gone. Ledge climbing and running jumps.
 8. **Chase.** He stares, then rushes. Run to the cemetery gate.

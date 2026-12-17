@@ -95,6 +95,28 @@ test('a tram hides her from the Snuffer, unless she stands on it', () => {
   heroine.x = YARD + 3300;
   heroine.y = -920;
   assert.ok(snuffer.canSee(game));
+  game.lightOn = false;
+  assert.ok(!snuffer.canSee(game));
+});
+
+test('on top of a tram he cannot catch her, and forgets her when the light goes off', () => {
+  const game = new Town();
+  game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.YARD, x: YARD + 3300, y: -920 } });
+  const [snuffer] = game.snuffers;
+  snuffer.x = YARD + 4600;
+  snuffer.dir = -1;
+  advance(game, 12);
+  assert.equal(snuffer.state, 'hunt');
+  assert.ok(Math.abs(snuffer.x - game.heroine.x) < 250);
+  assert.equal(game.faints, 0);
+  game.lightOn = false;
+  advance(game, 9);
+  assert.equal(snuffer.state, 'patrol');
+  // He passes right below, back and forth.
+  advance(game, 45);
+  assert.equal(game.faints, 0);
+  assert.ok(!game.heroine.isFainted);
+  assert.equal(snuffer.isAggressive, false);
 });
 
 test('patrols turn back far enough from every hiding spot for one breath', () => {

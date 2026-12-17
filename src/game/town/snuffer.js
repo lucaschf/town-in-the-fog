@@ -11,9 +11,13 @@ const HUNT_SPEED = 1380;
 /** On a rooftop, or well up a ladder, she is out of his sight and hearing. A truck is not high enough. */
 export const isOutOfReach = ({ action, y }) => y < (action === 'ladder' ? -620 : -1300);
 
+/** On top of a tram. He cannot reach her there, and he only looks up when there is a light. */
+export const isOverhead = ({ y }) => y < -800;
+
 /**
  * The Snuffer, ghost of a lamplighter. He patrols between `from` and `to`, puts out every lit lamp,
- * walks towards noise and sees the phone light from far away. Trams block his sight.
+ * walks towards noise and sees the phone light from far away. Trams block his sight, and on top of one she is
+ * safe from his hands, and in the dark from his eyes too.
  *
  * States: patrol, snuff, investigate, search, notice, hunt. The chase version uses stare and rush.
  */
@@ -89,6 +93,7 @@ export class Snuffer {
   canSee(game) {
     const { heroine, lightOn } = game;
     if (heroine.isFainted || heroine.hidingSpot || isOutOfReach(heroine)) return false;
+    if (isOverhead(heroine) && !lightOn) return false;
     if (heroine.x <= this.from - 500 || heroine.x >= this.to + 500) return false;
     const offset = heroine.x - this.x;
     const inFront = offset * this.dir > 0;
@@ -114,7 +119,7 @@ export class Snuffer {
     const offset = heroine.x - this.x;
     const reach = this.state === 'hunt' ? 190 : 120;
     const exposed = !heroine.hidingSpot || this.sawHerHide;
-    if (!heroine.isFainted && !isOutOfReach(heroine) && exposed && abs(offset) < reach) {
+    if (!heroine.isFainted && !isOverhead(heroine) && exposed && abs(offset) < reach) {
       heroine.facing = sign(-offset) || 1;
       heroine.faint('caught');
     }
@@ -140,6 +145,8 @@ export class Snuffer {
         }
         const goal = { x: this.targetX, speed: HUNT_SPEED };
         if ((abs(this.targetX - this.x) < 90 && !sees) || this.lostTime > 4) this.setState('search');
+        // He stands below and stares up at the light.
+        else if (sees && isOverhead(heroine) && abs(offset) < 160) return null;
         return goal;
       }
       case 'notice':
@@ -221,7 +228,7 @@ export class Snuffer {
   pickFrame() {
     switch (this.state) {
       case 'hunt':
-        return this.rushFrame(8);
+        return abs(this.vx) > 40 ? this.rushFrame(8) : 'stare';
       case 'notice':
         return 'stare';
       case 'search':
