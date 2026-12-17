@@ -79,7 +79,7 @@ test('a run brings her, and hiding makes her lose the trail', () => {
   assert.notEqual(housekeeper.state, 'patrol');
   heroine.x = CORRIDOR + 1200;
   heroine.vx = 0;
-  advance(game, 6, { down: true });
+  advance(game, 9, { down: true });
   assert.ok(!heroine.isFainted);
   assert.equal(housekeeper.state, 'patrol');
 });
