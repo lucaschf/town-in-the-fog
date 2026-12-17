@@ -1,4 +1,4 @@
-import { level } from './level1.js';
+import { isCovered, level } from './level1.js';
 import { approach, clamp } from './math.js';
 
 const { abs, min, sign } = Math;
@@ -9,12 +9,12 @@ const FRESH_LAMP_SPEED = 880;
 const NOISE_SPEED = 760;
 const HUNT_SPEED = 1380;
 
-/** Above this height she is on a rooftop, out of his sight and hearing. */
-export const ROOFTOP_Y = -620;
+/** On a rooftop, or well up a ladder, she is out of his sight and hearing. A truck is not high enough. */
+export const isOutOfReach = ({ action, y }) => y < (action === 'ladder' ? -620 : -1300);
 
 /**
  * The Snuffer, ghost of a lamplighter. He patrols between `from` and `to`, puts out every lit lamp,
- * walks towards noise and sees the phone light from far away.
+ * walks towards noise and sees the phone light from far away. Trucks block his sight.
  *
  * States: patrol, snuff, investigate, search, notice, hunt. The chase version uses stare and rush.
  */
@@ -88,12 +88,12 @@ export class Snuffer {
 
   canSee(game) {
     const { heroine, lightOn } = game;
-    if (heroine.isFainted || heroine.hidingSpot || heroine.y < ROOFTOP_Y) return false;
+    if (heroine.isFainted || heroine.hidingSpot || isOutOfReach(heroine)) return false;
     if (heroine.x <= this.from - 500 || heroine.x >= this.to + 500) return false;
     const offset = heroine.x - this.x;
     const inFront = offset * this.dir > 0;
     const range = inFront ? (lightOn ? 2300 : 850) : lightOn ? 900 : 260;
-    return abs(offset) < range;
+    return abs(offset) < range && !isCovered(this.x, heroine.x, heroine.y);
   }
 
   stepStealth(dt, game) {
@@ -114,7 +114,7 @@ export class Snuffer {
     const offset = heroine.x - this.x;
     const reach = this.state === 'hunt' ? 190 : 120;
     const exposed = !heroine.hidingSpot || this.sawHerHide;
-    if (!heroine.isFainted && heroine.y >= ROOFTOP_Y && exposed && abs(offset) < reach) {
+    if (!heroine.isFainted && !isOutOfReach(heroine) && exposed && abs(offset) < reach) {
       heroine.facing = sign(-offset) || 1;
       heroine.faint('caught');
     }
@@ -133,7 +133,7 @@ export class Snuffer {
         } else {
           this.lostTime += dt;
           const justHid = heroine.hidingSpot && abs(offset) < 620 && this.lostTime < 0.25;
-          if (justHid && heroine.y >= ROOFTOP_Y) {
+          if (justHid && !isOutOfReach(heroine)) {
             this.targetX = heroine.x;
             this.sawHerHide = true;
           }

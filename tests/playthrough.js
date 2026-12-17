@@ -1,14 +1,25 @@
 import { Game } from '../src/game/game.js';
-import { CHASE, GATE_1, LEVEL_END, ROOF, SUNKEN_STREET, level } from '../src/game/level1.js';
+import {
+  CHASE,
+  GATE_1,
+  GATE_3,
+  LEVEL_END,
+  LINE_3,
+  ROOF,
+  SUNKEN_STREET,
+  YARD,
+  level,
+} from '../src/game/level1.js';
 
 const { abs, sign } = Math;
 const DT = 1 / 120;
 
 /**
  * Plays level 1 from start to end using only player input, with no screen.
+ * `reaction` is how long it hesitates at each step of the line 3 puzzle.
  * Throws when it gets stuck, which usually means a jump, ladder or gate stopped working.
  */
-export function playLevel1() {
+export function playLevel1({ reaction = 0.25 } = {}) {
   const game = new Game();
   const { heroine } = game;
   const log = [];
@@ -31,7 +42,7 @@ export function playLevel1() {
         const snuffers = game.snuffers.map((s) => `${Math.round(s.x)} ${s.state}`).join(', ');
         throw new Error(
           `Stuck for ${limit}s waiting for ${done}. Heroine at ${Math.round(heroine.x)}, ${Math.round(heroine.y)} ` +
-            `(${heroine.mode} ${heroine.action}). Snuffers: ${snuffers || 'none'}`,
+            `(${heroine.mode} ${heroine.action}), fainted ${game.faints} times. Snuffers: ${snuffers || 'none'}`,
         );
       }
     }
@@ -157,15 +168,56 @@ export function playLevel1() {
   walkTo(24780);
   use();
 
-  // 4. The sunken street
+  // 4. The truck yard
   until(() => heroine.x > 25900, { dir: 1, run: true }, 10);
+  walkTo(YARD + 1050);
+  until(() => snuffer(4).dir > 0 && snuffer(4).x > YARD + 3000, { down: true });
+  climbOver(YARD + 3500);
+  until(onStreet, { dir: 1 }, 5);
+  const closing = (id) => distanceTo(id) < 1400 && sign(heroine.x - snuffer(id).x) === snuffer(id).dir;
+  walkTo(YARD + 4400);
+  until(() => snuffer(4).x < YARD + 3300, { down: true });
+  walkTo(YARD + 5000);
+  readNote();
+  walkTo(YARD + 6450);
+  until(
+    () => snuffer(5).dir > 0 && snuffer(5).x > YARD + 8500,
+    () => ({ down: closing(5) }),
+  );
+  climbOver(YARD + 8900);
+  until(onStreet, { dir: 1 }, 5);
+  walkTo(YARD + 9850);
+  until(() => snuffer(5).x < YARD + 8800, { down: true });
+  walkTo(LINE_3 + 250);
+  readNote();
+
+  // 5. Line 3: bait, let him pass, then light the three lamps
+  const light = (x) => {
+    until(
+      () => heroine.x > x - 230,
+      () => ({ dir: 1, run: true, jump: obstacleAhead() || !heroine.grounded }),
+      8,
+    );
+    until(() => abs(heroine.vx) < 5, {}, 2);
+    wait(reaction);
+    use();
+  };
+  walkTo(LINE_3 + 700);
+  use();
+  walkTo(LINE_3 + 1900);
+  until(() => snuffer(6).x < LINE_3 + 1300, { down: true });
+  wait(reaction);
+  for (const lamp of level.lamps.filter((l) => l.onLine3)) light(lamp.x);
+  until(() => heroine.x > GATE_3 + 400, { dir: 1, run: true }, 10);
+
+  // 6. The sunken street
   walkTo(SUNKEN_STREET - 60);
   climbUp();
   runTo(SUNKEN_STREET + 9000, () => abs(heroine.x - (SUNKEN_STREET + 2445)) < 90 && heroine.y > -ROOF - 6);
   until(() => heroine.x > SUNKEN_STREET + 9450, { dir: 1 });
   climbDown();
 
-  // 5. The chase
+  // 7. The chase
   wantDark = false;
   runTo(CHASE + 250);
   runTo(LEVEL_END + 100);

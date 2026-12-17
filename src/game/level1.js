@@ -84,8 +84,8 @@ function solidProp(art, x, height, { base = 0, isLow = false } = {}) {
 const barricade = (x) => solidProp('barricade', x, 190, { isLow: true });
 const barrels = (x) => solidProp('barrels', x, 200, { isLow: true });
 
-function lamp(x, { lit = true, hasLever = false } = {}) {
-  lamps.push({ x, lit, startsLit: lit, hasLever, justLit: false });
+function lamp(x, { lit = true, hasLever = false, onLine3 = false } = {}) {
+  lamps.push({ x, lit, startsLit: lit, hasLever, onLine3, justLit: false });
 }
 
 function hidingSpot(art, x, height, radius) {
@@ -143,8 +143,41 @@ bush(23300);
 lamp(23050, { lit: false, hasLever: true });
 building('hotel', 23700);
 
-// ---------------------------------------------------------------- 4. The sunken street
-export const SUNKEN_STREET = 26200;
+// ---------------------------------------------------------------- 4. The truck yard
+export const YARD = GATE_2 + 700;
+// A patrol must turn back at least 1000 units away from a hiding spot, or she runs out of breath.
+building('police-station', YARD + 100, ROOF, false);
+dumpster(YARD + 1050);
+solidProp('truck', YARD + 3100, 860);
+building('cinema', YARD + 3900, ROOF, false);
+bush(YARD + 4400);
+prop('phone-booth', YARD + 5000, 900);
+building('hotel', YARD + 5900, ROOF, false);
+dumpster(YARD + 6450);
+solidProp('truck', YARD + 8500, 860);
+building('apartments', YARD + 9500, ROOF, false);
+bush(YARD + 9850);
+
+// ---------------------------------------------------------------- 5. Line 3
+// The gate opens while the three lamps of the line are lit. The first lamp is not on the line: it is bait.
+export const LINE_3 = YARD + 11300;
+prop('notice-board', LINE_3 + 250, 620);
+lamp(LINE_3 + 700, { lit: false, hasLever: true });
+building('hotel', LINE_3 + 1100, ROOF, false);
+bush(LINE_3 + 1900);
+lamp(LINE_3 + 2700, { lit: false, hasLever: true, onLine3: true });
+building('grocery', LINE_3 + 3400, ROOF, false);
+barricade(LINE_3 + 3750);
+lamp(LINE_3 + 4900, { lit: false, hasLever: true, onLine3: true });
+dumpster(LINE_3 + 5700);
+building('pharmacy', LINE_3 + 5800, ROOF, false);
+lamp(LINE_3 + 7100, { lit: false, hasLever: true, onLine3: true });
+export const PANEL_X = LINE_3 + 7750;
+prop('fuse-box', PANEL_X, 640);
+export const GATE_3 = LINE_3 + 8700;
+
+// ---------------------------------------------------------------- 6. The sunken street
+export const SUNKEN_STREET = GATE_3 + 700;
 building('apartments', SUNKEN_STREET);
 ladder(SUNKEN_STREET, ROOF, 1);
 pits.push([SUNKEN_STREET + 1250, SUNKEN_STREET + 8900]);
@@ -154,7 +187,7 @@ building('cinema', SUNKEN_STREET + 5960);
 ladder(building('pharmacy', SUNKEN_STREET + 8200), ROOF, -1);
 solidProp('crates', SUNKEN_STREET + 2665, 430, { base: ROOF });
 
-// ---------------------------------------------------------------- 5. The chase
+// ---------------------------------------------------------------- 7. The chase
 export const CHASE = SUNKEN_STREET + 10900;
 export const LEVEL_END = CHASE + 23300;
 {
@@ -192,6 +225,15 @@ export const level = {
   minX: -600,
   maxX: LEVEL_END + 700,
 };
+
+export const line3Lamps = lamps.filter((l) => l.onLine3);
+
+/** True when something tall enough to cover a person standing at height `-y` is between two points. */
+export function isCovered(x0, x1, y) {
+  const left = Math.min(x0, x1);
+  const right = Math.max(x0, x1);
+  return solids.some((s) => !s.isRoof && s.x0 > left && s.x1 < right && s.bottom === 0 && s.top + y >= 600);
+}
 
 /** The y of the highest floor at or below a point. Returns PIT_DEPTH over a pit. */
 export function floorAt(x, y) {

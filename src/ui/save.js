@@ -1,4 +1,5 @@
-const KEY = 'town-in-the-fog/level-1';
+/** Change the version when the level moves things around, so old checkpoints are not used. */
+const KEY = 'town-in-the-fog/level-1/v2';
 
 /** Storage can be blocked or empty, so every access is optional. */
 export function loadSave() {

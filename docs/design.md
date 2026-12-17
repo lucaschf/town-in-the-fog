@@ -27,6 +27,7 @@ What he does:
 - patrols, and walks to any lit lamp to snuff it. A lamp that was just lit makes him hurry
 - goes to look when he hears running
 - hunts when he sees her or her flashlight
+- cannot see through trucks, but sees her standing on one
 - loses her when she hides in the dark, and searches for a while before leaving
 
 She can hold her breath for 7 seconds in a hiding spot. A child's note teaches this ("count to seven").
@@ -37,12 +38,16 @@ Route:
 2. **Rooftops.** Ladder, jumps, the fuse. The Snuffer is seen from above for the first time.
 3. **First gate.** The fuse box needs power, and using it makes him come.
 4. **Market.** He patrols the street. Lighting a lamp works as bait. The key is on the pharmacy roof.
-5. **Sunken street.** The floor is gone. Ledge climbing and running jumps.
-6. **Chase.** He stares, then rushes. Run to the cemetery gate.
+5. **Truck yard.** There are two of them now. Each patrols half of the yard, and the trucks in the middle block their sight and have to be climbed.
+6. **Line 3.** The gate opens only while the three lamps on the cable are lit at once, and he keeps putting them out. Lighting the first lamp of the street, which is not on the line, draws him away.
+7. **Sunken street.** The floor is gone. Ledge climbing and running jumps.
+8. **Chase.** He stares, then rushes. Run to the cemetery gate.
+
+Patrols must turn back at least 1000 units from any hiding spot. Closer than that he lingers within her 7 seconds of breath. A test checks it.
 
 ## Status
 
-Done: every animation, all six sections, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
+Done: every animation, all eight sections, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
 
 Not checked yet:
 
@@ -53,5 +58,5 @@ Not checked yet:
 
 1. Find out from Lucas whether running still feels stiff. If so, double the run from 8 to 16 frames.
 2. Refine the ledge climb and the crouch transition.
-3. Make level 1 longer. A bot that knows the way takes 2:30, so a first run is probably around 5 minutes, and the target is 5 to 8.
+3. Level 1 takes 3:40 for a bot that knows the way, so a first run is probably 7 to 10 minutes. Two hours over five levels needs about 24 minutes each, so decide with Lucas whether levels get longer or the total gets shorter.
 4. Start level 2. `game.js` and `level1.js` hold one level today, so split the level script from the general rules first.

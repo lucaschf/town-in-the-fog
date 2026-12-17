@@ -1,4 +1,3 @@
-import { ROOFTOP_Y } from '../game/snuffer.js';
 import { clamp } from '../game/math.js';
 
 /** All sound is synthesized with Web Audio. There are no audio files. */
@@ -229,7 +228,7 @@ export class GameAudio {
     const { heroine, threatDistance } = game;
     const fear = clamp(1 - threatDistance / 2600, 0, 1);
     this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
-    this.wind.gain.setTargetAtTime(heroine.y < ROOFTOP_Y * 2 ? 0.1 : 0.05, now, 0.5);
+    this.wind.gain.setTargetAtTime(heroine.y < -1240 ? 0.1 : 0.05, now, 0.5);
     if (game.isEnding) return;
 
     if (fear > 0.05 && (this.heartbeatTimer -= dt) <= 0) {

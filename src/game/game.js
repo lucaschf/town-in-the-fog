@@ -1,6 +1,19 @@
 import { Heroine } from './heroine.js';
-import { CHASE, GATE_1, GATE_2, LEVEL_END, ROOF, SUNKEN_STREET, level } from './level1.js';
-import { ROOFTOP_Y, Snuffer } from './snuffer.js';
+import {
+  CHASE,
+  GATE_1,
+  GATE_2,
+  GATE_3,
+  LEVEL_END,
+  LINE_3,
+  PANEL_X,
+  ROOF,
+  SUNKEN_STREET,
+  YARD,
+  level,
+  line3Lamps,
+} from './level1.js';
+import { Snuffer, isOutOfReach } from './snuffer.js';
 
 const { abs, max, min } = Math;
 
@@ -11,9 +24,12 @@ export const Stage = {
   HAS_FUSE: 2,
   MARKET: 3,
   HAS_KEY: 4,
-  SUNKEN_STREET: 5,
-  SUNKEN_STREET_HALFWAY: 6,
-  CHASE: 7,
+  YARD: 5,
+  YARD_HALFWAY: 6,
+  LINE_3: 7,
+  SUNKEN_STREET: 8,
+  SUNKEN_STREET_HALFWAY: 9,
+  CHASE: 10,
 };
 
 const FUSE_X = 12560;
@@ -26,6 +42,7 @@ export const items = [
   { kind: 'fuse', x: FUSE_X, height: ROOF, isVisible: (flags) => !flags.hasFuse },
   { kind: 'key', x: KEY_X, height: ROOF, isVisible: (flags) => !flags.hasKey },
   { kind: 'note', x: 18600, height: 420, isVisible: (flags) => !flags.readChild },
+  { kind: 'note', x: YARD + 5000, height: 420, isVisible: (flags) => !flags.readLetter },
 ];
 
 /**
@@ -73,6 +90,7 @@ export class Game {
     this.endingTime = 0;
     this.gate1 = flags.gate1Open ? 1 : 0;
     this.gate2 = flags.gate2Open ? 1 : 0;
+    this.gate3 = flags.gate3Open ? 1 : 0;
 
     for (const lamp of level.lamps) {
       lamp.lit = lamp.startsLit && lamp.x >= checkpoint.x - 3000;
@@ -83,7 +101,9 @@ export class Game {
     this.snuffers = [];
     if (flags.snufferArrived)
       this.snuffers.push(new Snuffer({ id: 1, x: 9800, from: 8900, to: 14000, dir: 1 }));
-    if (flags.gate1Open && checkpoint.stage < Stage.SUNKEN_STREET) this.addMarketSnuffer();
+    if (flags.gate1Open && checkpoint.stage < Stage.YARD) this.addMarketSnuffer();
+    if (checkpoint.stage === Stage.YARD || checkpoint.stage === Stage.YARD_HALFWAY) this.addYardSnuffers();
+    if (checkpoint.stage === Stage.LINE_3) this.addLine3Snuffer();
   }
 
   respawn() {
@@ -102,6 +122,17 @@ export class Game {
     this.snuffers.push(new Snuffer({ id: 2, x: 20800, from: 16100, to: 24700 }));
   }
 
+  addYardSnuffers() {
+    this.snuffers.push(
+      new Snuffer({ id: 4, x: YARD + 4600, from: YARD + 2050, to: YARD + 5450 }),
+      new Snuffer({ id: 5, x: YARD + 10300, from: YARD + 7450, to: YARD + 10900 }),
+    );
+  }
+
+  addLine3Snuffer() {
+    this.snuffers.push(new Snuffer({ id: 6, x: LINE_3 + 6600, from: LINE_3 + 900, to: LINE_3 + 7600 }));
+  }
+
   get isEnding() {
     return this.endingTime > 0;
   }
@@ -115,11 +146,12 @@ export class Game {
     const gates = [];
     if (this.gate1 < 0.6) gates.push(GATE_1 - 610);
     if (this.gate2 < 0.6) gates.push(GATE_2 - 610);
+    if (this.gate3 < 0.6) gates.push(GATE_3 - 610);
     return gates;
   }
 
   makeNoise(x, range, options) {
-    if (this.heroine.y < ROOFTOP_Y) return;
+    if (isOutOfReach(this.heroine)) return;
     for (const snuffer of this.snuffers) snuffer.hear(x, range, options, this);
   }
 
@@ -144,6 +176,9 @@ export class Game {
     add(1150, 0, 190, 'read', 0, () => this.read('warning'));
     add(15250, 0, 190, 'read', 0, () => this.read('diary'));
     add(18600, 0, 130, 'read', 0, () => this.read('child'));
+    add(YARD + 5000, 0, 130, 'read', 0, () => this.read('letter'));
+    add(LINE_3 + 250, 0, 190, 'read', 0, () => this.read('line3'));
+    if (!flags.gate3Open) add(PANEL_X, 0, 210, 'noPower', 0, () => this.deny('line3'));
     if (!flags.hasFuse) add(FUSE_X, -ROOF, 220, 'takeFuse', 0, () => this.takeFuse());
     if (!flags.gate1Open) {
       if (flags.hasFuse) add(FUSE_BOX_X, 0, 210, 'placeFuse', 1.3, () => this.openGate1());
@@ -155,7 +190,7 @@ export class Game {
       else add(GATE_2_LOCK_X, 0, 230, 'locked', 0, () => this.deny('key'));
     }
     for (const lamp of level.lamps) {
-      if (lamp.hasLever && !lamp.lit) add(lamp.x, 0, 150, 'lightLamp', 0.35, () => this.lightLamp(lamp));
+      if (lamp.hasLever && !lamp.lit) add(lamp.x, 0, 190, 'lightLamp', 0.35, () => this.lightLamp(lamp));
     }
     return found.sort((a, b) => a.distance - b.distance)[0] ?? null;
   }
@@ -163,6 +198,7 @@ export class Game {
   read(note) {
     this.openNote = note;
     if (note === 'child') this.flags.readChild = true;
+    if (note === 'letter') this.flags.readLetter = true;
     this.emit('paper');
   }
 
@@ -200,6 +236,12 @@ export class Game {
     lamp.lit = true;
     lamp.justLit = true;
     this.emit('lampOn', { x: lamp.x });
+    if (!this.flags.gate3Open && line3Lamps.every((l) => l.lit)) this.openGate3();
+  }
+
+  openGate3() {
+    this.flags.gate3Open = true;
+    this.emit('gate');
   }
 
   stepInteraction(dt, use) {
@@ -259,6 +301,8 @@ export class Game {
     if (flags.gate1Open) this.gate1 = min(1, this.gate1 + dt / 2.2);
     if (flags.gate2Open) this.gate2 = min(1, this.gate2 + dt / 1.8);
 
+    if (flags.gate3Open) this.gate3 = min(1, this.gate3 + dt / 1.8);
+
     this.runScript();
     this.stepSnuffers(dt);
   }
@@ -280,9 +324,22 @@ export class Game {
       this.setCheckpoint(Stage.MARKET, 15050);
       this.message('bait');
     }
-    if (flags.gate2Open && x > 25800 && checkpoint.stage < Stage.SUNKEN_STREET) {
-      this.snuffers = [];
-      this.setCheckpoint(Stage.SUNKEN_STREET, 25850);
+    if (flags.gate2Open && x > GATE_2 + 300 && checkpoint.stage < Stage.YARD) {
+      this.setCheckpoint(Stage.YARD, GATE_2 + 350);
+      this.addYardSnuffers();
+    }
+    if (checkpoint.stage === Stage.YARD && x > YARD + 1300) this.message('cover');
+    if (checkpoint.stage === Stage.YARD && grounded && x > YARD + 6000) {
+      this.setCheckpoint(Stage.YARD_HALFWAY, YARD + 6100);
+      this.message('two');
+    }
+    if (checkpoint.stage === Stage.YARD_HALFWAY && grounded && x > LINE_3) {
+      this.setCheckpoint(Stage.LINE_3, LINE_3 + 50);
+      this.addLine3Snuffer();
+      this.message('line3');
+    }
+    if (flags.gate3Open && x > GATE_3 + 300 && checkpoint.stage < Stage.SUNKEN_STREET) {
+      this.setCheckpoint(Stage.SUNKEN_STREET, GATE_3 + 350);
     }
     if (checkpoint.stage === Stage.SUNKEN_STREET && grounded && y < -1900 && x > SUNKEN_STREET + 6100) {
       this.setCheckpoint(Stage.SUNKEN_STREET_HALFWAY, SUNKEN_STREET + 6200, -ROOF);
@@ -319,9 +376,11 @@ export class Game {
   stepSnuffers(dt) {
     const { heroine } = this;
     this.threatDistance = Infinity;
+    // The ones she left far behind cannot come after her.
+    this.snuffers = this.snuffers.filter((s) => s.isChase || heroine.x < s.to + 3500);
     for (const snuffer of this.snuffers) {
       snuffer.step(dt, this);
-      const onRoof = heroine.y < ROOFTOP_Y ? 900 : 0;
+      const onRoof = isOutOfReach(heroine) ? 900 : 0;
       this.threatDistance = min(this.threatDistance, abs(snuffer.x - heroine.x) + onRoof);
     }
     const { chaser } = this;
@@ -345,6 +404,9 @@ export class Game {
     if (this.isEnding) return null;
     if (checkpoint.stage >= Stage.CHASE) return this.chaser ? 'run' : 'follow';
     if (checkpoint.stage >= Stage.SUNKEN_STREET) return 'rooftops';
+    if (flags.gate3Open) return 'onward';
+    if (checkpoint.stage >= Stage.LINE_3) return 'line3';
+    if (checkpoint.stage >= Stage.YARD) return 'crossYard';
     if (flags.gate2Open) return 'onward';
     if (flags.hasKey) return 'openGate';
     if (flags.gate1Open) return 'findKey';

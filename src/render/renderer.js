@@ -1,6 +1,16 @@
 import { items } from '../game/game.js';
 import { RUNG } from '../game/heroine.js';
-import { GATE_1, GATE_2, LEVEL_END, floorAt, isPit, level } from '../game/level1.js';
+import {
+  GATE_1,
+  GATE_2,
+  GATE_3,
+  LEVEL_END,
+  PANEL_X,
+  floorAt,
+  isPit,
+  level,
+  line3Lamps,
+} from '../game/level1.js';
 import { clamp, smoothstep } from '../game/math.js';
 import { heroineFrames, snufferFrames } from './assets.js';
 import { BEAM_ORIGIN, createGeneratedTextures } from './generated-textures.js';
@@ -19,6 +29,7 @@ const SNUFFER_SCALE = 1.45;
 const GATE_HEIGHT = 1000;
 /** Where the lantern hangs, measured from `lamp.x` on the street. */
 const LANTERN = { x: 289, y: -826 };
+const LINE_3_HEIGHT = 1060;
 
 export class Renderer {
   /** @param {import('./gl.js').Gl} gl */
@@ -165,6 +176,8 @@ export class Renderer {
     for (const prop of level.props) if (!prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
     this.drawGate(GATE_1, game.gate1);
     this.drawGate(GATE_2, game.gate2);
+    this.drawGate(GATE_3, game.gate3);
+    this.drawLine3();
     for (const item of items) if (item.isVisible(game.flags)) this.drawItem(item);
     for (const lamp of level.lamps) if (this.isVisible(lamp.x - 400, 1200)) this.drawLamp(lamp);
   }
@@ -235,6 +248,32 @@ export class Renderer {
     gl.image(texture, left + width * 0.8 - leaf, top, leaf, height, { uv: [0.5, 0, 0.8, 1] });
     gl.image(texture, left, top, width * 0.2, height, { uv: [0, 0, 0.2, 1] });
     gl.image(texture, left + width * 0.8, top, width * 0.2, height, { uv: [0.8, 0, 1, 1] });
+  }
+
+  /** The cable that joins the three lamps to the panel. It shows which lamps matter. */
+  drawLine3() {
+    const { scale } = this;
+    const start = line3Lamps[0].x + 190;
+    if (!this.isVisible(start, PANEL_X - start)) return;
+    const thickness = max(2, 9 * scale);
+    const top = this.screenY(-LINE_3_HEIGHT);
+    const width = (PANEL_X - start) * scale;
+    this.rect(this.screenX(start), top, width, thickness, BLACK, 0.9);
+    this.rect(this.screenX(start), top, width, max(1, 2 * scale), ladderColor.railLight, 0.8);
+    this.rect(this.screenX(PANEL_X), top, thickness, (LINE_3_HEIGHT - 600) * scale, BLACK, 0.9);
+  }
+
+  /** One light over the panel for each lamp of the line, on while that lamp burns. */
+  drawLine3Lights(game) {
+    const { gl, scale, shapes } = this;
+    if (!this.isVisible(PANEL_X - 300, 600)) return;
+    line3Lamps.forEach((lamp, i) => {
+      const on = lamp.lit || game.flags.gate3Open;
+      const x = this.screenX(PANEL_X + (i - 1) * 95);
+      const y = this.screenY(-715);
+      gl.spot(shapes.halo, x, y, (on ? 95 : 40) * scale, rgb(on ? '#c8ff7a' : '#ff5a3c'), on ? 0.9 : 0.6);
+      gl.spot(shapes.disc, x, y, 17 * scale, rgb(on ? '#f3ffb0' : '#a8341f'));
+    });
   }
 
   drawItem({ kind, x, height }) {
@@ -437,6 +476,7 @@ export class Renderer {
       gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7);
       this.drawBeam(tip, facing, 2100 * scale, 0.16, rgb('#a8ffe8'));
     }
+    this.drawLine3Lights(game);
     this.drawSnufferEyes(game);
     gl.blendNormal();
 

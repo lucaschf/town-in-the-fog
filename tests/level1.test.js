@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Game, Stage } from '../src/game/game.js';
-import { ROOF, floorAt, isPit, level } from '../src/game/level1.js';
+import { LINE_3, ROOF, YARD, floorAt, isPit, level, line3Lamps } from '../src/game/level1.js';
 import strings from '../src/strings/pt-BR.js';
 import { playLevel1 } from './playthrough.js';
 
@@ -30,7 +30,7 @@ function market({ heroineX, snufferX, snufferDir = 1, lightOn = false }) {
 test('level 1 can be finished from start to end', () => {
   const { game, time, log } = playLevel1();
   assert.ok(game.isEnding);
-  assert.ok(time < 240, `took ${time.toFixed(0)} s`);
+  assert.ok(time < 300, `took ${time.toFixed(0)} s`);
   for (const key of Object.keys(strings.messages)) {
     assert.ok(
       log.some((e) => e.name === 'message' && e.data === key),
@@ -84,6 +84,41 @@ test('lighting a lamp lures the Snuffer, who puts it out', () => {
   assert.equal(snuffer.dir, -1);
   advance(game, 8);
   assert.equal(lamp.lit, false);
+});
+
+test('a truck hides her from the Snuffer, unless she stands on it', () => {
+  const { game, snuffer, heroine } = market({ heroineX: YARD + 2100, snufferX: YARD + 4100, lightOn: true });
+  Object.assign(snuffer, { from: YARD, to: YARD + 9000, dir: -1 });
+  assert.ok(!snuffer.canSee(game));
+  heroine.x = YARD + 3300;
+  heroine.y = -860;
+  assert.ok(snuffer.canSee(game));
+});
+
+test('patrols turn back far enough from every hiding spot for one breath', () => {
+  for (const stage of [Stage.YARD, Stage.LINE_3]) {
+    const game = new Game();
+    game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage, x: YARD, y: 0 } });
+    for (const { from, to } of game.snuffers) {
+      for (const spot of level.hidingSpots.filter((s) => s.x > from - 1500 && s.x < to + 1500)) {
+        for (const end of [from + 60, to - 60])
+          assert.ok(Math.abs(spot.x - end) > 900, `${spot.x - YARD} is too close to ${end - YARD}`);
+      }
+    }
+  }
+});
+
+test('the line 3 gate opens only with its three lamps lit at once', () => {
+  const game = new Game();
+  game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.LINE_3, x: LINE_3 + 50, y: 0 } });
+  const [first, second, third] = line3Lamps;
+  game.lightLamp(first);
+  game.lightLamp(second);
+  first.lit = false;
+  game.lightLamp(third);
+  assert.ok(!game.flags.gate3Open);
+  game.lightLamp(first);
+  assert.ok(game.flags.gate3Open);
 });
 
 test('a checkpoint restores what she had already done', () => {
