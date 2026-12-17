@@ -4,6 +4,7 @@
  *   node tools/screenshots.mjs             every scene
  *   node tools/screenshots.mjs truck chase only those scenes
  *   node tools/screenshots.mjs --collision outlines the solids over the art
+ *   node tools/screenshots.mjs --site      the pictures of the web page, without the HUD, in site/assets
  *
  * Needs a browser once: npx playwright install chromium
  * Set CHROMIUM_PATH to use one that is already installed.
@@ -122,10 +123,23 @@ const SCENES = {
   fainted: { at: [2000, 0], faint: true, seconds: 1.5 },
 };
 
+/** Pictures of the web page: file name and the scene it shows. */
+const SITE = {
+  // Wider, so the words have an empty street on the left.
+  hero: { width: 2560, stage: 10, at: [59150, 0], seconds: 1.3 },
+  town: SCENES.ladder,
+  cemetery: SCENES.mourner,
+  mansion: SCENES.housekeeper,
+  village: SCENES.road,
+  laboratory: { level: 'village', stage: 5, flags: { gate2Open: true }, at: [62950, 0], seconds: 0.4 },
+};
+
 const args = process.argv.slice(2);
 const collision = args.includes('--collision');
 const wanted = args.filter((a) => !a.startsWith('--'));
-const names = wanted.length ? wanted : Object.keys(SCENES);
+const isSite = args.includes('--site');
+const scenes = isSite ? SITE : SCENES;
+const names = wanted.length ? wanted : Object.keys(scenes);
 
 await build({ logLevel: 'warn' });
 const server = await preview({ preview: { port: 4179 } });
@@ -133,22 +147,40 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({
+  viewport: isSite ? { width: 1920, height: 1080 } : { width: 1280, height: 720 },
+});
 const errors = [];
 page.on('pageerror', (error) => errors.push(String(error)));
-await page.route('**/fonts.googleapis.com/**', (route) => route.abort());
+// Only `advance` moves the game and chance always falls the same way, so two runs give the same pictures.
+await page.addInitScript(() => {
+  let seed = 1;
+  window.reseed = () => (seed = 1);
+  Math.random = () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed / 2147483647;
+  };
+  window.requestAnimationFrame = () => 0;
+});
 await page.goto(server.resolvedUrls.local[0]);
 await page.waitForFunction(() => window.townInTheFog?.isReady(), null, { timeout: 60000 });
 await mkdir('screenshots', { recursive: true });
-await page.screenshot({ path: 'screenshots/title.png' });
+await page.evaluate(() => window.townInTheFog.advance(0));
+if (isSite) await page.addStyleTag({ content: 'body > :not(canvas) { display: none !important }' });
+else await page.screenshot({ path: 'screenshots/title.png' });
 
 for (const name of names) {
-  const scene = SCENES[name];
-  if (!scene) throw new Error(`Unknown scene "${name}". Known: ${Object.keys(SCENES).join(', ')}`);
+  const scene = scenes[name];
+  if (!scene) throw new Error(`Unknown scene "${name}". Known: ${Object.keys(scenes).join(', ')}`);
+  if (isSite) {
+    await page.setViewportSize({ width: scene.width ?? 1920, height: 1080 });
+    // The page hears about it a moment later, and then clears the canvas.
+    await page.waitForTimeout(300);
+  }
   await page.evaluate(
     ([scene, collision]) => {
       const t = window.townInTheFog;
-      t.pause();
+      window.reseed();
       t.play(scene.level ?? 'town', scene.save);
       const { game } = t;
       Object.assign(game.flags, scene.flags);
@@ -171,8 +203,9 @@ for (const name of names) {
   );
   // Lets the HTML transitions finish.
   await page.waitForTimeout(350);
-  await page.screenshot({ path: `screenshots/${name}.png` });
-  console.log(`screenshots/${name}.png`);
+  const path = isSite ? `site/assets/${name}.jpg` : `screenshots/${name}.png`;
+  await page.screenshot(isSite ? { path, type: 'jpeg', quality: 84 } : { path });
+  console.log(path);
 }
 
 await browser.close();

@@ -53,7 +53,7 @@ The robe of the Snuffer also sways in the shader (`creature` in `src/render/gl.j
 
 ## Rooms
 
-The mansion is made of whole rooms: `room-hall`, `room-dining` and `room-library` are 3:2 images with no magenta, all with the same wainscoting height, so they can stand side by side. A column hides each seam. `WINDOWS` in `renderer.js` says where the light comes in.
+The mansion is made of whole rooms: `room-hall`, `room-dining` and `room-library` are 3:2 images with no magenta, all with the same wainscoting height, so they can stand side by side. A column hides each seam. `WINDOWS` in `lighting.js` says where the light comes in.
 
 ## Light and finish
 
