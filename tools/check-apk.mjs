@@ -15,8 +15,9 @@ assert(device, 'no device');
 device.setDefaultTimeout(180_000);
 await device.shell(`am force-stop ${PACKAGE}`);
 await device.installApk(apk);
-// Android explains full screen the first time, and that window would take the back button for itself.
-await device.shell('settings put secure immersive_mode_confirmations confirmed');
+// Android explains full screen the first time, and that window would take the finger and the back button. Phones in a
+// shop do not show it.
+await device.shell('settings put global device_demo_mode 1');
 await device.shell(`am start -n ${PACKAGE}/.GameActivity`);
 const page = await (await device.webView({ pkg: PACKAGE })).page();
 
@@ -35,6 +36,9 @@ assert(screen.width > screen.height, 'the phone must lie on its side');
 assert(screen.isTouch, 'the buttons must be there');
 
 await page.evaluate(() => window.townInTheFog.play('town'));
+const focus = String(await device.shell('dumpsys window | grep mCurrentFocus')).trim();
+assert(focus.includes('GameActivity'), `something is over the game: ${focus}`);
+
 const heroineX = () => page.evaluate(() => window.townInTheFog.game.heroine.x);
 const before = await heroineX();
 const pad = await page.evaluate(() => {
