@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Each build of the workflow has a higher number, so a new APK installs over the old one.
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+
+android {
+    namespace 'io.github.lucaschf.towninthefog'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.lucaschf.towninthefog'
+        minSdk 26
+        // From 35 on the game would be drawn under the hole of the camera, and so would its buttons.
+        targetSdk 34
+        versionCode build
+        versionName "0.1.${build}"
+    }
+
+    // The web build, as `npm run build` leaves it.
+    sourceSets.main.assets.srcDirs = [file('../../dist')]
+
+    // A test key, public on purpose: see "Android" in the README.
+    signingConfigs {
+        test {
+            storeFile file('../test-key.p12')
+            storeType 'pkcs12'
+            storePassword 'android'
+            keyAlias 'test'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.test
+        }
+        release {
+            signingConfig signingConfigs.test
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
+    }
+}
+
+tasks.named('preBuild') {
+    doFirst {
+        if (!file('../../dist/index.html').exists()) throw new GradleException('Run `npm run build` first.')
+    }
+}

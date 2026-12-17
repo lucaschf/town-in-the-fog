@@ -2,6 +2,7 @@ import './fonts.css';
 import './style.css';
 import './notes.css';
 import './menu.css';
+import './touch.css';
 import { GameAudio } from './audio/audio.js';
 import { Cemetery } from './game/cemetery/cemetery.js';
 import { clamp } from './game/math.js';
@@ -24,7 +25,8 @@ import { loadSave, writeSave } from './ui/save.js';
 const MAX_STEP = 0.0084;
 
 const find = (selector) => document.querySelector(selector);
-const isTouch = matchMedia('(hover: none)').matches;
+// Some phones say that a finger can hover, so what the main pointer is like counts too.
+const isTouch = matchMedia('(hover: none), (pointer: coarse)').matches;
 document.body.classList.toggle('touch', isTouch);
 
 const gl = new Gl(find('#screen'));
@@ -253,6 +255,8 @@ document.addEventListener('visibilitychange', () => {
   audio.setAwake(!document.hidden);
   if (document.hidden && playing && !paused) menu.open(true);
 });
+// A long press on a button must not open the menu of the browser.
+document.addEventListener('contextmenu', (event) => isTouch && event.preventDefault());
 // The browser keeps the Escape that leaves the full screen to itself, so the pause comes from here.
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && playing) menu.open(true);
@@ -283,8 +287,19 @@ try {
   find('#wait').classList.add('visible');
 }
 
-// Hooks for the browser checks in tools/screenshots.mjs.
+/** The back button of a phone closes what is open, or pauses. False on the title, where it leaves the game. */
+function goBack() {
+  if (menu.isOpen) menu.close();
+  else if (game.openNote) game.openNote = null;
+  else if (playing) menu.open(true);
+  else if (!find('#title').classList.contains('visible')) showTitle();
+  else return isLoading;
+  return true;
+}
+
+// Hooks for the browser checks in tools/screenshots.mjs, and for the app in android/.
 window.townInTheFog = {
+  goBack,
   get renderer() {
     return renderer;
   },

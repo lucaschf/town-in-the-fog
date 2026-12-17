@@ -342,8 +342,9 @@ body {
   }
 
   #title h1,
-  #title p {
+  #title > p {
     flex: 0 0 100%;
+    max-width: none;
   }
 
   .screen .actions {
@@ -383,57 +384,6 @@ body {
   #ending.visible {
     animation: none;
   }
-}
-
-/* Touch screens */
-
-#touch-controls {
-  position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  left: max(14px, env(safe-area-inset-left));
-  display: none;
-  align-items: end;
-  justify-content: space-between;
-  gap: 10px;
-  pointer-events: none;
-}
-
-.touch #touch-controls {
-  display: flex;
-}
-
-#touch-controls div {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  max-width: 62%;
-}
-
-#touch-controls div:first-child {
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-}
-
-#touch-controls .button {
-  min-width: 58px;
-  min-height: 56px;
-  padding: 0 12px;
-  pointer-events: auto;
-}
-
-.touch #prompt span {
-  display: none;
-}
-
-.touch #hint {
-  top: min(170px, 42vh);
-  bottom: auto;
-}
-
-.touch #breath {
-  bottom: 190px;
 }
 
 @media (prefers-reduced-motion: reduce) {

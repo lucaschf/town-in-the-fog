@@ -202,6 +202,12 @@ Against anything she cannot step over, gates too:
 
 Escape or the Menu button pauses the game. The menu goes back to the last checkpoint or to the title, and has the settings: volume, music, ambience, brightness, quality, screen shake and full screen. They are kept in the browser (`src/ui/settings.js`). Leaving the tab pauses too. M turns the sound on and off.
 
+## Touch screens
+
+`src/touch.css` draws the buttons and `src/ui/input.js` reads them. The pad is one surface, so the thumb slides from walking to climbing without letting go (`padWay`). Walking has the wider share of it: a thumb drifts down, and crouching by accident stops her. Running is a toggle. `lightKeys` in `hud.js` makes the buttons stand out that would do something where she is.
+
+The Android app (`android/`, see the README) is the same web build in a `WebView`. Its back button calls `townInTheFog.goBack()`.
+
 ## Coming back
 
 When she faints she has the controls back in under two seconds, and faster when it is the same place again. Creatures wait until the player presses a key, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and the player fainted there in a loop.)
@@ -239,7 +245,7 @@ Done: every animation, all five levels from start to end, both endings, checkpoi
 Not checked yet:
 
 - sound by ear, only that it runs without errors
-- touch buttons on a real phone
+- touch buttons and the Android app on a real phone, only with simulated fingers and on an emulator
 - a real controller, only a simulated one
 
 ## Next

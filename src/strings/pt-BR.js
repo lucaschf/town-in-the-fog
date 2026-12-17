@@ -188,7 +188,7 @@ export default {
     keyboard:
       'Setas andam · Shift corre · Espaço pula · ↑ ↓ escadas · ↓ esconde · F lanterna · E usa · Esc menu',
     pad: 'Alavanca anda · RT corre · A pula e sobe · ↓ esconde · Y lanterna · X usa · Start menu',
-    touch: 'Pular também sobe escadas e beiradas. Esconder funciona atrás de lixeiras e moitas.',
+    touch: 'A seta de cima sobe escadas e beiradas. A de baixo esconde atrás de lixeiras e moitas.',
   },
   endings: {
     town: {
@@ -264,6 +264,8 @@ export default {
     loading: (percent) => `Carregando ${percent}%`,
     loadError: 'Uma imagem não carregou. Recarregue a página.',
     hide: '↓ Esconder',
+    crouch: 'Esconder',
+    climbDown: 'Descer',
     hidden: 'Escondida',
     givenAway: 'Sabe que você está aí',
     result(seconds, faints, marks, totalMarks) {

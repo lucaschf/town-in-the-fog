@@ -550,11 +550,26 @@ export class Heroine {
     return this.action === 'hop' || this.exitDirection > 0;
   }
 
+  /** The ladder she could climb from where she is. */
+  get ladderUp() {
+    if (this.action || this.grabCooldown > 0) return null;
+    return this.game.level.ladders.find((l) => abs(this.x - l.x) < 110 && this.y > -l.height + 320) ?? null;
+  }
+
+  /** The ladder that starts on the roof she stands on. */
+  get ladderDown() {
+    if (this.action || !this.grounded) return null;
+    return this.game.level.ladders.find((l) => abs(this.y + l.height) < 3 && abs(this.x - l.x) < 230) ?? null;
+  }
+
+  /** Whether up would take her somewhere. */
+  get canClimb() {
+    return this.action === 'ladder' || this.action === 'ledge' || Boolean(this.ladderUp);
+  }
+
   /** Starts a ladder climb when asked to. Returns the ladder within reach, if any. */
   startLadder(input) {
-    const free = !this.action && this.grabCooldown <= 0;
-    const near =
-      free && this.game.level.ladders.find((l) => abs(this.x - l.x) < 110 && this.y > -l.height + 320);
+    const near = this.ladderUp;
     // On the move the jump key is for jumping, even in front of a ladder.
     if (near && (input.up || (input.jump && !this.jumpHeld && !input.dir))) {
       this.climbed = max(0, -this.y);
@@ -562,10 +577,8 @@ export class Heroine {
       this.enterLadder(near);
       this.landTimer = 0;
       this.jumpBuffer = 0;
-    } else if (!this.action && this.grounded && input.down) {
-      const below = this.game.level.ladders.find(
-        (l) => abs(this.y + l.height) < 3 && abs(this.x - l.x) < 230,
-      );
+    } else if (input.down) {
+      const below = this.ladderDown;
       if (below) {
         this.enterLadder(below);
         this.ladderExit = 1;

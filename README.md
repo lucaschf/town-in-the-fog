@@ -45,7 +45,22 @@ npm run site       # web page and game in site-dist/
 | P                  | Show frame rate                            |
 | O                  | Show collision shapes                      |
 
-Controllers work too: stick or d-pad, A jumps, X uses, Y is the flashlight, any shoulder button runs and Start pauses. Phones and tablets get on-screen buttons.
+Controllers work too: stick or d-pad, A jumps, X uses, Y is the flashlight, any shoulder button runs and Start pauses. Phones and tablets get buttons on the screen: a pad for the left thumb (up climbs ladders and ledges, down hides) and jump, run, use and light for the right one. What would do something where she stands lights up.
+
+## Android
+
+`android/` is a small app around the web build: full screen, lying on its side, offline and without permissions. The workflow in `.github/workflows/android.yml` builds it on every push to `main`, plays the start of level 1 on an emulator, and puts the APK here:
+
+https://github.com/lucaschf/town-in-the-fog/releases/download/apk/cidade-na-nevoa.apk
+
+To build it at home, with the Android SDK and Gradle 8.13:
+
+```sh
+npm run build
+cd android && gradle assembleRelease   # app/build/outputs/apk/release/
+```
+
+`android/test-key.p12` signs it. The key is public, so it proves nothing about who built an APK. It is only there so that a new one installs over the old one and keeps the saved game. Publishing in a store needs a private key, which must never be committed.
 
 ## Layout
 

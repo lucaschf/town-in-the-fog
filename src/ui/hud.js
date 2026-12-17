@@ -66,10 +66,14 @@ export class Hud {
   }
 
   show(selector, visible) {
-    const key = `${selector}:visible`;
-    if (this.cache.get(key) === visible) return;
-    this.cache.set(key, visible);
-    find(selector).classList.toggle('visible', visible);
+    this.toggle(selector, 'visible', visible);
+  }
+
+  toggle(selector, name, isOn) {
+    const key = `${selector}:${name}`;
+    if (this.cache.get(key) === isOn) return;
+    this.cache.set(key, isOn);
+    find(selector).classList.toggle(name, isOn);
   }
 
   style(selector, property, value) {
@@ -148,10 +152,28 @@ export class Hud {
       this.style('#breath-left', 'background', isShort ? '#e8a33d' : '');
     }
 
+    this.show('#touch-controls', playing && !hasPad && !game.openNote);
+    if (document.body.classList.contains('touch')) this.lightKeys(game, prompt);
+
     let darkness = game.darkness;
     // The result is written over the last image of the level. Only an ending with its own picture goes to black.
     if (game.isEnding) darkness = game.curtain * (game.ending ? 1 : 0.18);
     else if (!playing) darkness = 0;
     this.style('#fade', 'opacity', darkness.toFixed(3));
+  }
+  /** On touch screens, the buttons that would do something here stand out. */
+  lightKeys(game, prompt) {
+    const { heroine } = game;
+    const climbsDown = heroine.action === 'ladder' || Boolean(heroine.ladderDown);
+    const key = prompt && (prompt.key ?? 'use');
+    this.toggle('[data-way="up"]', 'ready', heroine.canClimb);
+    this.toggle('[data-way="down"]', 'ready', climbsDown || Boolean(heroine.nearbyCover));
+    this.text('#down-text', climbsDown ? this.strings.ui.climbDown : this.strings.ui.crouch);
+    this.toggle('[data-action="use"]', 'ready', key === 'use');
+    this.toggle('[data-action="jump"]', 'ready', key === 'space');
+    const light = String(Boolean(game.lightOn));
+    if (this.cache.get('light') === light) return;
+    this.cache.set('light', light);
+    find('[data-action="light"]').setAttribute('aria-pressed', light);
   }
 }

@@ -4,3 +4,6 @@ screenshots/
 __pycache__/
 .DS_Store
 site-dist/
+android/.gradle/
+android/**/build/
+android/local.properties

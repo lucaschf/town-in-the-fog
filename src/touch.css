@@ -1,0 +1,248 @@
+/* Buttons on the glass of a phone: a pad for the left thumb, and four keys around the right one. */
+
+#touch-controls {
+  /* Everything is measured in keys, so it all fits the narrowest phone. */
+  --key: clamp(48px, 15.5vmin, 72px);
+  --rim: #dcf58a6b;
+  position: fixed;
+  inset: auto max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+  display: none;
+  align-items: end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.touch #touch-controls.visible {
+  display: flex;
+}
+
+#touch-pad,
+.key {
+  border: 1.5px solid var(--rim);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 28%, #1d4340b8, #061a1bc4 72%);
+  box-shadow:
+    inset 0 0 0 4px #020b0c8c,
+    inset 0 0 0 5px #dcf58a24,
+    0 3px 12px #0008;
+  color: var(--ink);
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touch-controls svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#touch-controls svg .solid {
+  fill: currentColor;
+  stroke-width: 1;
+}
+
+#touch-controls b {
+  font:
+    600 calc(var(--key) * 0.235) / 1 'Grenze Gotisch',
+    Grenze,
+    serif;
+  letter-spacing: 0.02em;
+}
+
+/* The pad is one surface: the thumb slides from one way to the other without letting go. */
+#touch-pad {
+  position: relative;
+  width: calc(var(--key) * 2.6);
+  aspect-ratio: 1;
+}
+
+/* A worn hub in the middle, to feel where the ways part. */
+#touch-pad::after {
+  content: '';
+  position: absolute;
+  inset: 41%;
+  border: 1.5px solid var(--rim);
+  border-radius: 50%;
+  background: #020b0c99;
+}
+
+.way {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.82;
+}
+
+.way svg {
+  width: calc(var(--key) * 0.52);
+}
+
+.way[data-way='up'] {
+  inset: 6% 0 auto;
+}
+
+.way[data-way='down'] {
+  inset: auto 0 6%;
+}
+
+.way[data-way='down'] svg {
+  width: calc(var(--key) * 0.42);
+}
+
+.way[data-way='left'] {
+  inset: 50% auto auto 7%;
+  transform: translateY(-50%);
+}
+
+.way[data-way='right'] {
+  inset: 50% 7% auto auto;
+  transform: translateY(-50%);
+}
+
+/* Jump is the big one in the corner. The others stand around it, each as far from the thumb. */
+#touch-keys {
+  position: relative;
+  width: calc(var(--key) * 2.6);
+  aspect-ratio: 1;
+}
+
+.key {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: var(--key);
+  height: var(--key);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.06s;
+}
+
+.key svg {
+  width: 41%;
+}
+
+.key[data-action='jump'] {
+  right: 0;
+  bottom: 0;
+  width: calc(var(--key) * 1.36);
+  height: calc(var(--key) * 1.36);
+}
+
+.key[data-action='jump'] b {
+  font-size: calc(var(--key) * 0.28);
+}
+
+.key[data-action='run'] {
+  right: calc(var(--key) * 1.52);
+  bottom: 0;
+}
+
+.key[data-action='use'] {
+  right: calc(var(--key) * 1.26);
+  bottom: calc(var(--key) * 1.2);
+}
+
+.key[data-action='light'] {
+  right: 0;
+  bottom: calc(var(--key) * 1.54);
+}
+
+/* There is something here for it: a ladder, a hiding place, a thing to use. */
+.way.ready {
+  color: var(--moon);
+  filter: drop-shadow(0 0 7px #dcf58ac0);
+  opacity: 1;
+}
+
+.key.ready {
+  border-color: var(--moon);
+  box-shadow:
+    inset 0 0 0 4px #020b0c8c,
+    inset 0 0 0 5px #dcf58a66,
+    0 0 18px #dcf58a80;
+  color: var(--moon);
+}
+
+/* It is on: running, or the light of the phone. */
+.key[aria-pressed='true'] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.way.held {
+  color: var(--cyan);
+  filter: drop-shadow(0 0 9px var(--cyan));
+  opacity: 1;
+}
+
+.key.held {
+  border-color: var(--cyan);
+  background: radial-gradient(circle at 50% 40%, #2c7c7cd0, #0a2a2cd0 75%);
+  color: #f4fff0;
+  transform: scale(0.93);
+}
+
+/* The rest of the screen makes room for the thumbs. */
+.touch #prompt span {
+  display: none;
+}
+
+.touch #hint {
+  top: 64px;
+  bottom: auto;
+  left: 20px;
+  max-width: min(440px, 100vw - 380px);
+  font-size: 17px;
+  text-align: left;
+  transform: none;
+}
+
+.touch #breath {
+  bottom: 22px;
+  width: min(220px, 30vw);
+}
+
+@media (orientation: portrait) {
+  .touch #hint {
+    top: 190px;
+    left: 50%;
+    width: max-content;
+    max-width: 90vw;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+
+  .touch #breath {
+    bottom: calc(clamp(48px, 15.5vmin, 72px) * 2.6 + 34px);
+    width: 60vw;
+  }
+}
+
+.touch #open-menu {
+  top: max(14px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid #dcf58a6b;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 18px 50% / 3.5px 16px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) calc(100% - 18px) 50% / 3.5px 16px no-repeat,
+    radial-gradient(circle at 50% 28%, #1d4340b8, #061a1bc4 72%);
+}
+
+.touch #open-menu span {
+  display: none;
+}
