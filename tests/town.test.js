@@ -119,6 +119,23 @@ test('on top of a tram he cannot catch her, and forgets her when the light goes 
   assert.equal(snuffer.isAggressive, false);
 });
 
+test('anywhere behind a hiding spot is safe, up to the end of the drawing', () => {
+  const LAMP_HEAP = level.hidingSpots.find((s) => Math.abs(s.x - YARD - 4750) < 5);
+  for (const side of [-1, 1]) {
+    const game = new Town();
+    const x = LAMP_HEAP.x + side * 700;
+    game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.YARD, x, y: 0 } });
+    game.lightOn = false;
+    const [snuffer] = game.snuffers;
+    Object.assign(snuffer, { x: LAMP_HEAP.x + side * 1100, dir: -side });
+    advance(game, 7, { down: true });
+    assert.ok(game.heroine.hidingSpot);
+    assert.ok(Math.abs(game.heroine.x - LAMP_HEAP.x) <= LAMP_HEAP.cover + 1);
+    assert.equal(game.faints, 0);
+    assert.ok(!game.heroine.isFainted);
+  }
+});
+
 test('patrols turn back far enough from every hiding spot for one breath', () => {
   for (const stage of [Stage.YARD, Stage.LINE_3]) {
     const game = new Town();

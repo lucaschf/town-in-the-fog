@@ -60,7 +60,7 @@ const mailbox = (x) => {
   level.mailboxes.push({ x });
   prop('snow-mailbox', x, 480);
 };
-const shed = (x) => hidingSpot('shed', x, 860, 230);
+const shed = (x) => hidingSpot('shed', x, 860, 279);
 const sled = (x) => solidProp('sled', x, 200, { isLow: true });
 const woodpile = (x) => solidProp('woodpile', x, 420);
 const pine = (x, height = 1900) => prop('snow-pine', x, height, { isBackdrop: true });

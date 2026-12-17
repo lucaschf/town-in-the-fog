@@ -80,8 +80,11 @@ export class Game {
     /** She is turning something with both hands, so the phone is in her pocket. */
     this.handsBusy = false;
     this.scareTimer = 0;
-    /** How close a creature has to be for her to hold her breath in a hiding spot. */
-    this.breathRange = 1000;
+    /**
+     * How close a creature has to be for her to hold her breath in a hiding spot. He can walk by and stop to
+     * look around once, and one breath is still enough.
+     */
+    this.breathRange = 700;
     this.darkness = 1;
     /** Distance to the nearest creature. */
     this.threatDistance = Infinity;

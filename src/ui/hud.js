@@ -75,6 +75,17 @@ export class Hud {
       this.text('#note-signature', note.signature);
     }
 
+    // Tells whether she is really behind it, and before that, that she could be.
+    const cover = heroine.hidingSpot ?? (game.threatDistance < 3200 ? heroine.nearbyCover : null);
+    const isFree = !heroine.holdingBreath && !heroine.action && !game.openNote && !prompt;
+    this.show('#cover', playing && Boolean(cover) && isFree);
+    if (cover) {
+      const x = renderer.screenX(cover.x) / renderer.pixelRatio;
+      const y = renderer.screenY(-1010) / renderer.pixelRatio;
+      this.text('#cover', heroine.hidingSpot ? strings.ui.hidden : strings.ui.hide);
+      this.style('#cover', 'transform', `translate(${x}px, ${y}px) translate(-50%, 0)`);
+    }
+
     const breathing = heroine.holdingBreath || heroine.breath < MAX_BREATH - 0.05;
     this.show('#breath', breathing);
     if (breathing) this.style('#breath-left', 'transform', `scaleX(${heroine.breath / MAX_BREATH})`);

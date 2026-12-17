@@ -99,8 +99,12 @@ export class Level {
     }
   };
 
-  hidingSpot = (art, x, height, radius) => {
-    this.hidingSpots.push({ x, radius });
+  /**
+   * Something to crouch behind. `half` is half the width of its drawing. Touching it is enough to hide: she
+   * moves in until nothing of her shows (see `cover`).
+   */
+  hidingSpot = (art, x, height, half) => {
+    this.hidingSpots.push({ x, radius: half + 70, cover: half * 0.55 });
     this.prop(art, x, height, { inFront: true });
   };
 

@@ -169,6 +169,18 @@ body {
   white-space: nowrap;
 }
 
+#cover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 4px 12px;
+  border-radius: 4px;
+  background: #041415b0;
+  color: var(--cyan);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 #prompt span {
   margin-right: 8px;
   color: var(--moon);

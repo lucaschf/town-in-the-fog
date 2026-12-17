@@ -169,6 +169,8 @@ export default {
   ui: {
     loading: (done, total) => `Carregando ${done} de ${total}`,
     loadError: 'Uma imagem não carregou. Recarregue a página.',
+    hide: '↓ Esconder',
+    hidden: 'Escondida',
     soundOn: 'Ligar som',
     soundOff: 'Desligar som',
     result(seconds, faints, marks, totalMarks) {

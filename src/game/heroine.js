@@ -17,6 +17,8 @@ const RUN_FRAMES = 16;
 
 /** How many seconds she can hold her breath. */
 export const MAX_BREATH = 7;
+/** How fast she moves in behind something she hides behind. */
+const SHUFFLE_SPEED = 620;
 
 export const RUNG = 73.5;
 const CLIMB_SPEED = 430;
@@ -598,10 +600,17 @@ export class Heroine {
 
   // ------------------------------------------------------------------ hiding
 
+  /** What she could hide behind from where she stands, or null. */
+  get nearbyCover() {
+    if (this.y !== 0) return null;
+    return this.game.level.hidingSpots.find((spot) => abs(this.x - spot.x) < spot.radius) ?? null;
+  }
+
   stepBreath(dt) {
-    if (this.mode === 'crouch' && this.standUpTimer <= 0 && this.y === 0) {
-      this.hidingSpot =
-        this.game.level.hidingSpots.find((spot) => abs(this.x - spot.x) < spot.radius) ?? null;
+    if (this.mode === 'crouch' && this.standUpTimer <= 0 && this.nearbyCover) {
+      const spot = (this.hidingSpot = this.nearbyCover);
+      const inside = clamp(this.x, spot.x - spot.cover, spot.x + spot.cover);
+      this.x += clamp(inside - this.x, -SHUFFLE_SPEED * dt, SHUFFLE_SPEED * dt);
     }
     this.holdingBreath = Boolean(this.hidingSpot) && this.game.threatDistance < this.game.breathRange;
     if (!this.holdingBreath) {

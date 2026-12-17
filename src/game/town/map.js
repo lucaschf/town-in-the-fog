@@ -67,9 +67,9 @@ function lamp(x, { lit = true, hasLever = false, onLine3 = false } = {}) {
   level.lamps.push({ x, lit, startsLit: lit, hasLever, onLine3, justLit: false });
 }
 
-const dumpster = (x) => hidingSpot('dumpster', x, 480, 300);
-const lampHeap = (x) => hidingSpot('lamp-heap', x, 500, 480);
-const bush = (x) => hidingSpot('bush', x, 470, 270);
+const dumpster = (x) => hidingSpot('dumpster', x, 480, 295);
+const lampHeap = (x) => hidingSpot('lamp-heap', x, 500, 668);
+const bush = (x) => hidingSpot('bush', x, 470, 339);
 
 // ---------------------------------------------------------------- 1. Last stop
 building('police-station', -2700);

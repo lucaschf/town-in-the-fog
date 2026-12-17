@@ -182,7 +182,7 @@ export class Postman {
     // The trail ends here.
     const isHere = abs(heroine.x - this.x) < TRAIL && !isOutOfReach(heroine);
     const spot = heroine.hidingSpot;
-    if (isHere && spot && abs(spot.x - this.x) < spot.radius) {
+    if (isHere && spot && abs(spot.x - this.x) < 230) {
       this.knowsHiding = true;
       this.charge(game);
     } else if (isHere && !spot) this.charge(game);

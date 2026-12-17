@@ -49,7 +49,7 @@ const gramophone = (x) => {
   level.gramophones.push({ x });
   prop('gramophone', x, 620);
 };
-const wardrobe = (x) => hidingSpot('wardrobe', x, 860, 230);
+const wardrobe = (x) => hidingSpot('wardrobe', x, 860, 299);
 const trunk = (x) => solidProp('trunk', x, 190, { isLow: true });
 const table = (x) => solidProp('dining-table', x, 330);
 const piano = (x) => solidProp('piano', x, 520);
