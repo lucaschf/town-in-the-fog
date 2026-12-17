@@ -217,3 +217,14 @@ test('a cable never holds him for good', () => {
   assert.ok(!attendant.isStunned);
   assert.ok(Math.abs(attendant.x - cable.x) > 300);
 });
+
+test('a flask can be thrown from inside the locker of the corridor', () => {
+  const game = new Laboratory();
+  const x = CORRIDOR + 3900;
+  game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.CORRIDOR, x, y: 0 } });
+  for (let t = 0; t < 1.5; t += DT) game.step(DT, { dir: 0, down: true });
+  assert.ok(game.heroine.hidingSpot);
+  assert.equal(game.prompt?.label, 'throwFlask');
+  game.step(DT, { dir: 0, down: true, use: true });
+  assert.equal(game.thrown.length, 1);
+});

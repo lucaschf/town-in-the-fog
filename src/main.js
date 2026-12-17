@@ -97,7 +97,7 @@ function showProgress(done, total) {
   wait.classList.toggle('visible', done < total);
 }
 
-/** True while the pictures of another level are on their way, so a second click does nothing. */
+/** True while the pictures of another level are on their way. A second click does nothing, and the last image stays. */
 let isLoading = false;
 
 async function play(name = levelName, save = null) {
@@ -111,12 +111,12 @@ async function play(name = levelName, save = null) {
     try {
       await assets.load(name, next.level, showProgress);
     } catch (error) {
+      // The pictures of the level before are gone too, so only a reload helps.
       console.error(error);
       find('#wait').textContent = strings.ui.loadError;
       return;
-    } finally {
-      isLoading = false;
     }
+    isLoading = false;
     levelName = name;
     game = next;
   }
@@ -215,7 +215,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const frameTime = previous ? now - previous : 0;
   previous = now;
-  if (paused) return;
+  if (paused || isLoading) return;
   const started = performance.now();
   watchFrameRate(frameTime);
   const dt = Math.min(0.05, frameTime / 1000);

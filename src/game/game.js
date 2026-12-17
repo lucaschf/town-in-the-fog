@@ -389,7 +389,8 @@ export class Game {
     }
     this.lightHeld = Boolean(input.light);
 
-    let heroineInput = input;
+    // Nothing she does under the dark of a faint can be seen, so she waits until it clears.
+    let heroineInput = this.isHeld && this.darkness > 0 ? { dir: 0 } : input;
     if (this.isEnding) {
       this.endingTime += dt;
       heroineInput = { dir: this.endingTime < 1.6 ? this.endingWalk : 0 };

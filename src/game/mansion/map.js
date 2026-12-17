@@ -51,7 +51,7 @@ const gramophone = (x) => {
 };
 const wardrobe = (x) => hidingSpot('wardrobe', x, 860, 299);
 const trunk = (x) => solidProp('trunk', x, 190, { isLow: true });
-const table = (x) => solidProp('dining-table', x, 330);
+const table = (x, height = 330) => solidProp('dining-table', x, height);
 const piano = (x) => solidProp('piano', x, 520);
 const chandelier = (x) => prop('chandelier', x, 640, { base: ROOM_HEIGHT - 660, isBackdrop: true });
 
@@ -111,7 +111,10 @@ export const SECOND_PATROL = [DINING + 600, DINING + 8300];
 rug(DINING - 100, DINING + 900);
 wardrobe(DINING + 1650);
 // From table to table, over the broken china.
-for (const offset of [2600, 3700, 4800, 5900]) table(DINING + offset);
+// The first one is high enough to be out of her reach.
+table(DINING + 2600, 550);
+for (const offset of [3700, 4800, 5900]) table(DINING + offset);
+clock(DINING + 2050);
 glass(DINING + 2950, DINING + 3350);
 glass(DINING + 4050, DINING + 4450);
 glass(DINING + 5150, DINING + 5550);

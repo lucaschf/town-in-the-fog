@@ -278,6 +278,8 @@ export class Assets {
   /** @param {(done:number, total:number) => void} onProgress */
   async load(levelName, level, onProgress) {
     const wanted = picturesOf(levelName, level);
+    // Before anything new comes in, so that two levels are never there at the same time.
+    this.keepOnly(wanted);
     const missing = wanted.filter(([group, name]) => !this[group][name]);
     let done = 0;
     if (missing.length) onProgress(0, missing.length);
@@ -289,7 +291,6 @@ export class Assets {
         onProgress(++done, missing.length);
       }),
     );
-    this.keepOnly(wanted);
     // Some statues are only scenery.
     if (this.mourner.weep) this.art['mourner-weep'] = this.mourner.weep;
   }

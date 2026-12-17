@@ -35,8 +35,9 @@ const STEP = 2 * RUNG;
 const LADDER_TOP = 314 + 5 * RUNG;
 const LADDER_EXIT = [
   { frame: 'ladder-1', until: 0.16, from: LADDER_TOP, to: 600 },
-  { frame: 'ladder-top-0', until: 0.48, from: 520, to: 460 },
-  { frame: 'ladder-top-1', until: 0.82, from: 365, to: 330 },
+  { frame: 'ladder-top-0', until: 0.42, from: 520, to: 460 },
+  { frame: 'ladder-top-1', until: 0.64, from: 365, to: 330 },
+  { frame: 'ledge-knee', until: 0.86, from: 190, to: 125 },
   { frame: 'crouch-1', until: 1, from: 0, to: 0 },
 ];
 const LADDER_EXIT_TIME = 0.42;
@@ -124,6 +125,9 @@ const SETTLE = {
     ['settle-1', 0.07],
   ],
 };
+
+/** Leaving a hiding place on the move. */
+const RISE_TIME = 0.12;
 
 /** Running into something low she lifts her legs over the edge without slowing down. */
 const HOP_TIME = 0.11;
@@ -324,7 +328,7 @@ export class Heroine {
     if (dir && dir !== this.facing && (!this.grounded || dir * this.vx >= -420)) {
       this.facing = dir;
       this.drawFacing = dir;
-      if (this.grounded) this.turnTimer = 0.07;
+      if (this.grounded) this.turnTimer = 0.045;
     }
     this.turnTimer -= dt;
   }
@@ -809,7 +813,7 @@ export class Heroine {
     this.cameraY = -height + LADDER_TOP * (1 - smoothstep(0, 1, progress));
     this.setPose('ladder', frame);
     // The crouch is a side view, so it follows the way she was facing.
-    if (frame !== 'crouch-1') this.drawFacing = 1;
+    if (frame.startsWith('ladder')) this.drawFacing = 1;
     return true;
   }
 
@@ -817,8 +821,13 @@ export class Heroine {
 
   animate(dt, { dir, scared, crouching }) {
     const speed = abs(this.vx);
-    const mode = this.pickMode(speed, dir, scared, crouching);
+    let mode = this.pickMode(speed, dir, scared, crouching);
     if (mode !== this.mode) {
+      // Out of a crouch she straightens up while she is already on her way.
+      if (this.mode === 'crouch' && dir) {
+        this.riseTimer = RISE_TIME;
+        mode = 'rise';
+      }
       if (mode === 'run' && !['walk', 'land', 'air', 'hop'].includes(this.mode)) this.cycle = 0;
       if (mode === 'walk' && this.mode !== 'run') this.cycle = this.mode === 'idle' ? 0.9 : 0;
       this.enterMode(mode);
@@ -881,7 +890,8 @@ export class Heroine {
         return t < 0.09 ? 'brake-0' : 'brake-1';
       case 'bump':
         // Over something low there is nothing for her palm to hit, and it goes straight to her hips.
-        if (this.bump.time > BUMP_TIME) return 'settle-0';
+        if (this.bump.time > BUMP_TIME)
+          return this.bump.time > BUMP_TIME + BUMP_STEP / 2 ? 'walk-2' : 'walk-0';
         return t < 0.12 && !this.bump.isLow ? 'bump-0' : 'bump-1';
       case 'lean':
         // Up at the edge, and now and then over her shoulder.

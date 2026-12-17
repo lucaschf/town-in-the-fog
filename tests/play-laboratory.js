@@ -171,15 +171,28 @@ export function playLaboratory({ ending = 'dawn' } = {}) {
   walkTo(WARD + 2300);
   afterShock(0);
   walkTo(WARD + 2900);
-  afterShock(0);
-  until(() => isCalm() && him().x > WARD + 5500 && him().dir > 0, {}, 90);
-  afterShock(0);
-  hideAt(WARD + 4250);
-  letHimPass(1);
-  letHimPass(-1);
-  afterShock(1);
-  walkTo(WARD + 4980);
-  afterShock(1);
+  /** From one bed to the next, without touching the water. */
+  const hopTo = (x) => {
+    const bedAt = (place) =>
+      level.solids.find((s) => !s.isLow && s.top > 300 && place > s.x0 && place < s.x1);
+    const from = bedAt(heroine.x);
+    const to = bedAt(x);
+    walkTo(from.x0 + 40);
+    let hold = 0;
+    until(
+      () => heroine.grounded && !heroine.action && heroine.x > to.x0 && heroine.y === -to.top,
+      () => {
+        if (heroine.grounded && heroine.x > from.x1 - 60 && heroine.x < from.x1 + 40) hold = 0.5;
+        hold -= DT;
+        return { dir: 1, run: to.x0 - from.x1 > 450, jump: hold > 0 };
+      },
+      8,
+    );
+    until(() => abs(heroine.vx) < 5, {}, 1);
+  };
+  hopTo(WARD + 3850);
+  hopTo(WARD + 4980);
+  hopTo(BADGE_X);
   walkTo(BADGE_X);
   use();
   until(() => isCalm() && him().x < WARD + 4800, {}, 90);

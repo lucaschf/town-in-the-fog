@@ -164,3 +164,14 @@ test('the wind comes early for someone who has waited and has the way clear', ()
   for (; game.gust < 0.5 && time < 20; time += DT) game.step(DT, { dir: 0 });
   assert.ok(time < 6, `it took ${time.toFixed(1)} s`);
 });
+
+test('nothing she does under the dark of a faint moves her', () => {
+  const game = new Village();
+  game.start();
+  game.respawn();
+  const { x } = game.heroine;
+  while (game.darkness > 0) game.step(DT, { dir: 1, run: true });
+  assert.ok(game.heroine.x - x < 1);
+  for (let t = 0; t < 0.3; t += DT) game.step(DT, { dir: 1, run: true });
+  assert.ok(game.heroine.x > x);
+});

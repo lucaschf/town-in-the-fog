@@ -1,4 +1,4 @@
-import { clamp, smoothstep } from '../game/math.js';
+import { clamp } from '../game/math.js';
 import { Ambience } from './ambience.js';
 import { createGeneratedTextures } from './generated-textures.js';
 import { DEPTH, REDUCED_MOTION } from './look.js';
@@ -20,7 +20,7 @@ const QUALITIES = { high: 1, medium: 0.75, low: 0.55 };
 const LOOK_AHEAD = 165;
 const FOLLOW_SPEED = 11;
 const LEAD_SPEED = 3.2;
-/** Up to here above the street it stays where it is. */
+/** A change of height up to this leaves it where it is. */
 const STILL_HEIGHT = 240;
 
 /** The camera, and the order in which everything is painted. Each part of the picture has its own class. */
@@ -39,6 +39,9 @@ export class Renderer {
     this.flood = new Flood(this);
     this.ledges = new Ledges(this);
     this.lead = 0;
+    /** Height of the floor the picture is set for, see `moveCamera`. */
+    this.floorY = 0;
+    this.isFollowingUp = false;
     this.time = 0;
     this.camera = { x: 0, y: 0 };
     this.trauma = 0;
@@ -104,9 +107,12 @@ export class Renderer {
     const targetX = staring
       ? (heroine.x - 620) * scale - width * 0.5
       : (heroine.x + this.lead) * scale - width * 0.5;
-    // Stepping onto something low does not move the picture up and down.
-    const climb = smoothstep(STILL_HEIGHT, 2 * STILL_HEIGHT, abs(heroine.cameraY));
-    const targetY = -heroine.cameraY * climb * 0.9 * scale;
+    // Stepping onto something a little higher or lower does not move the picture, on the street or on a roof. With a
+    // real climb or fall it goes along until she stands again.
+    if (cut || abs(heroine.cameraY - this.floorY) > STILL_HEIGHT) this.isFollowingUp = true;
+    if (this.isFollowingUp) this.floorY = heroine.cameraY;
+    if (heroine.grounded && !heroine.action) this.isFollowingUp = false;
+    const targetY = -this.floorY * 0.9 * scale;
     if (cut) {
       this.lighting.cutLight = true;
       camera.x = targetX;

@@ -29,6 +29,8 @@ export class Controls {
     this.down = new Map();
     /** Pressed since the last `read`, so a tap shorter than a frame is not lost. */
     this.tapped = new Set();
+    /** Buttons of a controller that were down when a menu closed. They count again once they are let go. */
+    this.stale = new Set();
     /** Running is a toggle on touch screens. */
     this.isRunning = false;
     /** Whether the last thing she was moved with is a controller. The screen names its buttons then. */
@@ -74,6 +76,9 @@ export class Controls {
   release() {
     this.down.clear();
     this.tapped.clear();
+    this.stale = new Set(
+      Object.entries(this.readPad() ?? {}).flatMap(([action, isDown]) => (isDown ? action : [])),
+    );
     this.isRunning = false;
     document.querySelector('[data-action="run"]')?.setAttribute('aria-pressed', 'false');
   }
@@ -104,6 +109,10 @@ export class Controls {
 
   read() {
     const pad = this.readPad();
+    for (const action of this.stale) {
+      if (pad?.[action]) pad[action] = false;
+      else this.stale.delete(action);
+    }
     const held = new Set([...this.down.values(), ...this.tapped]);
     this.tapped.clear();
     const isOn = (action) => held.has(action) || Boolean(pad?.[action]);

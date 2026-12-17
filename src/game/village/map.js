@@ -62,7 +62,7 @@ const mailbox = (x) => {
 };
 const shed = (x) => hidingSpot('shed', x, 860, 279);
 const sled = (x) => solidProp('sled', x, 200, { isLow: true });
-const woodpile = (x) => solidProp('woodpile', x, 420);
+const woodpile = (x, height = 420) => solidProp('woodpile', x, height);
 const pine = (x, height = 1900) => prop('snow-pine', x, height, { isBackdrop: true });
 const floe = (x, options) => addFloat(level, x, options);
 
@@ -93,6 +93,8 @@ mailbox(VILLAGE + 2350);
 shed(VILLAGE + 2950);
 export const POST_OFFICE = VILLAGE + 3400;
 building('post-office', POST_OFFICE, ROOF);
+// From the shed to the roof in a few steps, when he does not go away.
+ladder(POST_OFFICE, ROOF, 1);
 // As far as the mailbox, so the first letter can be delivered without a trail.
 deck(VILLAGE + 2420, POST_OFFICE + 1750);
 export const LETTERS_X = POST_OFFICE + 780;
@@ -141,7 +143,8 @@ level.ice.push([FOREST + 6300, FOREST + 8300]);
 deck(FOREST + 8500, FOREST + 9450);
 shed(FOREST + 8900);
 pine(FOREST + 7950);
-woodpile(FOREST + 9900);
+// Taller than the others: up here he cannot reach her, so it is the next safe place after the shed.
+woodpile(FOREST + 9900, 650);
 export const WINCH_X = FOREST + 11300;
 prop('winch', WINCH_X, 520);
 export const GATE_2 = FOREST + 12500;

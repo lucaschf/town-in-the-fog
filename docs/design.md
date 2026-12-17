@@ -215,7 +215,9 @@ A patrol and a clock (or a gust) can miss each other for a minute, and then the 
 - a creature on the way back to her hurries while it is out of the picture (`src/game/patrol.js`)
 - the clocks of the mansion and the wind of the mountain come early when she has stood still for a moment and the way is clear (`isReadyToGo` in `game.js`). Their warning comes first, as always
 
-With this the bot stands still for 73 s instead of 141 in level 3, 96 instead of 248 in level 4 and 192 instead of 254 in level 5.
+And there is always something else to do than wait: the first table of the dining room, the last woodpile of the forest and the roof of the post office are out of reach, the beds of the ward can be crossed without touching the water, and a crate of flasks floats next to the second locker of the corridor.
+
+With this the bot stands still for 73 s instead of 141 in level 3, 96 instead of 248 in level 4 and 130 instead of 254 in level 5.
 
 ## Loading
 

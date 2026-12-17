@@ -80,9 +80,10 @@ const switchBox = (x, from, to) => {
   level.switches.push({ x, from, to });
   prop('lab-switch', x, 640, { base: SILL });
 };
+/** `height` is where she stands to take one. A crate in the water floats. */
 const flasks = (x, height = SILL) => {
   level.flasks.push({ x, height });
-  prop('flask-crate', x, 190, { base: height });
+  prop('flask-crate', x, 190, { base: height || 85 });
 };
 
 // Where each part begins, and the doors between them. Doors are measured at their center.
@@ -128,6 +129,8 @@ flasks(CORRIDOR - 130);
 locker(CORRIDOR + 1000);
 desk(CORRIDOR + 2450);
 locker(CORRIDOR + 3900);
+// Next to the locker, to call him away from inside it.
+flasks(CORRIDOR + 3660, 0);
 desk(CORRIDOR + 5300);
 locker(CORRIDOR + 6600);
 valve(CORRIDOR + 7600, CORRIDOR_BASIN);
@@ -141,6 +144,8 @@ flasks(WARD + 570);
 locker(WARD + 1500);
 cable(WARD + 2900, WARD + 2420, WARD + 3380);
 gurney(WARD + 2900);
+// Close enough to the first one to go from bed to bed, whatever the cable does.
+gurney(WARD + 3850);
 locker(WARD + 4250);
 cable(WARD + 5700, WARD + 5200, WARD + 6200, 3);
 gurney(WARD + 4980);
@@ -229,7 +234,7 @@ mark('twelve', CONTROL + 800, 'wide-hoarding');
 for (const [art, height, places] of [
   ['specimen', 980, [2500, WARD - 600, PUMPS + 4950, CONTROL + 1500, CHASE + 1300]],
   ['cabinets', 560, [150, 5350, CORRIDOR + 1650, WARD + 8200, CONTROL + 3500]],
-  ['lab-cart', 470, [1450, CORRIDOR + 3250, WARD + 3700, PUMPS + 9200, CONTROL + 400, CHASE + 8000]],
+  ['lab-cart', 470, [1450, CORRIDOR + 3250, PUMPS + 9200, CONTROL + 400, CHASE + 8000]],
 ])
   for (const x of places) prop(art, x, height, { isBackdrop: true });
 

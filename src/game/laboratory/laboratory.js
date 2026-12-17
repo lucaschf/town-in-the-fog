@@ -324,7 +324,7 @@ export class Laboratory extends Game {
       if (!flags[`valve${i}`]) this.addValve(add, valve, i);
     });
     level.flasks.forEach(({ x, height }, i) => {
-      if (this.flasks[i] > 0) add(x, -height, 150, 'throwFlask', 0, () => this.throwFlask(i));
+      if (this.flasks[i] > 0) add(x, -height, 250, 'throwFlask', 0, () => this.throwFlask(i));
     });
     level.switches.forEach(({ x }, i) => {
       if (this.switchTime[i] > SWITCH_REST) add(x, -SILL, 130, 'pullSwitch', 0, () => this.pullSwitch(i));
