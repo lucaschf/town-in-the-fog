@@ -1,4 +1,4 @@
-/** Textures painted at startup: light shapes, fog and the small pick-ups. */
+/** Textures painted at startup: light shapes and fog. */
 
 function paint(width, height, draw) {
   const canvas = document.createElement('canvas');
@@ -84,84 +84,6 @@ function verticalFade() {
   });
 }
 
-const INK = '#0b1a18';
-
-/** 160 x 160 canvas with the origin in the middle. */
-const icon = (angle, draw) =>
-  paint(160, 160, (c) => {
-    c.translate(80, 80);
-    c.rotate(angle);
-    c.lineWidth = 6;
-    c.strokeStyle = INK;
-    draw(c);
-  });
-
-const fuse = () =>
-  icon(0.4, (c) => {
-    c.fillStyle = '#e7f7c0';
-    c.fillRect(-16, -34, 32, 68);
-    c.strokeRect(-16, -34, 32, 68);
-    c.fillStyle = '#b08a3c';
-    for (const y of [-48, 30]) {
-      c.fillRect(-20, y, 40, 20);
-      c.strokeRect(-20, y, 40, 20);
-    }
-  });
-
-const key = () =>
-  icon(-0.5, (c) => {
-    for (const [width, color] of [
-      [20, INK],
-      [11, '#d9b857'],
-    ]) {
-      c.lineWidth = width;
-      c.strokeStyle = color;
-      c.beginPath();
-      c.arc(0, -34, 20, 0, 7);
-      c.moveTo(0, -14);
-      c.lineTo(0, 50);
-      c.moveTo(0, 46);
-      c.lineTo(20, 46);
-      c.moveTo(0, 28);
-      c.lineTo(16, 28);
-      c.stroke();
-    }
-  });
-
-const note = () =>
-  icon(0.12, (c) => {
-    c.fillStyle = '#e6e3c4';
-    c.fillRect(-26, -34, 52, 68);
-    c.strokeRect(-26, -34, 52, 68);
-    c.fillStyle = '#4a5a52';
-    for (let i = 0; i < 4; i++) c.fillRect(-16, -20 + i * 13, i === 3 ? 20 : 32, 4);
-  });
-
-const phone = () =>
-  icon(-0.38, (c) => {
-    c.lineWidth = 7;
-    c.strokeStyle = '#05090a';
-    c.fillStyle = '#20292b';
-    c.beginPath();
-    c.roundRect(-52, -13, 104, 26, 8);
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#d9fff8';
-    c.fillRect(44, -6, 9, 12);
-  });
-
-const lever = (angle) =>
-  paint(200, 120, (c) => {
-    c.translate(100, 108);
-    c.rotate(angle);
-    c.fillStyle = '#b9a66a';
-    c.fillRect(-6, -78, 12, 82);
-    c.fillStyle = '#d8462f';
-    c.beginPath();
-    c.arc(0, -80, 16, 0, 7);
-    c.fill();
-  });
-
 /** @param {import('./gl.js').Gl} gl */
 export function createGeneratedTextures(gl) {
   const canvases = {
@@ -189,12 +111,6 @@ export function createGeneratedTextures(gl) {
     fog: fog(),
     vignette: vignette(),
     verticalFade: verticalFade(),
-    fuse: fuse(),
-    key: key(),
-    note: note(),
-    phone: phone(),
-    leverOff: lever(-0.7),
-    leverOn: lever(0.7),
   };
   return Object.fromEntries(Object.entries(canvases).map(([name, canvas]) => [name, gl.texture(canvas)]));
 }

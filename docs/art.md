@@ -41,7 +41,11 @@ The scripts need Python: `pip install opencv-python-headless numpy pillow`.
 - Loose clothes drift. If the jacket flaps in one frame and not in the next, the cycle flickers. Say in the prompt how it must sit, and compare neighbours side by side.
 - It tends to change the shorts. `art/references/shorts.jpg` is a close-up of the right ones.
 
-## Scenery and the Snuffer
+## Scenery, items and the Snuffer
+
+Everything the player sees as an object is drawn art. Only light, fog, shadows and the line 3 cable are made by code, in `src/render/generated-textures.js` and `renderer.js`.
+
+The ladder art is cut to exactly six rungs and stacked, so its rungs stay under her hands (`RUNG` in `heroine.js`).
 
 Sheets in `art/environment` have separate objects on magenta, with space between them. `python3 tools/cut_environment.py` cuts all of them and finds the Snuffer's eyes. A new sheet needs its list of names in that script, from left to right and the top row first.
 

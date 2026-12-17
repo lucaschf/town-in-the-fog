@@ -236,7 +236,12 @@ export class Game {
     lamp.lit = true;
     lamp.justLit = true;
     this.emit('lampOn', { x: lamp.x });
-    if (!this.flags.gate3Open && line3Lamps.every((l) => l.lit)) this.openGate3();
+    if (!this.flags.gate3Open && this.line3Lamps.every((l) => l.lit)) this.openGate3();
+  }
+
+  /** The lamps that power the third gate. */
+  get line3Lamps() {
+    return line3Lamps;
   }
 
   openGate3() {

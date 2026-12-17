@@ -24,6 +24,7 @@ SNUFFER_FRAMES = ROOT / "src/render/snuffer-frames.json"
 PROPS_1 = ["street-lamp", "phone-booth", "bus-stop", "fuse-box", "dumpster", "crates", None, "bush"]
 PROPS_2 = ["gate", "cemetery-gate", "barricade", "truck", "barrels", "notice-board"]
 PROPS_3 = ["tram", "tram-depot", "lamp-heap", "handcart"]
+ITEMS = ["fuse", "key", "note", "phone", "lever", "signal-bulbs"]
 
 
 def read_rgb(name):
@@ -90,6 +91,56 @@ def cut_ground(blend=90):
     save(ART, "ground", tile.astype(np.uint8), 88)
 
 
+def rotated(pixels, pivot, degrees, radius):
+    """Turns a drawing counter-clockwise around a point and returns a square centered on that point."""
+    matrix = cv2.getRotationMatrix2D(pivot, degrees, 1)
+    matrix[:, 2] += radius - np.array(pivot)
+    # Premultiplied, so the transparent pixels do not darken the edges.
+    image = pixels.astype(np.float32)
+    image[..., :3] *= image[..., 3:] / 255
+    image = cv2.warpAffine(image, matrix, (2 * radius, 2 * radius), flags=cv2.INTER_AREA)
+    image[..., :3] *= 255 / np.maximum(image[..., 3:], 1)
+    return image.clip(0, 255).astype(np.uint8)
+
+
+def cut_items():
+    """The phone and the lever are used tilted, and the game only draws upright images."""
+    cut_objects("items", ITEMS, rows=2)
+    phone = np.array(Image.open(ART / "phone.webp").convert("RGBA"))
+    phone[..., :3] = phone[..., :3].mean(2, keepdims=True)
+    # Seen exactly from the side it is too thin to read at this size.
+    phone = cv2.resize(phone, None, fx=1, fy=2.4, interpolation=cv2.INTER_CUBIC)
+    height, width = phone.shape[:2]
+    save(ART, "phone", rotated(phone, (width / 2, height / 2), 22, int(width / 1.3)))
+
+    lever = np.array(Image.open(ART / "lever.webp").convert("RGBA"))
+    (ART / "lever.webp").unlink()
+    height, width = lever.shape[:2]
+    pivot = (width / 2, height - 0.1 * height)
+    for name, degrees in (("lever-off", 40), ("lever-on", -40)):
+        save(ART, name, rotated(lever, pivot, degrees, int(0.95 * height)))
+
+
+def cut_ladder():
+    """Six evenly spaced rungs, cut halfway between rungs so the piece can be stacked."""
+    image = read_cutout("ladder")
+    alpha = image[..., 3] > 128
+    columns = np.where(alpha.mean(0) > 0.5)[0]
+    left, right = columns.min(), columns.max() + 1
+    inside = alpha[:, (left + right) // 2]
+    edges = np.flatnonzero(np.diff(np.r_[0, inside.astype(int), 0]))
+    centers = (edges[::2] + edges[1::2]) / 2
+    if len(centers) != 8:
+        raise SystemExit(f"ladder: expected 8 rungs, found {len(centers)}")
+    period = (centers[6] - centers[1]) / 5
+    print("ladder rung spacing", np.diff(centers))
+    top = round(centers[1] - period / 2)
+    # The rust was drawn brighter than the rest of the town.
+    gray = image[..., :3].mean(2, keepdims=True)
+    image[..., :3] = (gray + (image[..., :3] - gray) * 0.6) * 0.8
+    save(ART, "ladder", image[top : round(top + 6 * period), left:right])
+
+
 def find_eyes(name):
     """The two biggest yellow-green spots in the upper body. They glow over the darkness."""
     image = np.array(Image.open(SNUFFER / f"{name}.webp").convert("RGBA")).astype(int)
@@ -107,6 +158,8 @@ def main():
     cut_objects("props-1", PROPS_1, rows=2)
     cut_objects("props-2", PROPS_2, rows=2)
     cut_objects("props-3", PROPS_3, rows=2)
+    cut_items()
+    cut_ladder()
     cut_houses()
     cut_ground()
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)

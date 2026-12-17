@@ -16,7 +16,7 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 | 4   | Village in the blizzard           | Planned  |
 | 5   | Flooded laboratory                | Planned  |
 
-The goal is about two hours in total. Creatures and rules for levels 2 to 5 are still open.
+Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. Creatures and rules for levels 2 to 5 are still open.
 
 ## Level 1
 
@@ -57,5 +57,5 @@ Not checked yet:
 ## Next
 
 1. Refine the ledge climb and the crouch transition.
-2. Level 1 takes 3:45 for a bot that knows the way, so a first run is probably 7 to 10 minutes. Two hours over five levels needs about 24 minutes each, so decide with Lucas whether levels get longer or the total gets shorter.
+2. Level 1 takes 3:45 for a bot that knows the way, so a first run is probably 7 to 10 minutes. Add one more section to reach 10 to 15.
 3. Start level 2. `game.js` and `level1.js` hold one level today, so split the level script from the general rules first.

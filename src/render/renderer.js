@@ -21,8 +21,13 @@ const { exp, max, min, round, sin } = Math;
 const BLACK = rgb('#010607');
 const FOG = rgb('#8cc48f');
 const MOONLIGHT = [0.82, 1, 0.6];
-const LADDER = { rung: '#2c2a24', rungLight: '#8a7a5c', rail: '#2f2c25', railLight: '#8f8062' };
-const ladderColor = Object.fromEntries(Object.entries(LADDER).map(([name, hex]) => [name, rgb(hex)]));
+/** The ladder art holds six rungs. The first rung of every ladder is at this height. */
+const LADDER_RUNGS = 6;
+const LADDER_WIDTH = 168;
+const FIRST_RUNG = 43.5;
+const CABLE_LIGHT = rgb('#8f8062');
+/** Height of the pick-ups, in units. */
+const ITEM_SIZE = { fuse: 130, key: 145, note: 120 };
 
 /** Units per pixel of the Snuffer art. */
 const SNUFFER_SCALE = 1.45;
@@ -218,18 +223,24 @@ export class Renderer {
     }
   }
 
+  /** Stacks the art so that its rungs land where her hands and feet go. */
   drawLadder({ center, height }) {
-    if (!this.isVisible(center - 80, 160)) return;
+    if (!this.isVisible(center - LADDER_WIDTH / 2, LADDER_WIDTH)) return;
     const { scale } = this;
-    const bar = (x, top, width, length, color) =>
-      this.rect(this.screenX(x), this.screenY(-top), width * scale, length * scale, ladderColor[color]);
-    for (let y = 44.5; y < height + 90; y += RUNG) {
-      bar(center - 65, y + 5, 130, 12, 'rung');
-      bar(center - 65, y + 5, 130, 4, 'rungLight');
-    }
-    for (const x of [center - 73, center + 61]) {
-      bar(x, height + 95, 14, height + 95, 'rail');
-      bar(x, height + 95, 5, height + 95, 'railLight');
+    const piece = LADDER_RUNGS * RUNG;
+    const end = height + 60;
+    for (let start = FIRST_RUNG - RUNG / 2 - piece; start < end; start += piece) {
+      const from = max(0, start);
+      const to = min(end, start + piece);
+      const uv = [0, 1 - (to - start) / piece, 1, 1 - (from - start) / piece];
+      this.gl.image(
+        this.assets.art.ladder,
+        this.screenX(center - LADDER_WIDTH / 2),
+        this.screenY(-to),
+        LADDER_WIDTH * scale,
+        (to - from) * scale,
+        { uv },
+      );
     }
   }
 
@@ -259,8 +270,9 @@ export class Renderer {
     const top = this.screenY(-LINE_3_HEIGHT);
     const width = (PANEL_X - start) * scale;
     this.rect(this.screenX(start), top, width, thickness, BLACK, 0.9);
-    this.rect(this.screenX(start), top, width, max(1, 2 * scale), ladderColor.railLight, 0.8);
-    this.rect(this.screenX(PANEL_X), top, thickness, (LINE_3_HEIGHT - 600) * scale, BLACK, 0.9);
+    this.rect(this.screenX(start), top, width, max(1, 2 * scale), CABLE_LIGHT, 0.8);
+    this.rect(this.screenX(PANEL_X), top, thickness, (LINE_3_HEIGHT - 625) * scale, BLACK, 0.9);
+    this.art('signal-bulbs', PANEL_X, 146, -608);
   }
 
   /** One light over the panel for each lamp of the line, on while that lamp burns. */
@@ -271,8 +283,8 @@ export class Renderer {
       const on = lamp.lit || game.flags.gate3Open;
       const x = this.screenX(PANEL_X + (i - 1) * 95);
       const y = this.screenY(-715);
-      gl.spot(shapes.halo, x, y, (on ? 95 : 40) * scale, rgb(on ? '#c8ff7a' : '#ff5a3c'), on ? 0.9 : 0.6);
-      gl.spot(shapes.disc, x, y, 17 * scale, rgb(on ? '#f3ffb0' : '#a8341f'));
+      if (on) gl.spot(shapes.disc, x, y, 36 * scale, rgb('#c8ff7a'), 0.75);
+      gl.spot(shapes.halo, x, y, (on ? 130 : 48) * scale, rgb(on ? '#c8ff7a' : '#ff5a3c'), on ? 0.9 : 0.45);
     });
   }
 
@@ -282,15 +294,18 @@ export class Renderer {
     const centerX = this.screenX(x);
     const centerY = this.screenY(-height - 70 - sin(this.time * 2.4) * 10);
     gl.spot(this.shapes.halo, centerX, centerY, 170 * scale, rgb('#eaffa8'), 0.7);
-    gl.spot(this.shapes[kind], centerX, centerY, 100 * scale);
+    const texture = this.assets.art[kind];
+    const tall = ITEM_SIZE[kind] * scale;
+    const wide = (tall * texture.width) / texture.height;
+    gl.image(texture, centerX - wide / 2, centerY - tall / 2, wide, tall);
   }
 
   drawLamp(lamp) {
     const { gl, scale, shapes } = this;
     this.art('street-lamp', lamp.x + 190, 1100);
     if (lamp.hasLever) {
-      const lever = lamp.lit ? shapes.leverOn : shapes.leverOff;
-      gl.image(lever, this.screenX(lamp.x - 100), this.screenY(-438), 200 * scale, 120 * scale);
+      const lever = this.assets.art[lamp.lit ? 'lever-on' : 'lever-off'];
+      gl.spot(lever, this.screenX(lamp.x), this.screenY(-330), 120 * scale);
     }
     if (lamp.lit) {
       const x = this.screenX(lamp.x + LANTERN.x - 34);
@@ -375,9 +390,16 @@ export class Renderer {
     if (tip && !tip.drawn && !heroine.action) {
       const right = heroine.drawFacing > 0;
       const r = 52 * scale;
-      gl.image(shapes.phone, tip.x - r - (right ? 32 : -32) * scale, tip.y - r + 13 * scale, r * 2, r * 2, {
-        uv: right ? undefined : [1, 0, 0, 1],
-      });
+      gl.image(
+        this.assets.art.phone,
+        tip.x - r - (right ? 32 : -32) * scale,
+        tip.y - r + 13 * scale,
+        r * 2,
+        r * 2,
+        {
+          uv: right ? undefined : [1, 0, 0, 1],
+        },
+      );
     }
 
     // The quad is larger than the drawing so the sole glow has room.

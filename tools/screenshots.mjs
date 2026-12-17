@@ -24,6 +24,10 @@ const SCENES = {
   'last-stop': { at: [1150, 0], seconds: 0.6 },
   truck: { at: [3900, -541.8], seconds: 0.5 },
   'lit-lamp': { at: [6700, 0], seconds: 0.6 },
+  fuse: { at: [12330, -2004.5], seconds: 0.5 },
+  key: { save: MARKET, at: [21950, -2004.5], seconds: 0.5 },
+  run: { at: [5600, 0], input: { dir: 1, run: true }, seconds: 0.62 },
+  'line-3-open': { stage: 7, at: [46100, 0], lit: true, seconds: 0.5 },
   ladder: { at: [7655, 0], input: { up: true }, seconds: 1.2 },
   rooftop: { at: [9900, -2004.5], input: { dir: 1 }, seconds: 0.8 },
   'first-gate': { at: [13700, 0], input: { dir: 1 }, seconds: 1 },
@@ -92,6 +96,7 @@ for (const name of names) {
       game.heroine.reset(...scene.at);
       game.darkness = 0;
       if (scene.light === false) game.lightOn = false;
+      if (scene.lit) for (const lamp of game.line3Lamps) game.lightLamp(lamp);
       const snuffer = game.snuffers.at(-1);
       if (scene.snufferAt && snuffer) Object.assign(snuffer, { x: scene.snufferAt, opacity: 1, dir: 1 });
       if (scene.faint) game.heroine.faint('caught');
