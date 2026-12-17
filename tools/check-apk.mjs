@@ -18,6 +18,8 @@ await device.installApk(apk);
 await device.shell(`am start -n ${PACKAGE}/.GameActivity`);
 const page = await (await device.webView({ pkg: PACKAGE })).page();
 
+console.log('installed and open');
+
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 await page.waitForFunction(() => window.townInTheFog?.isReady(), null, { timeout: 180_000 });
@@ -49,6 +51,7 @@ await device.shell(`input swipe ${finger} ${finger} 8000`);
 const after = await heroineX();
 console.log('walked', Math.round(after - before), 'with a finger at', finger);
 if (picture) await device.screenshot({ path: picture });
+console.log('picture taken');
 assert(after > before + 100, 'the pad must move her');
 
 await device.shell('input keyevent BACK');
@@ -56,3 +59,5 @@ await page.waitForFunction(() => document.querySelector('#menu').open);
 console.log('the back button pauses');
 assert.deepEqual(errors, []);
 await device.close();
+// What is left of the connection would keep the process alive.
+process.exit();
