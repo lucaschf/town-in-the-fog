@@ -36,17 +36,20 @@ const before = await heroineX();
 const pad = await page.evaluate(() => {
   const { left, top, width, height } = document.querySelector('#touch-pad').getBoundingClientRect();
   const { devicePixelRatio: ratio } = window;
-  return { x: (left + width * 0.85) * ratio, y: (top + height / 2) * ratio };
+  return { x: (left + width * 0.85) * ratio, y: (top + height / 2) * ratio, shown: innerWidth * ratio };
 });
-// A real finger, through Android: presses the right side of the pad for eight seconds, because an emulator is slow.
-await device.shell(
-  `input swipe ${Math.round(pad.x)} ${Math.round(pad.y)} ${Math.round(pad.x)} ${Math.round(pad.y)} 8000`,
-);
+// The strip with the camera stays black, and it is on the left here.
+const sizes = String(await device.shell('wm size'))
+  .match(/\d+/g)
+  .map(Number);
+const strip = Math.max(...sizes) - pad.shown;
+const finger = [pad.x + strip, pad.y].map(Math.round).join(' ');
+// A real finger, through Android: presses the right side of the pad for eight seconds, as an emulator is slow.
+await device.shell(`input swipe ${finger} ${finger} 8000`);
 const after = await heroineX();
-console.log('walked', Math.round(after - before));
-assert(after > before + 100, 'the pad must move her');
-
+console.log('walked', Math.round(after - before), 'with a finger at', finger);
 if (picture) await device.screenshot({ path: picture });
+assert(after > before + 100, 'the pad must move her');
 
 await device.shell('input keyevent BACK');
 await page.waitForFunction(() => document.querySelector('#menu').open);
