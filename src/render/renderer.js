@@ -21,7 +21,7 @@ const WATCHER = [0.16, 0.2, 0.2];
 const EYES = rgb('#cfe0a8');
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Units per pixel of the mourner art. */
-const MOURNER_SCALE = 1.32;
+const MOURNER_SCALE = 0.95;
 const WATER = rgb('#0c2a27');
 const WATER_LIGHT = rgb('#7fb6a0');
 /** Where the candles are on a rack: [x, height]. */
@@ -525,7 +525,7 @@ export class Renderer {
       const x = this.screenX(mourner.x);
       if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
       const left = mourner.dir > 0 ? x - width * anchor : x - width * (1 - anchor);
-      this.groundShadow(mourner.x, 230, 0.65);
+      this.groundShadow(mourner.x, 170, 0.65);
       this.creature(texture, left, this.screenY(8) - texture.height * size, size, mourner.dir);
     }
   }

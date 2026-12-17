@@ -11,8 +11,8 @@ const LUNGE_SPEED = 1180;
 const WAKE_TIME = 0.9;
 const REACH = 150;
 /** How far she goes in each drawing of the walk and of the run. She moves like a puppet, in jerks. */
-const WALK_FRAME = 210;
-const RUN_FRAME = 250;
+const WALK_FRAME = 155;
+const RUN_FRAME = 190;
 
 /** On top of a crypt she is out of their hands, and so she is once she has grabbed its edge. */
 export const isOutOfReach = ({ action, y }) => y < (action === 'ledge' ? -200 : -640);
@@ -41,7 +41,7 @@ export class Mourner {
   }
 
   isLit(game) {
-    return game.isInBeam(this.x, 500) || game.isCandlelit(this.x);
+    return game.isInBeam(this.x, 400) || game.isCandlelit(this.x);
   }
 
   /** A little slower than her at a full run, and never left far behind. */

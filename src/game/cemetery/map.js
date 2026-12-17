@@ -42,7 +42,7 @@ const sarcophagus = (x) => solidProp('sarcophagus', x, 330);
 /** Can be cleared with a running jump. */
 const lowGraves = (x) => solidProp('tombstones', x, 300, { isLow: true });
 /** Statues that never move. They look exactly like the ones that do. */
-const statue = (x) => prop('mourner-weep', x, 1080);
+const statue = (x) => prop('mourner-weep', x, 777);
 
 /** Racks of candles she can light. While they burn, nothing moves near them. */
 level.candles = [];
