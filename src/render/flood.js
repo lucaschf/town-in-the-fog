@@ -52,12 +52,13 @@ export class Flood {
 
   /** The steel sills. The ends of the art stay, and the middle repeats. */
   drawIslands() {
-    const { gl, scale, assets } = this.view;
+    const { gl, scale, assets, level } = this.view;
+    if (!level.islands?.length) return;
     const texture = assets.art['lab-sill'];
     const height = SILL + DEPTH.prop;
     const natural = (height * texture.width) / texture.height;
     const cap = 0.14;
-    for (const [from, to] of this.view.level.islands ?? []) {
+    for (const [from, to] of level.islands) {
       if (!this.view.isVisible(from, to - from)) continue;
       const top = this.view.screenY(-SILL);
       const edge = min(natural * cap, (to - from) / 2);

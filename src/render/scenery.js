@@ -64,6 +64,9 @@ function placeClumps(level, textures) {
   return placed;
 }
 
+/** Narrower than this she jumps over it. */
+const HOLE_WIDTH = 1000;
+
 /** The place itself: sky, walls, ground, props, gates, lamps and water. */
 export class Scenery {
   /** @param {import('./renderer.js').Renderer} view */
@@ -197,6 +200,7 @@ export class Scenery {
       ['broken-glass', glass, 74, 10],
       ['boardwalk', decks, 96, 76],
     ]) {
+      if (!places.length) continue;
       const texture = assets.art[art];
       const tile = (height * texture.width) / texture.height;
       for (const [start, end] of places) {
@@ -268,7 +272,10 @@ export class Scenery {
       if (!this.view.isVisible(start, end - start)) continue;
       const x = this.view.screenX(start);
       const pitWidth = (end - start) * scale;
-      this.view.rect(x, streetY - 4 * scale, pitWidth, height, rgb(this.view.level.scenery.pit ?? '#17453c'));
+      // A hole in the way is black. Wide ones have water in them, or a street far below.
+      const isHole = end - start < HOLE_WIDTH && !this.view.level.hasWater;
+      const color = isHole ? '#010505' : (this.view.level.scenery.pit ?? '#17453c');
+      this.view.rect(x, streetY - 4 * scale, pitWidth, height, rgb(color));
       gl.image(this.view.shapes.verticalFade, x, streetY - 4 * scale, pitWidth, 330 * scale, { tint: BLACK });
       this.view.rect(x, streetY + 325 * scale, pitWidth, height, BLACK);
     }

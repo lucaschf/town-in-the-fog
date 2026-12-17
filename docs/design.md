@@ -160,6 +160,17 @@ Every movement has drawings for its beginning and its end, and any key cuts them
 - walking, braking, crouching and landing each have their own way back to rest (`SETTLE` in `heroine.js`)
 - with the run key held the first step is already a running one
 
+Nothing waits for an animation. `tests/movement.test.js` checks it:
+
+- a jump leaves the ground in the same step as the key. The wind-up drawing is only shown on the way up
+- from a full run she is running the other way in less than 0.4 s
+- a jump or a use key pressed a moment too early counts, also on the way up over an edge
+- a tap shorter than a frame is not lost, and two keys for the same direction do not cancel each other
+- on a ladder: run and down slides, a direction and jump leaps off to that side, and a direction held at the top walks on
+- when she runs out of breath she coughs and gives herself away, but she can run at once. At the start of the first chase she stops for less than half a second, and only the first time
+
+The camera holds on to her tightly, and how far ahead it looks changes slowly. So turning back does not drag the whole picture along, and neither does stepping onto a box (`moveCamera`).
+
 ## Obstacles
 
 The same two signs in every level tell what holds her from what is only scenery:
@@ -171,7 +182,7 @@ Going over things:
 
 - up to her hip (235 units) she walks up with one foot on the edge, or hops over it running, without a jump, and steps down without floating or making noise
 - up to her chest, one press of jump next to it is enough, even without a direction. Holding the direction carries her on
-- after half a second against something higher, the screen says which key climbs it
+- right after she pushes against something higher, the screen says which key climbs it
 - running, she goes over in half the time and keeps most of her speed. A well-timed jump keeps all of it
 
 `tests/obstacles.test.js` tries every obstacle of every level.
@@ -182,7 +193,13 @@ Escape or the Menu button pauses the game. The menu goes back to the last checkp
 
 ## Coming back
 
-When she faints she comes back at the last checkpoint. Creatures wait there until the player presses a key, or for five seconds, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and the player fainted there in a loop.)
+When she faints she has the controls back in under two seconds, and faster when it is the same place again. Creatures wait until the player presses a key, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and the player fainted there in a loop.)
+
+From level 3 on, hiding places and a few quiet corners save too (`level.rests`), while no creature is near or after her. The story checkpoints alone left up to three minutes to repeat. Whoever would start next to such a place starts at the far end of the round instead.
+
+## Loading
+
+Only the pictures of one level are on the GPU, about 300 MB instead of 570 (`src/render/assets.js`). Whatever the level's data names is found by itself. What the drawing code asks for by name goes into `OF_LEVEL`. The next level is downloaded during the ending of the one before it.
 
 ## Status
 
@@ -192,6 +209,7 @@ Not checked yet:
 
 - sound by ear, only that it runs without errors
 - touch buttons on a real phone
+- a real controller, only a simulated one
 
 ## Next
 
@@ -199,4 +217,6 @@ Waiting for a playtest: how dark the market is, how hard line 3 is, whether the 
 
 1. Adjust the levels to the playtest.
 2. Refine the ledge climb.
-3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2, 3:20 in level 3, 6:30 in level 4 and 6:10 in level 5.
+3. Level 2 is short: a bot that knows the way takes 1:20, against 3:20 in level 1, 3:40 in level 3, 5:45 in level 4 and 6:15 in level 5. It needs one more place, not longer corridors.
+4. Give levels 3 and 5 a landmark every 6000 to 8000 units. Their rooms repeat.
+5. Half size pictures for phones.

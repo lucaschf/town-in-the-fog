@@ -185,3 +185,5 @@ for (const [art, height, places] of [
   for (const x of places) prop(art, x, height, { isBackdrop: true });
 
 level.maxX = LEVEL_END + 500;
+
+level.rests = level.hidingSpots.map(({ x }) => x);

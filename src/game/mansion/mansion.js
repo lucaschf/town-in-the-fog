@@ -89,6 +89,10 @@ export class Mansion extends Game {
     });
   }
 
+  get walkers() {
+    return this.checkpoint.stage === Stage.CHASE ? [] : this.housekeepers;
+  }
+
   get gates() {
     const { doorOpen } = this;
     return [

@@ -35,6 +35,8 @@ npm run site       # web page and game in site-dist/
 | Shift              | Run (loud)                                 |
 | Space              | Jump, grab a ledge                         |
 | Up / Down or W / S | Climb a ladder or pull up from a ledge     |
+| Shift + Down       | Slide down a ladder                        |
+| Arrow + Space      | Leap off a ladder                          |
 | Down or S          | Crouch. In a hiding spot, hold your breath |
 | E or Enter         | Use, read                                  |
 | F                  | Flashlight on or off                       |
@@ -43,7 +45,7 @@ npm run site       # web page and game in site-dist/
 | P                  | Show frame rate                            |
 | O                  | Show collision shapes                      |
 
-Phones and tablets get on-screen buttons.
+Controllers work too: stick or d-pad, A jumps, X uses, Y is the flashlight, any shoulder button runs and Start pauses. Phones and tablets get on-screen buttons.
 
 ## Layout
 

@@ -239,7 +239,8 @@ export class Town extends Game {
     this.snuffers.push(
       new Snuffer({ id: 3, x: heroine.x - 1450, from: 0, to: Infinity, dir: 1, isChase: true }),
     );
-    this.scareTimer = 0.9;
+    // She stops for a look the first time. After that the player knows who it is.
+    this.scareTimer = this.faintsHere > 0 ? 0 : 0.45;
     this.lightOn = true;
     heroine.vx = 0;
     heroine.facing = -1;

@@ -189,3 +189,6 @@ level.crows = [
 
 level.hasWater = true;
 level.maxX = LEVEL_END + 500;
+
+// The road between the two rounds of the forest, and the last steps before the winch, have no shed.
+level.rests = [...level.hidingSpots.map(({ x }) => x), FOREST + 6100, WINCH_X - 350];

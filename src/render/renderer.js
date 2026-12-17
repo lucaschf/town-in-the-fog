@@ -1,4 +1,4 @@
-import { clamp } from '../game/math.js';
+import { clamp, smoothstep } from '../game/math.js';
 import { Ambience } from './ambience.js';
 import { createGeneratedTextures } from './generated-textures.js';
 import { DEPTH, REDUCED_MOTION } from './look.js';
@@ -10,11 +10,18 @@ import { Figures } from './figures.js';
 import { Ledges } from './ledges.js';
 import { Lighting } from './lighting.js';
 
-const { exp, max, min, round, sin } = Math;
+const { abs, exp, max, min, round, sin } = Math;
 
 const MOONLIGHT = [0.82, 1, 0.6];
 /** How much of the full resolution each choice in the menu draws. `auto` starts at 1 and goes down if it must. */
 const QUALITIES = { high: 1, medium: 0.75, low: 0.55 };
+
+/** Camera: units it looks ahead of her while she stands, and how fast it follows her and changes sides. */
+const LOOK_AHEAD = 165;
+const FOLLOW_SPEED = 11;
+const LEAD_SPEED = 3.2;
+/** Up to here above the street it stays where it is. */
+const STILL_HEIGHT = 240;
 
 /** The camera, and the order in which everything is painted. Each part of the picture has its own class. */
 export class Renderer {
@@ -31,6 +38,7 @@ export class Renderer {
     this.lighting = new Lighting(this);
     this.flood = new Flood(this);
     this.ledges = new Ledges(this);
+    this.lead = 0;
     this.time = 0;
     this.camera = { x: 0, y: 0 };
     this.trauma = 0;
@@ -89,16 +97,22 @@ export class Renderer {
     const { heroine, chaser, level } = game;
     const { camera, scale, width } = this;
     const staring = chaser?.state === 'stare' && chaser.stateTime < 1.05;
+    // How far ahead of her it looks. It swings over slowly when she turns, while it holds on to her tightly, so a
+    // quick step back does not drag the whole picture along.
+    const ahead = heroine.vx * 0.3 + heroine.facing * LOOK_AHEAD;
+    this.lead = cut ? ahead : this.lead + (ahead - this.lead) * (1 - exp(-dt * LEAD_SPEED));
     const targetX = staring
       ? (heroine.x - 620) * scale - width * 0.5
-      : heroine.x * scale - width * 0.5 + heroine.vx * scale * 0.42 + heroine.facing * width * 0.04;
-    const targetY = -heroine.cameraY * 0.9 * scale;
+      : (heroine.x + this.lead) * scale - width * 0.5;
+    // Stepping onto something low does not move the picture up and down.
+    const climb = smoothstep(STILL_HEIGHT, 2 * STILL_HEIGHT, abs(heroine.cameraY));
+    const targetY = -heroine.cameraY * climb * 0.9 * scale;
     if (cut) {
       this.lighting.cutLight = true;
       camera.x = targetX;
       camera.y = targetY;
     }
-    camera.x += (targetX - camera.x) * (1 - exp(-dt * (staring ? 4 : 5)));
+    camera.x += (targetX - camera.x) * (1 - exp(-dt * (staring ? 4 : FOLLOW_SPEED)));
     camera.x = max((level.minX - 300) * scale, min(camera.x, (level.maxX + 200) * scale - width));
     camera.y += (targetY - camera.y) * (1 - exp(-dt * 6));
   }

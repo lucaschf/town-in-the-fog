@@ -25,9 +25,12 @@ const PAPERS = {
 const SAME_SHEET = { typed: 'letter', order: 'notice' };
 const paperUrl = (paper) => `${import.meta.env.BASE_URL}art/papers/${SAME_SHEET[paper] ?? paper}.webp`;
 
+/** Seconds of breath left when the bar changes color. */
+const LAST_BREATH = 2;
+
 /** Pushing against something she could climb says how. */
 function climbPrompt({ climbable, facing, pushTime, x, y }) {
-  if (!climbable || pushTime < 0.35) return null;
+  if (!climbable || pushTime < 0.15) return null;
   return { label: 'climb', key: 'space', x: x + facing * 60, y };
 }
 
@@ -77,7 +80,8 @@ export class Hud {
 
   showMessage(key) {
     this.text('#message-text', this.strings.messages[key]);
-    this.messageTimer = 5;
+    // Long ones stay for longer.
+    this.messageTimer = clamp(2.5 + 0.045 * this.strings.messages[key].length, 4, 10);
   }
 
   showHint(key, seconds = 5) {
@@ -91,7 +95,7 @@ export class Hud {
   }
 
   /** @param {import('../render/renderer.js').Renderer} renderer */
-  update(dt, game, renderer, { playing }) {
+  update(dt, game, renderer, { playing, hasPad }) {
     const { strings } = this;
     const { heroine } = game;
     const prompt = game.prompt ?? climbPrompt(heroine);
@@ -107,7 +111,7 @@ export class Hud {
       const y = renderer.screenY(prompt.y - 820) / renderer.pixelRatio;
       const progress = prompt.progress ?? (prompt.hold ? clamp(game.useTime / prompt.hold, 0, 1) : 0);
       this.text('#prompt-text', strings.prompts[prompt.label]);
-      this.text('#prompt-key', strings.keys[prompt.key ?? 'use']);
+      this.text('#prompt-key', (hasPad ? strings.padKeys : strings.keys)[prompt.key ?? 'use']);
       this.style('#prompt', 'transform', `translate(${x}px, ${y}px) translate(-50%, 0)`);
       this.style('#prompt-progress', 'transform', `scaleX(${progress})`);
     }
@@ -128,13 +132,20 @@ export class Hud {
     if (cover) {
       const x = renderer.screenX(cover.x) / renderer.pixelRatio;
       const y = renderer.screenY(-1010) / renderer.pixelRatio;
-      this.text('#cover', heroine.hidingSpot ? strings.ui.hidden : strings.ui.hide);
+      this.text(
+        '#cover',
+        !heroine.hidingSpot ? strings.ui.hide : game.isGivenAway ? strings.ui.givenAway : strings.ui.hidden,
+      );
       this.style('#cover', 'transform', `translate(${x}px, ${y}px) translate(-50%, 0)`);
     }
 
     const breathing = heroine.holdingBreath || heroine.breath < MAX_BREATH - 0.05;
     this.show('#breath', breathing);
-    if (breathing) this.style('#breath-left', 'transform', `scaleX(${heroine.breath / MAX_BREATH})`);
+    if (breathing) {
+      this.style('#breath-left', 'transform', `scaleX(${heroine.breath / MAX_BREATH})`);
+      const isShort = heroine.holdingBreath && heroine.breath < LAST_BREATH;
+      this.style('#breath-left', 'background', isShort ? '#e8a33d' : '');
+    }
 
     let darkness = game.darkness;
     if (game.isEnding) darkness = smoothstep(5, 7.5, game.endingTime);

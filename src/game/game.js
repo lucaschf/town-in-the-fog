@@ -5,6 +5,13 @@ const { abs, max, min } = Math;
 /** How far the phone light reaches a mark, and how long the chalk keeps glowing afterwards. */
 const MARK_REACH = 1700;
 const MARK_GLOW_TIME = 2.6;
+/** Seconds that an early press of the use key is remembered. */
+const USE_BUFFER = 0.18;
+/** How far she must get from the last checkpoint for a resting place to count as a new one. */
+const REST_STEP = 1500;
+/** No creature can be this close when a resting place saves, or when she comes back to it. */
+const REST_CALM = 1000;
+const RETURN_CALM = 2200;
 /** How close she gets before a crow flies away. Running scares them from further. */
 const CROW_FEAR = { run: 900, other: 520 };
 
@@ -35,6 +42,10 @@ export class Game {
    * is for long jobs: it runs while the key is held, with both hands busy, so the phone is dark.
    */
   addInteractions() {}
+  /** The creatures that walk a round between `from` and `to`. */
+  get walkers() {
+    return [];
+  }
   /** Checkpoints, messages and everything that happens once. */
   runScript() {}
   /** Moves creatures and sets `threatDistance`. */
@@ -61,6 +72,8 @@ export class Game {
   start(save) {
     this.time = save?.time ?? 0;
     this.faints = save?.faints ?? 0;
+    /** Since the last checkpoint. */
+    this.faintsHere = 0;
     this.flags = { ...save?.flags };
     this.checkpoint = save ? { ...save.checkpoint } : { x: -150, y: 0, stage: 0 };
     this.restoreCheckpoint();
@@ -77,6 +90,8 @@ export class Game {
     this.lightHeld = false;
     this.useHeld = false;
     this.useTime = 0;
+    this.useBuffer = 0;
+    this.wasUsing = false;
     /** She is turning something with both hands, so the phone is in her pocket. */
     this.handsBusy = false;
     this.scareTimer = 0;
@@ -86,7 +101,7 @@ export class Game {
      */
     this.breathRange = 700;
     this.darkness = 1;
-    this.holdTime = 0;
+    this.isHeld = false;
     /** Distance to the nearest creature. */
     this.threatDistance = Infinity;
     /** Key of the note being read, if any. */
@@ -114,24 +129,24 @@ export class Game {
     /** Whether the phone light fails when a creature is near. */
     this.phoneFalters = true;
     this.setUp();
+    this.keepAway();
   }
 
   /**
-   * When she comes back, every creature waits for the player: until the first key, once the screen is clear, or
-   * for five seconds. Without it a chase can catch her before there is anything to see.
+   * When she comes back, every creature waits for the first key, once the screen is clear. Without it a chase can
+   * catch her before there is anything to see.
    */
   holdCreatures() {
-    this.holdTime = 5;
+    this.isHeld = true;
   }
 
-  stepHold(dt, { dir, jump, up, down, use }) {
-    if (this.holdTime <= 0) return;
-    this.holdTime -= dt;
-    if (this.darkness <= 0 && (dir || jump || up || down || use)) this.holdTime = 0;
+  stepHold({ dir, jump, up, down, use }) {
+    if (this.darkness <= 0 && (dir || jump || up || down || use)) this.isHeld = false;
   }
 
   respawn() {
     this.faints++;
+    this.faintsHere++;
     this.restoreCheckpoint();
     this.holdCreatures();
     this.emit('respawn');
@@ -139,7 +154,34 @@ export class Game {
 
   setCheckpoint(stage, x, y = 0) {
     this.checkpoint = { stage, x, y };
+    this.faintsHere = 0;
     this.emit('checkpoint');
+  }
+
+  /** Whoever starts near her starts at the far end of the round instead, on the way back. */
+  keepAway() {
+    const { x } = this.checkpoint;
+    for (const walker of this.walkers) {
+      const { from, to } = walker;
+      if (abs(walker.x - x) > RETURN_CALM) continue;
+      walker.x = abs(from - x) > abs(to - x) ? from : to;
+      walker.dir = walker.x === from ? 1 : -1;
+    }
+  }
+
+  /** Hiding places and other quiet corners save too, so a death never costs a long way back. */
+  stepRests() {
+    const { checkpoint, heroine, walkers } = this;
+    if (heroine.isFainted || !heroine.grounded || heroine.y !== 0) return;
+    const rest = this.level.rests.find((x) => abs(heroine.x - x) < 120);
+    if (rest === undefined || rest - checkpoint.x < REST_STEP) return;
+    if (walkers.some((walker) => walker.isAggressive || abs(walker.x - rest) < REST_CALM)) return;
+    this.setCheckpoint(checkpoint.stage, rest);
+  }
+
+  /** Whether a creature knows that she is behind the thing she hides behind. */
+  get isGivenAway() {
+    return [...this.snuffers, ...this.walkers].some((c) => c.sawHerHide || c.knowsHiding);
   }
 
   get isEnding() {
@@ -285,7 +327,11 @@ export class Game {
       this.prompt.work(dt);
       return;
     }
-    const pressed = this.prompt && use && !(this.useHeld && this.useTime === 0);
+    // A key pressed a moment too early, still landing or braking, counts.
+    this.useBuffer = use && !this.wasUsing ? USE_BUFFER : this.useBuffer - dt;
+    this.wasUsing = use;
+    const isEarly = this.useBuffer > 0;
+    const pressed = this.prompt && (use || isEarly) && !(this.useHeld && this.useTime === 0 && !isEarly);
     if (!pressed) {
       this.useTime = 0;
       this.useHeld = use;
@@ -295,6 +341,7 @@ export class Game {
     this.useHeld = this.useTime >= this.prompt.hold + 1e-3;
     if (this.useHeld) {
       this.useTime = 0;
+      this.useBuffer = 0;
       this.prompt.run();
     }
   }
@@ -316,7 +363,7 @@ export class Game {
     const { heroine } = this;
     if (!this.isEnding) {
       this.time += dt;
-      if (!heroine.isFainted) this.darkness = max(0, this.darkness - dt * 1.2);
+      if (!heroine.isFainted) this.darkness = max(0, this.darkness - dt * 2.4);
     }
     if (input.light && !this.lightHeld) {
       this.lightOn = !this.lightOn;
@@ -337,7 +384,8 @@ export class Game {
     this.stepWatchers(dt);
     this.stepCrows(dt);
     this.runScript(dt);
-    this.stepHold(dt, input);
-    if (this.holdTime <= 0) this.stepCreatures(dt);
+    this.stepRests();
+    this.stepHold(input);
+    if (!this.isHeld) this.stepCreatures(dt);
   }
 }

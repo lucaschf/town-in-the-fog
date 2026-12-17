@@ -245,10 +245,10 @@ for (const name of names) {
     await page.waitForTimeout(300);
   }
   await page.evaluate(
-    ([scene, collision]) => {
+    async ([scene, collision]) => {
       const t = window.townInTheFog;
       window.reseed();
-      t.play(scene.level ?? 'town', scene.save);
+      await t.play(scene.level ?? 'town', scene.save);
       const { game } = t;
       Object.assign(game.flags, scene.flags);
       if (scene.stage) {

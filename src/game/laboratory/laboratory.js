@@ -272,6 +272,10 @@ export class Laboratory extends Game {
 
   // ------------------------------------------------------------------ interaction
 
+  get walkers() {
+    return this.attendants;
+  }
+
   get gates() {
     const { doors } = this;
     return [

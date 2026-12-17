@@ -247,3 +247,5 @@ level.mudSpeed = 1180;
 level.deskLamp = DESK_X - 260;
 
 level.maxX = LEVEL_END + 500;
+
+level.rests = level.hidingSpots.map(({ x }) => x);

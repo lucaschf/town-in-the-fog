@@ -136,6 +136,7 @@ export default {
     ending: 'Agora apaga a lanterna.',
   },
   keys: { use: 'E', space: 'Espaço' },
+  padKeys: { use: 'X', space: 'A' },
   prompts: {
     climb: 'Subir',
     takeBadge: 'Pegar o crachá',
@@ -178,6 +179,7 @@ export default {
     line3: 'O portão precisa dos três lampiões do cabo acesos ao mesmo tempo.',
     keyboard:
       'Setas andam · Shift corre · Espaço pula · ↑ ↓ escadas · ↓ esconde · F lanterna · E usa · Esc menu',
+    pad: 'Alavanca anda · RT corre · A pula e sobe · ↓ esconde · Y lanterna · X usa · Start menu',
     touch: 'Pular também sobe escadas e beiradas. Esconder funciona atrás de lixeiras e moitas.',
   },
   endings: {
@@ -235,10 +237,11 @@ export default {
   ui: {
     again: 'Jogar de novo',
     backToChoice: 'Voltar à escolha',
-    loading: (done, total) => `Carregando ${done} de ${total}`,
+    loading: (percent) => `Carregando ${percent}%`,
     loadError: 'Uma imagem não carregou. Recarregue a página.',
     hide: '↓ Esconder',
     hidden: 'Escondida',
+    givenAway: 'Sabe que você está aí',
     result(seconds, faints, marks, totalMarks) {
       const minutes = Math.floor(seconds / 60);
       const rest = String(Math.floor(seconds % 60)).padStart(2, '0');

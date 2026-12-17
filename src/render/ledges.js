@@ -9,7 +9,7 @@ const { abs, max, sin } = Math;
 const EDGE = rgb('#b4ead8');
 const EDGE_HEIGHT = 34;
 /** Everything that can be climbed has a little of it, and what is within reach has more. */
-const FAR = 0.3;
+const FAR = 0.42;
 const NEAR = 0.9;
 
 /**

@@ -4,7 +4,7 @@ import { approach, clamp, smoothstep } from './math.js';
 const { abs, floor, max, min, sin } = Math;
 
 // Speeds in units per second, accelerations in units per second squared.
-export const WALK_SPEED = 520;
+export const WALK_SPEED = 600;
 export const RUN_SPEED = 1800;
 /** The best she can do on wet ground. */
 const MUD_SPEED = 760;
@@ -21,7 +21,11 @@ export const MAX_BREATH = 7;
 const SHUFFLE_SPEED = 620;
 
 export const RUNG = 73.5;
-const CLIMB_SPEED = 430;
+const CLIMB_SPEED = 620;
+/** Holding run on the way down she slides. */
+const SLIDE_SPEED = 1000;
+/** Jumping off to a side: across and up. */
+const LADDER_JUMP = [950, 900];
 /** She climbs two rungs with each step, so hands and feet take turns. */
 const STEP = 2 * RUNG;
 /**
@@ -35,7 +39,7 @@ const LADDER_EXIT = [
   { frame: 'ladder-top-1', until: 0.82, from: 365, to: 330 },
   { frame: 'crouch-1', until: 1, from: 0, to: 0 },
 ];
-const LADDER_EXIT_TIME = 0.58;
+const LADDER_EXIT_TIME = 0.42;
 
 /** Half of her body width, used against walls. */
 const BODY = 55;
@@ -49,7 +53,7 @@ const COYOTE_TIME = 0.11;
 /** Stepping down from something low makes no noise. */
 const SOFT_LANDING = 1400;
 /** What is left of her run after going over something. */
-const VAULT_SPEED = 1350;
+const VAULT_SPEED = 1700;
 
 /**
  * Ledge climb. `hand` is where the palms are in each drawing, measured from the feet:
@@ -69,6 +73,7 @@ const FRONT_FOOT = 125;
  * Drawings in the air, each one until she falls faster than `below`. A jump goes up with negative speeds.
  */
 const JUMP = [
+  { frame: 'jump-windup', below: -1330 },
   { frame: 'jump-rise', below: -760 },
   { frame: 'jump-crest', below: -230 },
   { frame: 'jump-apex', below: 320 },
@@ -151,7 +156,6 @@ export class Heroine {
     // Timers, in seconds.
     this.landTimer = 0;
     this.turnTimer = 0;
-    this.windupTimer = 0;
     this.jumpBuffer = 0;
     this.coyoteTimer = 0;
     this.standUpTimer = 0;
@@ -160,6 +164,8 @@ export class Heroine {
     this.grabCooldown = 0;
     this.gaspTimer = 0;
     this.jumpHeld = false;
+    /** Whether the key was down in the step before, whatever she was doing. */
+    this.wasJumping = false;
     this.isLeaping = false;
     /** In the air only because she walked off something low. */
     this.isSteppingDown = false;
@@ -168,10 +174,13 @@ export class Heroine {
     this.action = '';
     this.actionTime = 0;
     this.faintCause = null;
+    this.faintPace = 1;
 
     this.ledge = null;
     this.hop = null;
     this.ladder = null;
+    /** The jump key was already down, so it climbs. Pressed again with a direction, she jumps off. */
+    this.ladderJump = false;
     this.climbed = 0;
     /** Progress over the top of the ladder: 0 on the rungs, 1 on the roof. */
     this.ladderExit = 0;
@@ -213,9 +222,10 @@ export class Heroine {
     if (this.isFainted) return;
     this.action = 'faint';
     this.faintCause = cause;
+    // The same place again: she has seen it, and wants to try.
+    this.faintPace = this.game.faintsHere > 0 ? 1.7 : 1;
     this.actionTime = 0;
     this.vx = 0;
-    this.windupTimer = 0;
     this.game.emit('faint', cause);
   }
 
@@ -225,16 +235,25 @@ export class Heroine {
     this.grabCooldown -= dt;
     this.standUpTimer -= dt;
     this.riseTimer -= dt;
+    const isJumpPressed = Boolean(input.jump) && !this.wasJumping;
+    this.wasJumping = Boolean(input.jump);
 
     const nearLadder = this.startLadder(input);
     this.hidingSpot = null;
-    if (this.action && this.stepAction(dt, input)) return;
+    if (this.action) {
+      // Pressed on the way up over an edge, the jump waits for her to get there.
+      this.jumpBuffer -= dt;
+      if (isJumpPressed && this.isGettingUp) this.jumpBuffer = JUMP_BUFFER;
+      if (this.stepAction(dt, input)) return;
+    }
 
     const jump = Boolean(input.jump || (input.up && !nearLadder));
     this.gaspTimer -= dt;
-    const scared = this.game.scareTimer > 0 || this.gaspTimer > 0;
+    // The cough gives her away, but it never holds her back when the player wants to run.
+    const isCoughing = this.gaspTimer > 0 && !input.dir && !jump;
+    const scared = this.game.scareTimer > 0 || isCoughing;
     const crouching = (input.down || this.standUpTimer > 0) && this.grounded && !scared;
-    const dir = scared || crouching || this.windupTimer > 0 ? 0 : input.dir;
+    const dir = scared || crouching ? 0 : input.dir;
     this.wish = dir;
     this.isHurried = Boolean(input.run);
 
@@ -271,14 +290,17 @@ export class Heroine {
     const isMuddy = this.game.level.isMuddy(this.x, this.y);
     const target = dir * (run ? (isMuddy ? (this.game.level.mudSpeed ?? MUD_SPEED) : RUN_SPEED) : WALK_SPEED);
     this.speedBefore = abs(this.vx);
-    let acceleration = 4200;
+    const isReversing = dir * this.vx < 0;
+    let acceleration = isReversing ? 6000 : 4200;
     if (this.grounded) {
-      if (!dir) acceleration = 7600;
+      if (!dir) acceleration = 8600;
+      // All the way down to zero, or the turn would slide like on ice.
+      else if (isReversing) acceleration = 14000;
       else if (abs(target) <= this.speedBefore) acceleration = 9500;
       else acceleration = run ? 7200 : 4600;
     }
     if (this.grounded && this.game.level.isSlippery(this.x, this.y)) acceleration *= 0.2;
-    if (this.windupTimer <= 0) this.vx = approach(this.vx, target, acceleration * dt);
+    this.vx = approach(this.vx, target, acceleration * dt);
 
     if (dir && dir !== this.facing && (!this.grounded || dir * this.vx >= -420)) {
       this.facing = dir;
@@ -294,22 +316,16 @@ export class Heroine {
     this.jumpBuffer -= dt;
     this.coyoteTimer = this.grounded ? COYOTE_TIME : this.coyoteTimer - dt;
 
-    if (this.jumpBuffer > 0 && this.coyoteTimer > 0 && this.windupTimer <= 0) {
-      this.windupTimer = this.speedBefore > 600 ? 0.016 : 0.033;
-      this.jumpBuffer = 0;
-    }
-    if (this.windupTimer > 0) {
-      this.windupTimer -= dt;
-      if (this.windupTimer <= 0) {
-        this.vy = -JUMP_SPEED;
-        this.isLeaping = abs(this.vx) > LEAP_SPEED;
-        this.isSteppingDown = false;
-        this.grounded = false;
-        this.coyoteTimer = 0;
-        this.squashVelocity = 1.4;
-        this.game.emit('jump');
-      }
-    }
+    // She leaves the ground in this very step. The wind-up is only drawn, see `JUMP`.
+    if (this.jumpBuffer <= 0 || this.coyoteTimer <= 0) return;
+    this.jumpBuffer = 0;
+    this.coyoteTimer = 0;
+    this.vy = -JUMP_SPEED;
+    this.isLeaping = abs(this.vx) > LEAP_SPEED;
+    this.isSteppingDown = false;
+    this.grounded = false;
+    this.squashVelocity = 1.4;
+    this.game.emit('jump');
   }
 
   /** Returns true when the step ended in another state (ledge or fall). */
@@ -412,16 +428,23 @@ export class Heroine {
 
   // ------------------------------------------------------------------ special states
 
+  /** On the way over an edge, where nothing but the end of the movement is left. */
+  get isGettingUp() {
+    if (this.action === 'ledge') return this.ledge.phase !== HANG;
+    return this.action === 'hop' || this.exitDirection > 0;
+  }
+
   /** Starts a ladder climb when asked to. Returns the ladder within reach, if any. */
   startLadder(input) {
     const free = !this.action && this.grabCooldown <= 0;
     const near =
       free && this.game.level.ladders.find((l) => abs(this.x - l.x) < 110 && this.y > -l.height + 320);
-    if (near && (input.up || (input.jump && !this.jumpHeld)) && this.windupTimer <= 0) {
+    // On the move the jump key is for jumping, even in front of a ladder.
+    if (near && (input.up || (input.jump && !this.jumpHeld && !input.dir))) {
       this.climbed = max(0, -this.y);
+      this.ladderJump = true;
       this.enterLadder(near);
       this.landTimer = 0;
-      this.windupTimer = 0;
       this.jumpBuffer = 0;
     } else if (!this.action && this.grounded && input.down) {
       const below = this.game.level.ladders.find(
@@ -466,21 +489,21 @@ export class Heroine {
   }
 
   stepFaint(dt) {
-    const t = (this.actionTime += dt);
+    const t = (this.actionTime += dt * this.faintPace);
     if (this.faintCause === 'fell') {
       this.vy += 3000 * dt;
       this.y += min(2600, this.vy) * dt;
       this.setPose('faint', 'jump-fall');
       this.game.darkness = smoothstep(0.1, 0.7, t);
-      if (t > 1.1) this.game.respawn();
+      if (t > 0.9) this.game.respawn();
       return true;
     }
     if (t < 0.3) this.x -= this.facing * 260 * dt;
     const ground = this.game.level.floorAt(this.x, this.y);
     if (this.y < ground) this.y = min(ground, this.y + 1800 * dt);
-    this.setPose('faint', t < 0.3 ? 'faint-0' : t < 0.95 ? 'faint-1' : t < 1.2 ? 'faint-2' : 'faint-3');
-    this.game.darkness = smoothstep(1.7, 2.5, t);
-    if (t > 2.8) this.game.respawn();
+    this.setPose('faint', t < 0.3 ? 'faint-0' : t < 0.8 ? 'faint-1' : t < 1.05 ? 'faint-2' : 'faint-3');
+    this.game.darkness = smoothstep(1, 1.4, t);
+    if (t > 1.45) this.game.respawn();
     return true;
   }
 
@@ -530,13 +553,12 @@ export class Heroine {
     this.isSteppingDown = false;
     this.facing = facing;
     // In a hurry she goes over it in half the time.
-    const pace = this.isHurried ? 1.7 : 1.15;
+    const pace = this.isHurried ? 2.1 : 1.4;
     const floor = this.game.level.floorAt(this.x, this.y);
     const [startX, startY] = [this.x, this.y];
     this.ledge = { edge, top, phase, firstPhase: phase, time: 0, pace, startX, startY, floor };
     this.vx = 0;
     this.vy = 0;
-    this.windupTimer = 0;
   }
 
   stepLedge(dt, input) {
@@ -546,7 +568,7 @@ export class Heroine {
     this.jumpHeld = Boolean(input.jump || input.up);
 
     if (ledge.phase === HANG) {
-      if (ledge.time > 0.12 && climb) {
+      if (ledge.time > 0.06 && climb) {
         ledge.phase = PULL;
         ledge.time = 0;
       } else if (input.down && ledge.time > 0.15) {
@@ -627,23 +649,32 @@ export class Heroine {
     const { ladder } = this;
     this.x += (ladder.x - this.x) * min(1, dt * 16);
     this.jumpHeld = true;
-    if (this.exitDirection) return this.stepLadderExit(dt);
+    if (this.exitDirection) return this.stepLadderExit(dt, input);
 
     const direction = (input.up || input.jump ? 1 : 0) - (input.down ? 1 : 0);
+    const jumps = input.jump && !this.ladderJump;
+    this.ladderJump = Boolean(input.jump);
+    if (input.dir && jumps) {
+      this.facing = input.dir;
+      this.isLeaping = false;
+      this.game.emit('jump');
+      const [across, up] = LADDER_JUMP;
+      return this.leaveAction({ cooldown: 0.4, vx: input.dir * across, vy: -up });
+    }
     if (input.dir && !direction) {
       this.facing = input.dir;
       return this.leaveAction({ cooldown: 0.5, vx: input.dir * 250 });
     }
 
     const rungBefore = floor(this.climbed / RUNG);
-    this.climbed += direction * CLIMB_SPEED * dt;
+    this.climbed += direction * (direction < 0 && input.run ? SLIDE_SPEED : CLIMB_SPEED) * dt;
     if (!direction) this.climbed = approach(this.climbed, Math.round(this.climbed / STEP) * STEP, 260 * dt);
     if (floor(this.climbed / RUNG) !== rungBefore) this.game.emit('rung');
 
     const top = ladder.height - LADDER_TOP;
     if (this.climbed >= top && direction > 0) {
       this.exitDirection = 1;
-      return this.stepLadderExit(0);
+      return this.stepLadderExit(0, input);
     }
     if (this.climbed <= 0 && direction < 0) {
       this.y = 0;
@@ -665,14 +696,17 @@ export class Heroine {
     return true;
   }
 
-  stepLadderExit(dt) {
+  stepLadderExit(dt, { dir, run }) {
     const { height } = this.ladder;
     this.ladderExit += (this.exitDirection * dt) / LADDER_EXIT_TIME;
     const progress = this.ladderExit;
     if (progress >= 1 && this.exitDirection > 0) {
       this.y = this.cameraY = -height;
-      this.standUpTimer = 0.1;
-      return this.leaveAction({ grounded: true });
+      // With a direction held she is already on her way.
+      this.standUpTimer = dir ? 0 : 0.1;
+      this.riseTimer = dir ? 0.1 : 0;
+      if (dir) this.facing = dir;
+      return this.leaveAction({ grounded: true, vx: dir * (run ? LEAP_SPEED : WALK_SPEED) });
     }
     if (progress <= 0 && this.exitDirection < 0) {
       this.climbed = height - LADDER_TOP;
@@ -708,7 +742,6 @@ export class Heroine {
 
   pickMode(speed, dir, scared, crouching) {
     if (!this.grounded && !this.isSteppingDown) return 'air';
-    if (this.windupTimer > 0) return 'windup';
     if (scared) return 'scare';
     if (crouching) return 'crouch';
     if (this.riseTimer > 0) return 'rise';
@@ -747,8 +780,6 @@ export class Heroine {
         return `walk-${floor(this.cycle * WALK_FRAMES)}`;
       case 'rise':
         return this.riseTimer > 0.06 ? 'crouch-1' : 'crouch-0';
-      case 'windup':
-        return 'jump-windup';
       case 'air':
         return (this.isLeaping ? LEAP : JUMP).find(({ below }) => this.vy < below).frame;
       case 'land':

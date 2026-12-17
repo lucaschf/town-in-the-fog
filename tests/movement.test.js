@@ -77,3 +77,51 @@ test('coming to rest never delays the next step', () => {
   assert.ok(game.heroine.frame.startsWith('walk-'));
   assert.ok(game.heroine.vx > 0);
 });
+
+/** Plays `[seconds, input]` parts at a given frame rate, split in steps as `main.js` does. */
+function play(game, rate, ...parts) {
+  const steps = Math.ceil(1 / rate / 0.0084);
+  for (const [seconds, input] of parts)
+    for (let i = 0; i < Math.round(seconds * rate); i++)
+      for (let n = 0; n < steps; n++) game.step(1 / rate / steps, { dir: 0, ...input });
+  return game.heroine;
+}
+
+test('the jump leaves the ground in the same step as the key', () => {
+  const game = street();
+  play(game, 120, [0.5, {}]);
+  game.step(1 / 120, { dir: 0, jump: true });
+  assert.ok(!game.heroine.grounded);
+});
+
+test('she turns back from a full run at once', () => {
+  const game = street();
+  const { x } = play(game, 120, [1.5, { dir: 1, run: true }]);
+  let farthest = x;
+  let time = 0;
+  for (; game.heroine.vx > -1750 && time < 2; time += 1 / 120)
+    farthest = Math.max(farthest, play(game, 120, [1 / 120, { dir: -1, run: true }]).x);
+  assert.ok(time < 0.42, `it took ${time.toFixed(2)} s`);
+  assert.ok(farthest - x < 140, `she slid ${Math.round(farthest - x)}`);
+});
+
+test('she covers the same distance whatever the screen refresh rate', () => {
+  const distance = (rate) => {
+    const game = street();
+    const start = game.heroine.x;
+    return (
+      play(game, rate, [1, { dir: 1, run: true }], [0.5, { dir: 1, run: true, jump: true }], [1, {}]).x -
+      start
+    );
+  };
+  const expected = distance(120);
+  for (const rate of [30, 60, 90, 144])
+    assert.ok(Math.abs(distance(rate) / expected - 1) < 0.02, `at ${rate} Hz`);
+});
+
+test('a cough does not hold her back', () => {
+  const game = street();
+  play(game, 120, [0.5, {}]);
+  game.heroine.gaspTimer = 1.1;
+  assert.ok(play(game, 120, [0.2, { dir: 1, run: true }]).vx > 1000);
+});

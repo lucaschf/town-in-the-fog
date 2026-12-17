@@ -9,13 +9,14 @@ import { Laboratory } from './game/laboratory/laboratory.js';
 import { Mansion } from './game/mansion/mansion.js';
 import { Town } from './game/town/town.js';
 import { Village } from './game/village/village.js';
-import { loadAssets } from './render/assets.js';
+import { Assets } from './render/assets.js';
 import { Gl } from './render/gl.js';
 import { Renderer } from './render/renderer.js';
 import strings from './strings/pt-BR.js';
 import { Controls } from './ui/input.js';
 import { Hud } from './ui/hud.js';
 import { Menu } from './ui/menu.js';
+import { PadMenu } from './ui/pad-menu.js';
 import { PerformanceMeter } from './ui/performance-meter.js';
 import { loadSave, writeSave } from './ui/save.js';
 
@@ -32,6 +33,8 @@ const controls = new Controls();
 const hud = new Hud(strings);
 const meter = new PerformanceMeter(find('#performance'), gl);
 
+const padMenu = new PadMenu(controls);
+const assets = new Assets(gl);
 let renderer = null;
 let playing = false;
 let cutCamera = true;
@@ -87,10 +90,35 @@ function showContinues() {
     button.hidden = !loadSave(button.dataset.continue);
 }
 
-function play(name = levelName, save = null) {
+/** Shows how much of a level is here, over whatever is on the screen. */
+function showProgress(done, total) {
+  const wait = find('#wait');
+  wait.textContent = done < total ? strings.ui.loading(Math.round((100 * done) / total)) : '';
+  wait.classList.toggle('visible', done < total);
+}
+
+/** True while the pictures of another level are on their way, so a second click does nothing. */
+let isLoading = false;
+
+async function play(name = levelName, save = null) {
+  if (isLoading) return;
+  // Asked for now, because the browser only lets sound start inside a click.
+  audio.start();
   if (name !== levelName) {
+    const next = new LEVELS[name]();
+    isLoading = true;
+    playing = false;
+    try {
+      await assets.load(name, next.level, showProgress);
+    } catch (error) {
+      console.error(error);
+      find('#wait').textContent = strings.ui.loadError;
+      return;
+    } finally {
+      isLoading = false;
+    }
     levelName = name;
-    game = new LEVELS[name]();
+    game = next;
   }
   writeSave(name, save);
   game.start(save);
@@ -103,8 +131,7 @@ function play(name = levelName, save = null) {
   find('#title').classList.remove('visible');
   find('#ending').classList.remove('visible');
   hud.clear();
-  if (!save) hud.showHint(isTouch ? 'touch' : 'keyboard', 7);
-  audio.start();
+  if (!save) hud.showHint(isTouch ? 'touch' : controls.hasPad ? 'pad' : 'keyboard', 7);
 }
 
 function showEnding() {
@@ -129,6 +156,12 @@ function showEnding() {
   find('#ending').classList.add('visible');
 }
 
+function prepareNext() {
+  if (!game.keepsCheckpoint) writeSave(levelName, null);
+  const next = levelNames[levelNames.indexOf(levelName) + 1];
+  if (next) assets.prefetch(next, new LEVELS[next]().level);
+}
+
 function handleEvent({ name, data }) {
   const offset = data?.x === undefined ? 0 : data.x - game.heroine.x;
   if (Math.abs(offset) < 3500) audio.play(name, data, clamp(offset / 1600, -1, 1));
@@ -138,7 +171,7 @@ function handleEvent({ name, data }) {
   if (name === 'message') hud.showMessage(data);
   else if (name === 'hint') hud.showHint(data);
   else if (name === 'checkpoint') writeSave(levelName, game.save());
-  else if (name === 'ending' && !game.keepsCheckpoint) writeSave(levelName, null);
+  else if (name === 'ending') prepareNext();
   else if (name === 'respawn') {
     cutCamera = true;
     for (const snuffer of game.snuffers) snuffer.opacity = 1;
@@ -159,7 +192,7 @@ function update(dt, input) {
 function draw(dt) {
   renderer.draw(dt, game);
   if (showCollision) renderer.drawCollision(game);
-  hud.update(dt, game, renderer, { playing });
+  hud.update(dt, game, renderer, { playing, hasPad: controls.hasPad });
 }
 
 /** Lowers the resolution only after several seconds of slow frames, never for a single hitch. */
@@ -186,7 +219,13 @@ function loop(now) {
   const started = performance.now();
   watchFrameRate(frameTime);
   const dt = Math.min(0.05, frameTime / 1000);
+  if (playing && controls.asksForMenu()) {
+    if (menu.isOpen) menu.close();
+    else menu.open(true);
+  }
   const isPaused = menu.isOpen && playing;
+  if (!playing || isPaused) padMenu.step();
+  else padMenu.rest();
   if (playing && !isPaused) update(dt, controls.read());
   else audio.idle(game.level.scenery.bed);
   if (!playing && !game.isEnding) renderer.frameTitle();
@@ -231,18 +270,16 @@ addEventListener('keydown', (event) => {
   if (code === 'KeyO') showCollision = !showCollision;
 });
 
-const loading = find('#loading');
 try {
-  const assets = await loadAssets(gl, (done, total) => {
-    loading.textContent = done < total ? strings.ui.loading(done, total) : '';
-  });
+  await assets.load(levelName, game.level, showProgress);
   renderer = new Renderer(gl, assets);
   renderer.applySettings(menu.settings);
   for (const button of document.querySelectorAll('#title .button')) button.disabled = false;
   requestAnimationFrame(loop);
 } catch (error) {
   console.error(error);
-  loading.textContent = strings.ui.loadError;
+  find('#wait').textContent = strings.ui.loadError;
+  find('#wait').classList.add('visible');
 }
 
 // Hooks for the browser checks in tools/screenshots.mjs.

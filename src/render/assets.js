@@ -207,6 +207,29 @@ const TILED = new Set([
   'lab-floor',
 ]);
 
+/** In every level, besides what its own data names. */
+const COMMON = ['crow', 'crow-down', 'crow-up', 'ladder', 'note', 'phone'];
+/** Things a level draws by itself, so its data does not name them, and the creature that lives there. */
+const OF_LEVEL = {
+  town: {
+    art: ['fuse', 'gate', 'key', 'lever-off', 'lever-on', 'signal-bulbs', 'snuffer-face', 'street-lamp'],
+    creature: ['snuffer', snufferFrames],
+  },
+  cemetery: { art: ['coffin', 'crank', 'gate', 'mourner-face'], creature: ['mourner', mournerFrames] },
+  mansion: {
+    art: ['broken-glass', 'housekeeper-face', 'key', 'rug'],
+    creature: ['housekeeper', housekeeperFrames],
+  },
+  village: {
+    art: ['avalanche', 'boardwalk', 'crank', 'postman-face'],
+    creature: ['postman', postmanFrames],
+  },
+  laboratory: {
+    art: ['attendant-face', 'badge', 'flask', 'lab-raft', 'lab-sill'],
+    creature: ['attendant', attendantFrames],
+  },
+};
+
 const base = import.meta.env.BASE_URL;
 
 const loadImage = (url) =>
@@ -217,47 +240,79 @@ const loadImage = (url) =>
     image.src = url;
   });
 
-/** Loads every image and uploads it to the GPU, so nothing stalls during play. */
-export async function loadAssets(gl, onProgress) {
-  const assets = {
-    art: {},
-    edges: {},
-    attendant: {},
-    heroine: {},
-    housekeeper: {},
-    mourner: {},
-    postman: {},
-    snuffer: {},
-  };
-  const jobs = [
-    ...ART.map((name) => ['art', name, `${base}art/${name}.webp`]),
-    ...Object.keys(attendantFrames).map((name) => [
-      'attendant',
-      name,
-      `${base}sprites/attendant/${name}.webp`,
-    ]),
-    ...Object.keys(heroineFrames).map((name) => ['heroine', name, `${base}sprites/heroine/${name}.webp`]),
-    ...Object.keys(housekeeperFrames).map((name) => [
-      'housekeeper',
-      name,
-      `${base}sprites/housekeeper/${name}.webp`,
-    ]),
-    ...Object.keys(mournerFrames).map((name) => ['mourner', name, `${base}sprites/mourner/${name}.webp`]),
-    ...Object.keys(postmanFrames).map((name) => ['postman', name, `${base}sprites/postman/${name}.webp`]),
-    ...Object.keys(snufferFrames).map((name) => ['snuffer', name, `${base}sprites/snuffer/${name}.webp`]),
+/** Every picture a level needs, as [group, name]. Whatever its data names is found there. */
+export function picturesOf(levelName, level) {
+  const { art, creature } = OF_LEVEL[levelName];
+  const { props, buildings, marks, hidingSpots, scenery } = level;
+  const named = new Set(JSON.stringify({ props, buildings, marks, hidingSpots, scenery }).match(/[\w-]+/g));
+  const names = ART.filter((name) => named.has(name) || art.includes(name) || COMMON.includes(name));
+  const [group, frames] = creature;
+  return [
+    ...names.map((name) => ['art', name]),
+    ...Object.keys(heroineFrames).map((name) => ['heroine', name]),
+    ...Object.keys(frames).map((name) => [group, name]),
   ];
-  let done = 0;
-  await Promise.all(
-    jobs.map(async ([group, name, url]) => {
-      const image = await loadImage(url);
-      assets[group][name] = gl.texture(image, { repeatX: TILED.has(name) });
-      if (group === 'art' && SOLID.has(name)) assets.edges[name] = gl.texture(edgeOf(image));
-      onProgress(++done, jobs.length);
-    }),
-  );
-  // Some statues are only scenery.
-  assets.art['mourner-weep'] = assets.mourner.weep;
-  return assets;
+}
+
+const urlOf = ([group, name]) => `${base}${group === 'art' ? 'art' : `sprites/${group}`}/${name}.webp`;
+
+/**
+ * The pictures of one level at a time, all on the GPU before it starts, so nothing stalls during play. All five
+ * levels together would take more memory than a phone has.
+ */
+export class Assets {
+  art = {};
+  /** The light on the upper edge of what she can climb, see `ledges.js`. */
+  edges = {};
+  attendant = {};
+  heroine = {};
+  housekeeper = {};
+  mourner = {};
+  postman = {};
+  snuffer = {};
+
+  constructor(gl) {
+    this.gl = gl;
+  }
+
+  /** @param {(done:number, total:number) => void} onProgress */
+  async load(levelName, level, onProgress) {
+    const wanted = picturesOf(levelName, level);
+    const missing = wanted.filter(([group, name]) => !this[group][name]);
+    let done = 0;
+    if (missing.length) onProgress(0, missing.length);
+    await Promise.all(
+      missing.map(async ([group, name]) => {
+        const image = await loadImage(urlOf([group, name]));
+        this[group][name] = this.gl.texture(image, { repeatX: TILED.has(name) });
+        if (group === 'art' && SOLID.has(name)) this.edges[name] = this.gl.texture(edgeOf(image));
+        onProgress(++done, missing.length);
+      }),
+    );
+    this.keepOnly(wanted);
+    // Some statues are only scenery.
+    if (this.mourner.weep) this.art['mourner-weep'] = this.mourner.weep;
+  }
+
+  /** Frees the pictures of the other levels. */
+  keepOnly(wanted) {
+    delete this.art['mourner-weep'];
+    const keep = new Set(wanted.map((picture) => picture.join('/')));
+    for (const group of ['art', 'attendant', 'housekeeper', 'mourner', 'postman', 'snuffer'])
+      for (const [name, texture] of Object.entries(this[group])) {
+        if (keep.has(`${group}/${name}`)) continue;
+        this.gl.free(texture);
+        delete this[group][name];
+        if (group !== 'art' || !this.edges[name]) continue;
+        this.gl.free(this.edges[name]);
+        delete this.edges[name];
+      }
+  }
+
+  /** Brings the next level into the cache of the browser while the player is still in this one. */
+  prefetch(levelName, level) {
+    for (const picture of picturesOf(levelName, level)) fetch(urlOf(picture)).catch(() => {});
+  }
 }
 
 export { attendantFrames, heroineFrames, housekeeperFrames, mournerFrames, postmanFrames, snufferFrames };

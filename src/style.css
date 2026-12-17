@@ -414,3 +414,22 @@ body {
     transition: none;
   }
 }
+
+/* How much of the next level is here. */
+#wait {
+  position: fixed;
+  inset: auto 0 4vh;
+  z-index: 6;
+  color: var(--moon);
+  font:
+    600 24px 'Grenze Gotisch',
+    Grenze,
+    serif;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#wait.visible {
+  opacity: 1;
+}

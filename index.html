@@ -2,6 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <title>Cidade na Névoa</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   </head>
@@ -27,6 +28,7 @@
     </div>
 
     <div id="fade"></div>
+    <div id="wait" role="status"></div>
 
     <div id="note" class="fades">
       <div class="sheet">
@@ -78,7 +80,6 @@
       <div class="actions">
         <button class="button primary" data-play="laboratory" disabled>Fase 5: o laboratório</button>
         <button class="button" data-continue="laboratory" hidden disabled>Continuar a fase 5</button>
-        <span id="loading"></span>
       </div>
       <div class="actions">
         <button class="button" id="open-settings" disabled>Configurações</button>
@@ -155,6 +156,10 @@
             <dd>Pausar</dd>
             <dt>M</dt>
             <dd>Ligar ou desligar o som</dd>
+            <dt>Na escada</dt>
+            <dd>Shift ↓ escorrega. Seta e Espaço salta para o lado</dd>
+            <dt>Controle</dt>
+            <dd>A pula, X usa, Y lanterna, RT corre, Start pausa</dd>
           </dl>
         </section>
       </form>

@@ -194,7 +194,8 @@ export function playVillage() {
   gustWithHim(-1);
   runTo(FOREST + 5700);
   warmUp(FOREST + 5900);
-  gustWithHim(1, 3700);
+  // The ice and the boards after it take no footprints, so there is no need for a gust here.
+  until(() => nearest().x - heroine.x > 3500 && nearest().dir > 0, { use: true }, 60);
   runTo(FOREST + 8700);
   hideAt(FOREST + 8900);
   gustWithHim(-1);

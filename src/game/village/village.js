@@ -80,6 +80,10 @@ export class Village extends Game {
     this.postmen = [new Postman({ x, from: x, to: LEVEL_END - 500, lag: 0 })];
   }
 
+  get walkers() {
+    return this.checkpoint.stage === Stage.CHASE ? [] : this.postmen;
+  }
+
   get gates() {
     return [
       { x: GATE_1, open: this.gate1 },

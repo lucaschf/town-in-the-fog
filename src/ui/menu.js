@@ -68,6 +68,10 @@ export class Menu {
     this.actions.onOpen();
   }
 
+  close() {
+    this.dialog.close();
+  }
+
   leave(action) {
     this.next = action;
     this.dialog.close();

@@ -345,6 +345,10 @@ export class Gl {
     return { handle, width: image.width, height: image.height };
   }
 
+  free({ handle }) {
+    this.gl.deleteTexture(handle);
+  }
+
   sampling(minFilter, wrapX) {
     const { gl } = this;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapX);

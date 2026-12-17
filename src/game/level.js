@@ -31,6 +31,8 @@ export class Level {
   props = [];
   lamps = [];
   hidingSpots = [];
+  /** Where passing by saves the game, besides the checkpoints of the story. @type {number[]} */
+  rests = [];
   /** [start, end] of the holes in the ground. */
   pits = [];
   /** Places so dark that she sees almost nothing without the phone light. */

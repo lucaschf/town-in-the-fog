@@ -15,24 +15,40 @@ const KEYS = {
   KeyF: 'light',
 };
 
-/** Keyboard and on-screen buttons. Buttons are any element with `data-action`. */
+/** Standard layout: buttons of a controller. */
+const PAD = { jump: 0, use: 2, light: 3, menu: 9, up: 12, down: 13, left: 14, right: 15 };
+/** Any of these runs: shoulders and triggers. */
+const PAD_RUN = [4, 5, 6, 7];
+const STICK = 0.35;
+
+/** Keyboard, controllers and on-screen buttons. Buttons are any element with `data-action`. */
 export class Controls {
   constructor() {
     this.enabled = false;
-    this.held = {};
+    /** The keys and buttons that are down, with what each one does. Two can ask for the same thing. */
+    this.down = new Map();
+    /** Pressed since the last `read`, so a tap shorter than a frame is not lost. */
+    this.tapped = new Set();
+    /** Running is a toggle on touch screens. */
+    this.isRunning = false;
+    /** Whether the last thing she was moved with is a controller. The screen names its buttons then. */
+    this.hasPad = false;
 
     addEventListener('keydown', (event) => {
+      this.hasPad = false;
       const action = KEYS[event.code];
       if (!action || !this.enabled) return;
       event.preventDefault();
-      this.held[action] = true;
+      if (!event.repeat) this.press(event.code, action);
     });
-    addEventListener('keyup', (event) => {
-      const action = KEYS[event.code];
-      if (action) this.held[action] = false;
-    });
+    addEventListener('keyup', (event) => this.down.delete(event.code));
     addEventListener('blur', () => this.release());
     for (const button of document.querySelectorAll('[data-action]')) this.bindButton(button);
+  }
+
+  press(source, action) {
+    this.down.set(source, action);
+    this.tapped.add(action);
   }
 
   bindButton(button) {
@@ -41,35 +57,64 @@ export class Controls {
     const isToggle = action === 'run';
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
+      this.hasPad = false;
       if (isToggle) {
-        this.held.run = !this.held.run;
-        button.setAttribute('aria-pressed', String(this.held.run));
+        this.isRunning = !this.isRunning;
+        button.setAttribute('aria-pressed', String(this.isRunning));
         return;
       }
-      this.held[action] = true;
+      this.press(event.pointerId, action);
       button.setPointerCapture(event.pointerId);
     });
     if (isToggle) return;
-    for (const type of ['pointerup', 'pointercancel']) {
-      button.addEventListener(type, () => (this.held[action] = false));
-    }
+    for (const type of ['pointerup', 'pointercancel'])
+      button.addEventListener(type, (event) => this.down.delete(event.pointerId));
   }
 
   release() {
-    this.held = {};
+    this.down.clear();
+    this.tapped.clear();
+    this.isRunning = false;
     document.querySelector('[data-action="run"]')?.setAttribute('aria-pressed', 'false');
   }
 
+  /** What a controller is doing, in the same words as the keys. Null when there is none. */
+  readPad() {
+    const pad = [...(navigator.getGamepads?.() ?? [])].find((p) => p?.connected);
+    if (!pad) return null;
+    const isDown = (i) => Boolean(pad.buttons[i]?.pressed);
+    const [x = 0, y = 0] = pad.axes;
+    const state = { run: PAD_RUN.some(isDown) };
+    for (const [action, i] of Object.entries(PAD)) state[action] = isDown(i);
+    state.left ||= x < -STICK;
+    state.right ||= x > STICK;
+    state.up ||= y < -0.6;
+    state.down ||= y > 0.6;
+    if (Object.values(state).some(Boolean)) this.hasPad = true;
+    return state;
+  }
+
+  /** True in the moment the menu button of a controller goes down. */
+  asksForMenu() {
+    const isDown = Boolean(this.readPad()?.menu);
+    const isNew = isDown && !this.wasMenuDown;
+    this.wasMenuDown = isDown;
+    return isNew;
+  }
+
   read() {
-    const { held } = this;
+    const pad = this.readPad();
+    const held = new Set([...this.down.values(), ...this.tapped]);
+    this.tapped.clear();
+    const isOn = (action) => held.has(action) || Boolean(pad?.[action]);
     return {
-      dir: (held.right ? 1 : 0) - (held.left ? 1 : 0),
-      run: Boolean(held.run),
-      jump: Boolean(held.jump),
-      up: Boolean(held.up),
-      down: Boolean(held.down),
-      use: Boolean(held.use),
-      light: Boolean(held.light),
+      dir: (isOn('right') ? 1 : 0) - (isOn('left') ? 1 : 0),
+      run: this.isRunning || isOn('run'),
+      jump: isOn('jump'),
+      up: isOn('up'),
+      down: isOn('down'),
+      use: isOn('use'),
+      light: isOn('light'),
     };
   }
 }
