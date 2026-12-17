@@ -1,7 +1,7 @@
 /** Change the version of a level when it moves things around, so old checkpoints are not used. */
 const KEYS = {
   town: 'town-in-the-fog/level-1/v2',
-  cemetery: 'town-in-the-fog/level-2/v1',
+  cemetery: 'town-in-the-fog/level-2/v2',
   mansion: 'town-in-the-fog/level-3/v1',
   village: 'town-in-the-fog/level-4/v1',
   laboratory: 'town-in-the-fog/level-5/v1',

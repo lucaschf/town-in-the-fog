@@ -13,6 +13,7 @@ import {
   TANK_LEFT,
   TANK_VALVE_X,
   level,
+  WARD,
 } from '../src/game/laboratory/map.js';
 import {
   CABLE_LIVE,
@@ -203,4 +204,16 @@ test('there is always a place out of the water nearby', () => {
         `nothing near ${x}`,
       );
   }
+});
+
+test('a cable never holds him for good', () => {
+  const game = new Laboratory();
+  game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.WARD, x: WARD + 100, y: 0 } });
+  const [attendant] = game.attendants;
+  const cable = level.cables[1];
+  attendant.x = (cable.from + cable.to) / 2;
+  attendant.shock(game);
+  for (let t = 0; t < 25; t += DT) game.step(DT, { dir: 0 });
+  assert.ok(!attendant.isStunned);
+  assert.ok(Math.abs(attendant.x - cable.x) > 300);
 });

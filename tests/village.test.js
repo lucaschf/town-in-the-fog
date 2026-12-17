@@ -146,3 +146,21 @@ test('no patrol turns back next to a shed', () => {
   }
   assert.ok(FOREST_PATROLS.every(([from]) => from > FOREST));
 });
+
+test('the cold waits for the first key too', () => {
+  const game = new Village();
+  game.start();
+  game.respawn();
+  for (let t = 0; t < 120; t += DT) game.step(DT, { dir: 0 });
+  assert.ok(!game.heroine.isFainted);
+});
+
+test('the wind comes early for someone who has waited and has the way clear', () => {
+  const game = new Village();
+  game.start();
+  game.postmen = [];
+  game.gustTime = 3;
+  let time = 0;
+  for (; game.gust < 0.5 && time < 20; time += DT) game.step(DT, { dir: 0 });
+  assert.ok(time < 6, `it took ${time.toFixed(1)} s`);
+});

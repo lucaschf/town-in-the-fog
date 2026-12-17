@@ -73,14 +73,17 @@ Patrols must turn back at least 1000 units from any hiding spot. Closer than tha
 
 Turning a winch takes both hands, so the phone goes dark. Letting go keeps the progress.
 
+**The vigil.** Between the swamp and the chapel. Its gate opens only while three racks of candles burn at once, and each one lasts 13 s. They stand 2650 units apart, with three mourners in between, and the middle one is on top of a tomb. Each rack also holds whoever is near it, so the way through is from light to light. The one on the tomb is there to climb down among those who wait below. A perfect run leaves about four seconds. There is nothing to climb on the far side: from the top of a tomb the phone shines over the head of whoever stands next to it, and that was not fair.
+
 Route:
 
 1. **The way in.** Rules on the notice board, a statue that only wakes after she has gone by.
 2. **The crank.** On top of the burial niches. Then the first winch, with one or two of them coming.
 3. **The avenue.** One ahead, one behind, candles, stone tombs to climb over, mud that does not let her run.
 4. **The swamp.** Floating coffins that sink under her weight. One mourner waits on the island.
-5. **The chapel.** In the dark, with one on each side and a long winch. She hears them before she sees them.
-6. **Procession.** The bell wakes all of them. Run to the mansion gate.
+5. **The vigil.** Three racks at once, from light to light.
+6. **The chapel.** In the dark, with one on each side and a long winch. She hears them before she sees them.
+7. **Procession.** The bell wakes all of them. Run to the mansion gate.
 
 ## Level 3
 
@@ -205,6 +208,15 @@ When she faints she has the controls back in under two seconds, and faster when 
 
 From level 3 on, hiding places and a few quiet corners save too (`level.rests`), while no creature is near or after her. The story checkpoints alone left up to three minutes to repeat. Whoever would start next to such a place starts at the far end of the round instead.
 
+## Waiting
+
+A patrol and a clock (or a gust) can miss each other for a minute, and then the player sits in a wardrobe doing nothing. Two things keep that short, and neither can be seen:
+
+- a creature on the way back to her hurries while it is out of the picture (`src/game/patrol.js`)
+- the clocks of the mansion and the wind of the mountain come early when she has stood still for a moment and the way is clear (`isReadyToGo` in `game.js`). Their warning comes first, as always
+
+With this the bot stands still for 73 s instead of 141 in level 3, 96 instead of 248 in level 4 and 192 instead of 254 in level 5.
+
 ## Loading
 
 Only the pictures of one level are on the GPU, about 300 MB instead of 570 (`src/render/assets.js`). Whatever the level's data names is found by itself. What the drawing code asks for by name goes into `OF_LEVEL`. The next level is downloaded during the ending of the one before it.
@@ -225,6 +237,4 @@ Waiting for a playtest: how dark the market is, how hard line 3 is, whether the 
 
 1. Adjust the levels to the playtest.
 2. Refine the ledge climb.
-3. Level 2 is short: a bot that knows the way takes 1:20, against 3:20 in level 1, 3:40 in level 3, 5:45 in level 4 and 6:15 in level 5. It needs one more place, not longer corridors.
-4. Give levels 3 and 5 a landmark every 6000 to 8000 units. Their rooms repeat.
-5. Half size pictures for phones.
+3. Half size pictures for phones.

@@ -125,3 +125,17 @@ test('a cough does not hold her back', () => {
   game.heroine.gaspTimer = 1.1;
   assert.ok(play(game, 120, [0.2, { dir: 1, run: true }]).vx > 1000);
 });
+
+test('leaping off a ladder is one jump, not two', () => {
+  const game = new Town();
+  game.runScript = () => {};
+  game.stepCreatures = () => {};
+  const ladder = game.level.ladders[0];
+  game.heroine.reset(ladder.x, 0);
+  play(game, 120, [0.8, { up: true }]);
+  assert.equal(game.heroine.action, 'ladder');
+  play(game, 120, [0.02, { dir: -1, jump: true }]);
+  game.events.length = 0;
+  play(game, 120, [0.05, { dir: -1 }], [0.1, { dir: -1, jump: true }]);
+  assert.ok(!game.events.some(({ name }) => name === 'jump'));
+});

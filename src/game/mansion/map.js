@@ -180,9 +180,18 @@ mark('breath', LIBRARY + 7860, 'slate');
 for (const [art, height, places] of [
   ['bust', 760, [2350, 6050, CORRIDOR + 8300, DINING + 8700, MUSIC + 2850, CHASE + 1300, CHASE + 8200]],
   ['armchair', 440, [1950, CORRIDOR + 2800, DINING + 7800, CHASE + 3500, CHASE + 12200]],
-  ['rocking-chair', 440, [3150, CORRIDOR + 6250, LIBRARY + 8700, MUSIC + 4950, CHASE + 10000]],
+  ['rocking-chair', 440, [3150, CORRIDOR + 6250, LIBRARY + 8700, MUSIC + 4950]],
 ])
   for (const x of places) prop(art, x, height, { isBackdrop: true });
+
+// The last corridor repeats the rooms, so each stretch has something that she only sees once: a family without
+// faces, all the clocks of the house at the same hour, and a row of chairs for whoever is still waiting.
+for (const [i, height] of [640, 760, 560, 700].entries())
+  prop('bust', CHASE + 5150 + i * 300, height, { isBackdrop: true });
+for (const [i, height] of [900, 1060, 960, 1120, 920].entries())
+  prop('clock', CHASE + 9480 + i * 270, height, { isBackdrop: true });
+for (let i = 0; i < 4; i++)
+  prop(i === 2 ? 'armchair' : 'rocking-chair', CHASE + 14250 + i * 300, 440, { isBackdrop: true });
 
 level.maxX = LEVEL_END + 500;
 

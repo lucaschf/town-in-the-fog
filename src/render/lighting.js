@@ -128,11 +128,11 @@ export class Lighting {
         const bell = this.view.figures.litBell(snuffer);
         if (bell) gl.spot(shapes.light, bell.x, bell.y, 620 * scale, undefined, 0.9 * snuffer.glow);
       }
-      for (const { x, power: burn } of candles) {
+      for (const { x, base, power: burn } of candles) {
         gl.spot(
           shapes.light,
           this.view.screenX(x),
-          this.view.screenY(-330),
+          this.view.screenY(-330 - base),
           1150 * scale,
           undefined,
           0.95 * burn,
@@ -147,11 +147,11 @@ export class Lighting {
     });
 
     gl.blendAdd();
-    for (const { x, power: burn } of candles) {
+    for (const { x, base, power: burn } of candles) {
       gl.spot(
         shapes.halo,
         this.view.screenX(x),
-        this.view.screenY(-330),
+        this.view.screenY(-330 - base),
         520 * scale,
         rgb('#a8742a'),
         0.5 * burn,
@@ -161,7 +161,7 @@ export class Lighting {
         gl.spot(
           shapes.halo,
           this.view.screenX(x + dx),
-          this.view.screenY(DEPTH.prop - height),
+          this.view.screenY((base ? -base : DEPTH.prop) - height),
           size * 2,
           rgb('#ffcf70'),
           burn,

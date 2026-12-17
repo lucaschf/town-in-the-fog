@@ -547,6 +547,8 @@ export class Heroine {
 
   enterLadder(ladder) {
     this.action = 'ladder';
+    // What is left of the ground she came from must not become a second jump later.
+    this.coyoteTimer = 0;
     this.isSteppingDown = false;
     this.ladder = ladder;
     this.ladderExit = 0;
@@ -636,6 +638,7 @@ export class Heroine {
 
   enterLedge({ edge, top, facing, phase }) {
     this.action = 'ledge';
+    this.coyoteTimer = 0;
     this.isSteppingDown = false;
     this.facing = facing;
     // In a hurry she goes over it in half the time.
@@ -723,10 +726,10 @@ export class Heroine {
     this.cameraY = this.y;
     if (t >= 1) {
       this.y = -hop.top;
-      this.cycle = (HOP_FRAME + 1) / RUN_FRAMES;
+      this.cycle = (HOP_FRAME + 2) / RUN_FRAMES;
       return this.leaveAction({ grounded: true, vx: this.facing * hop.speed });
     }
-    this.setPose('hop', `run-${HOP_FRAME}`);
+    this.setPose('hop', `run-${HOP_FRAME + (t > 0.5 ? 1 : 0)}`);
     return true;
   }
 

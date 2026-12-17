@@ -224,13 +224,13 @@ export class Surroundings {
     );
   }
 
-  /** Drawn over the darkness, so they keep glowing for a moment after the light goes off. */
   /** Racks that are lit, dimming in their last seconds. */
   burningCandles(game) {
     return (game.candleTime ?? []).flatMap((time, i) => {
       if (time <= 0) return [];
       const flicker = 0.94 + 0.06 * sin(this.view.time * 8 + i) * sin(this.view.time * 3.3);
-      return [{ x: this.view.level.candles[i].x, power: smoothstep(0, 3, time) * flicker }];
+      const { x, base } = this.view.level.candles[i];
+      return [{ x, base, power: smoothstep(0, 3, time) * flicker }];
     });
   }
 

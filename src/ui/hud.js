@@ -10,6 +10,7 @@ const PAPERS = {
   mountain: 'notice',
   diary: 'notebook',
   digger: 'notebook',
+  vigil: 'notebook',
   route: 'notebook',
   rules: 'letter',
   letter: 'typed',

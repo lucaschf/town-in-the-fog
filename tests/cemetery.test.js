@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Cemetery, Stage } from '../src/game/cemetery/cemetery.js';
-import { AVENUE, WINCH_1, level } from '../src/game/cemetery/map.js';
+import { AVENUE, GATE_VIGIL, VIGIL, VIGIL_RACKS, WINCH_1, level } from '../src/game/cemetery/map.js';
 import strings from '../src/strings/pt-BR.js';
 import { playCemetery } from './play-cemetery.js';
 
@@ -111,4 +111,24 @@ test('a coffin sinks under her and slips away', () => {
   assert.ok(game.heroine.y > 50);
   advance(game, 2);
   assert.ok(game.heroine.isFainted || game.faints > 0);
+});
+
+test('the gate of the vigil opens only while its three racks burn at once, and stays open', () => {
+  const game = new Cemetery();
+  game.start({ time: 0, faints: 0, flags: {}, checkpoint: { stage: Stage.VIGIL, x: VIGIL + 150, y: 0 } });
+  game.mourners = [];
+  const [first] = VIGIL_RACKS;
+  const wait = (seconds) => {
+    for (let t = 0; t < seconds; t += DT) game.step(DT, { dir: 0 });
+  };
+  game.lightCandles(first);
+  game.lightCandles(first + 1);
+  wait(14);
+  game.lightCandles(first + 2);
+  assert.ok(!game.flags.vigilOpen, 'the first two have burnt out');
+  game.lightCandles(first);
+  game.lightCandles(first + 1);
+  assert.ok(game.flags.vigilOpen);
+  wait(16);
+  assert.equal(game.gates.find(({ x }) => x === GATE_VIGIL).open, 1);
 });

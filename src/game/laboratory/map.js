@@ -227,15 +227,20 @@ mark('twelve', CONTROL + 800, 'wide-hoarding');
 
 // What blocks nothing.
 for (const [art, height, places] of [
-  [
-    'specimen',
-    980,
-    [2500, CORRIDOR + 4600, WARD - 600, PUMPS + 4950, CONTROL + 1500, CHASE + 1300, CHASE + 10000],
-  ],
-  ['cabinets', 560, [150, 5350, CORRIDOR + 1650, WARD + 8200, CONTROL + 3500, CHASE + 3500, CHASE + 14400]],
+  ['specimen', 980, [2500, WARD - 600, PUMPS + 4950, CONTROL + 1500, CHASE + 1300]],
+  ['cabinets', 560, [150, 5350, CORRIDOR + 1650, WARD + 8200, CONTROL + 3500]],
   ['lab-cart', 470, [1450, CORRIDOR + 3250, WARD + 3700, PUMPS + 9200, CONTROL + 400, CHASE + 8000]],
 ])
   for (const x of places) prop(art, x, height, { isBackdrop: true });
+
+// The rooms repeat, so each long stretch has something that she only sees once: one specimen as tall as the room in
+// the corridor, and on the way out the archive, the row of those who had the job before, and their time clocks.
+prop('specimen', CORRIDOR + 4600, 1560, { isBackdrop: true });
+for (const [i, height] of [620, 560, 660].entries())
+  prop('cabinets', CHASE + 3050 + i * 480, height, { isBackdrop: true });
+for (const [i, height] of [860, 1000, 1140, 1280, 1420].entries())
+  prop('specimen', CHASE + 9380 + i * 290, height, { isBackdrop: true });
+for (let i = 0; i < 3; i++) prop('lab-counter', CHASE + 14000 + i * 450, 470, { isBackdrop: true });
 
 /** How high the water stands at `x`, 0 on dry floor. */
 level.depthAt = (x) => level.basins.find(({ from, to }) => x > from && x < to)?.depth ?? 0;

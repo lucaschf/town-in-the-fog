@@ -7,10 +7,14 @@ import {
   FIRST_MOURNER,
   GATE_1,
   GATE_2,
+  GATE_VIGIL,
   ISLAND,
   LEVEL_END,
   PROCESSION,
   SWAMP,
+  VIGIL,
+  VIGIL_NOTE_X,
+  VIGIL_RACKS,
   WINCH_1,
   WINCH_2,
   level,
@@ -27,8 +31,9 @@ export const Stage = {
   AVENUE: 3,
   SWAMP: 4,
   ISLAND: 5,
-  CHAPEL: 6,
-  PROCESSION: 7,
+  VIGIL: 6,
+  CHAPEL: 7,
+  PROCESSION: 8,
 };
 
 /** Seconds of turning each winch needs. Letting go keeps most of the progress. */
@@ -50,6 +55,7 @@ export class Cemetery extends Game {
     this.winch2 = flags.gate2Open ? 1 : 0;
     this.gate1 = this.winch1;
     this.gate2 = this.winch2;
+    this.gateVigil = flags.vigilOpen ? 1 : 0;
     /** Seconds each rack of candles has left. */
     this.candleTime = level.candles.map(() => 0);
     this.coffins = level.coffins.map((coffin) => ({ ...coffin, sink: 0 }));
@@ -66,6 +72,11 @@ export class Cemetery extends Game {
     }
     if (stage === Stage.SWAMP) add({ x: ISLAND + 1700, from: ISLAND + 150, to: ISLAND + 2150 });
     if (stage === Stage.ISLAND) add({ x: ISLAND + 300, from: ISLAND + 150, to: ISLAND + 1900 });
+    if (stage === Stage.VIGIL && !flags.vigilOpen) {
+      add({ x: VIGIL + 2900, from: VIGIL + 2050, to: VIGIL + 4400 });
+      add({ x: VIGIL + 5150, from: VIGIL + 3300, to: VIGIL + 6700 });
+      add({ x: VIGIL + 6500, from: VIGIL + 4800, to: GATE_VIGIL - 700 });
+    }
     if (stage === Stage.CHAPEL) {
       add({ x: CHAPEL + 4400, from: CHAPEL + 2600, to: GATE_2 - 800 });
       add({ x: GATE_2 - 800, from: CHAPEL + 4600, to: GATE_2 - 800 });
@@ -83,6 +94,7 @@ export class Cemetery extends Game {
   get gates() {
     return [
       { x: GATE_1, open: this.gate1 },
+      { x: GATE_VIGIL, open: this.gateVigil },
       { x: GATE_2, open: this.gate2 },
     ];
   }
@@ -92,6 +104,7 @@ export class Cemetery extends Game {
     const items = [];
     if (!flags.hasCrank) items.push({ kind: 'crank', x: CRANK_X, height: 980 });
     if (!flags.readDigger) items.push({ kind: 'note', x: AVENUE + 4750, height: 420 });
+    if (!flags.readVigil) items.push({ kind: 'note', x: VIGIL_NOTE_X, height: 420 });
     return items;
   }
 
@@ -112,11 +125,14 @@ export class Cemetery extends Game {
     const { flags } = this;
     add(1650, 0, 190, 'read', 0, () => this.read('mourners'));
     add(AVENUE + 4750, 0, 130, 'read', 0, () => this.read('digger'));
+    add(VIGIL_NOTE_X, 0, 170, 'read', 0, () => this.read('vigil'));
+    if (!flags.vigilOpen) add(GATE_VIGIL - 760, 0, 240, 'locked', 0, () => this.deny('vigil'));
     if (!flags.hasCrank) add(CRANK_X, -980, 220, 'takeCrank', 0, () => this.takeCrank());
     if (!flags.gate1Open) this.addWinch(add, WINCH_1, 'winch1', 'gate1Open');
     if (!flags.gate2Open) this.addWinch(add, WINCH_2, 'winch2', 'gate2Open');
     level.candles.forEach((rack, i) => {
-      if (this.candleTime[i] <= 0) add(rack.x, 0, 190, 'lightCandles', 0.5, () => this.lightCandles(i));
+      if (this.candleTime[i] <= 0)
+        add(rack.x, -rack.base, 190, 'lightCandles', 0.5, () => this.lightCandles(i));
     });
   }
 
@@ -143,6 +159,7 @@ export class Cemetery extends Game {
   read(note) {
     super.read(note);
     if (note === 'digger') this.flags.readDigger = true;
+    if (note === 'vigil') this.flags.readVigil = true;
   }
 
   takeCrank() {
@@ -155,6 +172,15 @@ export class Cemetery extends Game {
   lightCandles(i) {
     this.candleTime[i] = CANDLE_TIME;
     this.emit('candles', { x: level.candles[i].x });
+    if (this.flags.vigilOpen || this.vigilLights < 3) return;
+    this.flags.vigilOpen = true;
+    this.emit('gate');
+    this.message('vigilOpen');
+  }
+
+  /** How many racks of the vigil burn right now. */
+  get vigilLights() {
+    return this.candleTime.slice(...VIGIL_RACKS).filter((time) => time > 0).length;
   }
 
   // ------------------------------------------------------------------ script
@@ -167,6 +193,7 @@ export class Cemetery extends Game {
 
     if (flags.gate1Open) this.gate1 = min(1, this.gate1 + dt / 2);
     if (flags.gate2Open) this.gate2 = min(1, this.gate2 + dt / 2);
+    if (flags.vigilOpen) this.gateVigil = min(1, this.gateVigil + dt / 2);
     this.candleTime = this.candleTime.map((time) => max(0, time - dt));
     moveFloats(this, dt);
     if (y > 120 && !this.inWater) this.emit('splash', { x });
@@ -180,7 +207,10 @@ export class Cemetery extends Game {
     if (stage === Stage.AVENUE && onGround && x > SWAMP - 250) this.enter(Stage.SWAMP, SWAMP - 220);
     if (stage === Stage.SWAMP && onGround && x > ISLAND + 2120) this.enter(Stage.ISLAND, ISLAND + 2160);
     if (stage === Stage.SWAMP) this.message('coffins');
-    if (stage === Stage.ISLAND && onGround && x > CHAPEL + 100) this.enter(Stage.CHAPEL, CHAPEL + 150);
+    if (stage === Stage.ISLAND && onGround && x > VIGIL + 100) this.enter(Stage.VIGIL, VIGIL + 150);
+    if (stage === Stage.VIGIL && x > VIGIL + 1400) this.message('vigil');
+    if (stage === Stage.VIGIL && flags.vigilOpen && onGround && x > CHAPEL + 100)
+      this.enter(Stage.CHAPEL, CHAPEL + 150);
     if (stage === Stage.CHAPEL && x > CHAPEL + 1900) this.message('listen');
     if (stage === Stage.CHAPEL && flags.gate2Open && x > GATE_2 + 400) {
       this.enter(Stage.PROCESSION, GATE_2 + 450);
@@ -200,9 +230,9 @@ export class Cemetery extends Game {
     this.setCheckpoint(stage, x);
     const behind = this.mourners.filter((m) => abs(m.x - this.heroine.x) < 2600);
     this.mourners = [];
-    const { candleTime, coffins, gate1, gate2 } = this;
+    const { candleTime, coffins, gate1, gate2, gateVigil } = this;
     this.setUp();
-    Object.assign(this, { candleTime, coffins, gate1, gate2 });
+    Object.assign(this, { candleTime, coffins, gate1, gate2, gateVigil });
     // Those already after her take the place of new ones at her back.
     if (behind.length) this.mourners = this.mourners.filter((m) => m.x > this.heroine.x);
     if (stage === Stage.AVENUE) for (const m of behind) m.to = AVENUE + 4600;
@@ -240,6 +270,7 @@ export class Cemetery extends Game {
     if (this.isEnding) return null;
     if (checkpoint.stage >= Stage.PROCESSION) return 'run';
     if (checkpoint.stage >= Stage.CHAPEL) return 'secondWinch';
+    if (checkpoint.stage >= Stage.VIGIL) return flags.vigilOpen ? 'onward' : 'vigil';
     if (checkpoint.stage >= Stage.SWAMP) return 'crossSwamp';
     if (flags.gate1Open) return 'onward';
     if (flags.hasCrank) return 'useCrank';

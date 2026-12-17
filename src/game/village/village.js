@@ -166,7 +166,7 @@ export class Village extends Game {
 
   stepCold(dt) {
     const { heroine } = this;
-    if (heroine.isFainted || this.isEnding) return;
+    if (heroine.isFainted || this.isEnding || this.isHeld) return;
     let rate = (1 + 1.4 * this.gust) / COLD_TIME;
     if (heroine.hidingSpot) rate = 0;
     if (this.isNearFire(heroine.x)) rate = -0.28;

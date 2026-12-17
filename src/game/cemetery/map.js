@@ -52,9 +52,9 @@ const statue = (x) => prop('mourner-weep', x, 777, { isFigure: true });
 
 /** Racks of candles she can light. While they burn, nothing moves near them. */
 level.candles = [];
-function candles(x) {
-  level.candles.push({ x });
-  prop('candles', x, 560);
+function candles(x, base = 0) {
+  level.candles.push({ x, base });
+  prop('candles', x, 560, { base });
 }
 
 /** Coffins that float in the swamp, and sink under her weight. */
@@ -115,8 +115,28 @@ coffin(ISLAND + 5250, { drift: 220, phase: 3 });
 coffin(ISLAND + 6500);
 coffin(ISLAND + 7250);
 
-// ---------------------------------------------------------------- 5. The chapel
-export const CHAPEL = ISLAND + 7700;
+// ---------------------------------------------------------------- 5. The vigil
+// Its gate opens while three racks burn at once. Each one also clears the ground around it, so the way through is
+// from light to light, and the one on the tomb is for climbing down among those who wait below.
+export const VIGIL = ISLAND + 7700;
+export const VIGIL_NOTE_X = VIGIL + 620;
+prop('notice-board', VIGIL_NOTE_X, 620);
+statue(VIGIL + 1080);
+candles(VIGIL + 1700);
+mud.push([VIGIL + 2250, VIGIL + 3150]);
+tree(VIGIL + 2750, 1800);
+building('crypt', VIGIL + 3900, TOMB);
+candles(VIGIL + 4350, TOMB);
+// Nothing to climb on this side: on top of a tomb the phone would shine over the head of whoever is next to it.
+mud.push([VIGIL + 5500, VIGIL + 6300]);
+statue(VIGIL + 6150);
+candles(VIGIL + 7050);
+export const GATE_VIGIL = VIGIL + 8300;
+/** The racks of the vigil among all of them: the first one and the one after the last. */
+export const VIGIL_RACKS = [level.candles.length - 3, level.candles.length];
+
+// ---------------------------------------------------------------- 6. The chapel
+export const CHAPEL = GATE_VIGIL + 700;
 building('chapel', CHAPEL + 900, 1900, false);
 statue(CHAPEL + 2400);
 sarcophagus(CHAPEL + 3300);
@@ -131,7 +151,7 @@ export const GATE_2 = CHAPEL + 8900;
 building('bell-tower', CHAPEL + 9650, 2300, false);
 level.darkZones = [[CHAPEL + 1800, GATE_2 - 200]];
 
-// ---------------------------------------------------------------- 6. They all wake up
+// ---------------------------------------------------------------- 7. They all wake up
 export const PROCESSION = GATE_2 + 1100;
 export const LEVEL_END = PROCESSION + 15500;
 for (let i = 0; i < 12; i++) {
@@ -151,17 +171,49 @@ prop('cemetery-gate', LEVEL_END, 1500);
 // Scenery. None of it blocks the way.
 for (const [art, height, places] of [
   ['root-arch', 760, [AVENUE + 2560]],
-  ['iron-fence', 480, [250, 5500, 8370, AVENUE + 250, AVENUE + 6400, CHAPEL + 350]],
+  [
+    'iron-fence',
+    480,
+    [250, 5500, 8370, AVENUE + 250, AVENUE + 6400, VIGIL + 250, VIGIL + 7600, CHAPEL + 350],
+  ],
   ['obelisk', 1150, [PROCESSION + 10000]],
   [
     'reeds',
     420,
-    [AVENUE + 8250, AVENUE + 8780, AVENUE + 9200, ISLAND + 210, ISLAND + 1300, ISLAND + 2080, CHAPEL + 800],
+    [
+      AVENUE + 8250,
+      AVENUE + 8780,
+      AVENUE + 9200,
+      ISLAND + 210,
+      ISLAND + 1300,
+      ISLAND + 2080,
+      VIGIL + 2400,
+      VIGIL + 3050,
+      CHAPEL + 800,
+    ],
   ],
-  ['open-grave', 330, [3290, 9400, AVENUE + 5190, CHAPEL + 1970, PROCESSION + 1430, PROCESSION + 9600]],
+  [
+    'open-grave',
+    330,
+    [3290, 9400, AVENUE + 5190, VIGIL + 4900, CHAPEL + 1970, PROCESSION + 1430, PROCESSION + 9600],
+  ],
   ['tombstones', 300, [2480, AVENUE + 3300, PROCESSION + 3500, PROCESSION + 8000]],
-  ['urn', 620, [AVENUE + 6520, PROCESSION + 12440]],
-  ['wreath', 340, [1270, 3020, 6050, AVENUE + 4350, ISLAND + 1710, CHAPEL + 2550, PROCESSION + 5500]],
+  ['urn', 620, [AVENUE + 6520, VIGIL + 5050, PROCESSION + 12440]],
+  [
+    'wreath',
+    340,
+    [
+      1270,
+      3020,
+      6050,
+      AVENUE + 4350,
+      ISLAND + 1710,
+      VIGIL + 3780,
+      VIGIL + 5350,
+      CHAPEL + 2550,
+      PROCESSION + 5500,
+    ],
+  ],
 ])
   for (const x of places) prop(art, x, height, { isBackdrop: true });
 
@@ -173,6 +225,7 @@ level.crows = [
   { x: AVENUE + 1200, height: 545 },
   { x: AVENUE + 6650, height: 0 },
   { x: ISLAND + 1900, height: 545 },
+  { x: VIGIL + 5200, height: 0 },
   { x: CHAPEL + 3300, height: 320 },
   { x: PROCESSION + 1830, height: 500 },
 ];

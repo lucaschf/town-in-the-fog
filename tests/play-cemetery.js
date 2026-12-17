@@ -11,6 +11,9 @@ import {
   SWAMP,
   WINCH_1,
   WINCH_2,
+  VIGIL,
+  VIGIL_NOTE_X,
+  VIGIL_RACKS,
 } from '../src/game/cemetery/map.js';
 
 const { abs, sign } = Math;
@@ -164,7 +167,40 @@ export function playCemetery() {
   runTo(ISLAND + 2180);
   crossWater(ISLAND + 2300, ISLAND + 7600);
 
-  // 4. The chapel
+  // 4. The vigil, from light to light
+  runTo(VIGIL + 150);
+  walkTo(VIGIL_NOTE_X);
+  use(true);
+  const light = (i) =>
+    until(
+      () => game.candleTime[i] > 12,
+      () => {
+        const offset = level.candles[i].x - heroine.x;
+        return abs(offset) > 120 ? { dir: sign(offset) } : { use: true };
+      },
+      6,
+    );
+  const [first] = VIGIL_RACKS;
+  runTo(level.candles[first].x - 150);
+  light(first);
+  until(
+    () => heroine.grounded && heroine.y < -900,
+    () => ({
+      dir: 1,
+      run: heroine.x < VIGIL + 3500,
+      jump: heroine.x > VIGIL + 3720,
+      up: Boolean(heroine.action),
+    }),
+    12,
+  );
+  light(first + 1);
+  // She comes down inside the light, so that the phone can take care of the next one.
+  until(() => heroine.grounded && heroine.y === 0, { dir: 1 }, 6);
+  runTo(level.candles[first + 2].x - 200);
+  light(first + 2);
+  runTo(CHAPEL + 150);
+
+  // 5. The chapel
   runTo(CHAPEL + 150);
   runTo(WINCH_2 - 120);
   until(() => abs(heroine.vx) < 5, {}, 2);
@@ -172,7 +208,7 @@ export function playCemetery() {
   wait(0.2);
   runTo(GATE_2 + 450);
 
-  // 5. They all wake up
+  // 6. They all wake up
   runTo(PROCESSION + 400);
   runTo(LEVEL_END + 130);
   until(() => game.endingTime > 6, {}, 20);
