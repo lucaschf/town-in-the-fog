@@ -1,0 +1,673 @@
+{
+  "idle": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "idle-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          381.87,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "idle-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          378.15,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "walk-1": {
+    "guide": true,
+    "tint": "match-walk",
+    "cells": [
+      {
+        "frame": "walk-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          399.22,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "walk-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          412.85,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "walk-2": {
+    "guide": true,
+    "tint": "match-walk",
+    "cells": [
+      {
+        "frame": "walk-2",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          410.37,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "walk-3",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          354.6,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "walk-3": {
+    "guide": true,
+    "tint": "match-walk",
+    "cells": [
+      {
+        "frame": "walk-4",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          355.84,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "walk-5",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          364.52,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "walk-4": {
+    "guide": true,
+    "tint": "match-walk",
+    "cells": [
+      {
+        "frame": "walk-6",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          405.42,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "walk-7",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          430.2,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "walk-5": {
+    "guide": true,
+    "tint": "match-walk",
+    "cells": [
+      {
+        "frame": "walk-8",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          421.53,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "walk-9",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          354.6,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "walk-6": {
+    "guide": true,
+    "tint": "match-walk",
+    "cells": [
+      {
+        "frame": "walk-10",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          362.04,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "walk-11",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          384.35,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "run-1": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "run-0",
+        "x": 0,
+        "width": 1536,
+        "root": [
+          637.87,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "run-1",
+        "x": 1536,
+        "width": 1536,
+        "root": [
+          626.72,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "run-2": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "run-2",
+        "x": 0,
+        "width": 1536,
+        "root": [
+          768.0,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "run-3",
+        "x": 1536,
+        "width": 1536,
+        "root": [
+          634.15,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "run-3": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "run-4",
+        "x": 0,
+        "width": 1536,
+        "root": [
+          637.87,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "run-5",
+        "x": 1536,
+        "width": 1536,
+        "root": [
+          630.43,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "run-4": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "run-6",
+        "x": 0,
+        "width": 1536,
+        "root": [
+          748.17,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "run-7",
+        "x": 1536,
+        "width": 1536,
+        "root": [
+          634.15,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "start-and-turn": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "run-start",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          342.21,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "turn",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          368.24,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "brake": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "brake-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          435.16,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "brake-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          386.83,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "jump-1": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "jump-windup",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          562.81,
+          1962.61
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": null,
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          401.7,
+          1967.56
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "jump-2": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": null,
+        "x": 0,
+        "width": 1024,
+        "root": [
+          567.77,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "jump-rise",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          395.5,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "jump-3": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "jump-apex",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          260.42,
+          2240.22
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "jump-fall",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          533.07,
+          2049.36
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "land": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "land-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          252.98,
+          1962.61
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "land-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          328.58,
+          1962.61
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "crouch": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "crouch-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          321.14,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "crouch-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          249.26,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "scare": {
+    "guide": true,
+    "fixedScale": true,
+    "cells": [
+      {
+        "frame": "scare-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          464.91,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "scare-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          474.82,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "hide": {
+    "guide": true,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "hide-eyes-open",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          261.65,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "hide-eyes-closed",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          259.18,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "ledge-1": {
+    "guide": true,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "ledge-hang",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          477.07,
+          1963.73
+        ],
+        "pixelsPerUnit": 2.6
+      },
+      {
+        "frame": "ledge-pull",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          365.53,
+          1979.51
+        ],
+        "pixelsPerUnit": 2.6
+      }
+    ]
+  },
+  "ledge-2": {
+    "guide": true,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "ledge-press",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          260.42,
+          1989.87
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "ledge-knee",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          213.32,
+          1994.83
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "ladder-1": {
+    "guide": true,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "ladder-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          343.52,
+          1993.72
+        ],
+        "pixelsPerUnit": 2.7
+      },
+      {
+        "frame": "ladder-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          377.45,
+          2054.56
+        ],
+        "pixelsPerUnit": 2.7
+      }
+    ]
+  },
+  "ladder-2": {
+    "guide": true,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "ladder-2",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          412.55,
+          1986.7
+        ],
+        "pixelsPerUnit": 2.7
+      },
+      {
+        "frame": "ladder-3",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          382.13,
+          2054.56
+        ],
+        "pixelsPerUnit": 2.7
+      }
+    ]
+  },
+  "faint-1": {
+    "guide": true,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "faint-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          489.69,
+          1975.0
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "faint-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          412.85,
+          1967.56
+        ],
+        "pixelsPerUnit": 2.86,
+        "fixedScale": true
+      }
+    ]
+  },
+  "faint-2": {
+    "guide": false,
+    "tint": "neutral",
+    "cells": [
+      {
+        "frame": "faint-2",
+        "x": 0,
+        "width": 1254,
+        "root": [
+          442,
+          675
+        ],
+        "pixelsPerUnit": 1.856
+      },
+      {
+        "frame": "faint-3",
+        "x": 1254,
+        "width": 1254,
+        "root": [
+          271,
+          342
+        ],
+        "pixelsPerUnit": 1.856
+      }
+    ]
+  }
+}

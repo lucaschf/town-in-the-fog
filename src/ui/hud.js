@@ -1,0 +1,87 @@
+import { MAX_BREATH } from '../game/heroine.js';
+import { clamp, smoothstep } from '../game/math.js';
+
+const find = (selector) => document.querySelector(selector);
+
+/** Everything drawn with HTML over the canvas. It only touches the DOM when a value changes. */
+export class Hud {
+  constructor(strings) {
+    this.strings = strings;
+    this.cache = new Map();
+    this.messageTimer = 0;
+    this.hintTimer = 0;
+  }
+
+  text(selector, value) {
+    if (this.cache.get(selector) === value) return;
+    this.cache.set(selector, value);
+    find(selector).textContent = value;
+  }
+
+  show(selector, visible) {
+    const key = `${selector}:visible`;
+    if (this.cache.get(key) === visible) return;
+    this.cache.set(key, visible);
+    find(selector).classList.toggle('visible', visible);
+  }
+
+  style(selector, property, value) {
+    const key = `${selector}:${property}`;
+    if (this.cache.get(key) === value) return;
+    this.cache.set(key, value);
+    find(selector).style[property] = value;
+  }
+
+  showMessage(key) {
+    this.text('#message-text', this.strings.messages[key]);
+    this.messageTimer = 5;
+  }
+
+  showHint(key, seconds = 5) {
+    this.text('#hint', this.strings.hints[key]);
+    this.hintTimer = seconds;
+  }
+
+  clear() {
+    this.messageTimer = 0;
+    this.hintTimer = 0;
+  }
+
+  /** @param {import('../render/renderer.js').Renderer} renderer */
+  update(dt, game, renderer, { playing }) {
+    const { strings } = this;
+    const { heroine, prompt } = game;
+    this.messageTimer -= dt;
+    this.hintTimer -= dt;
+    this.show('#message', this.messageTimer > 0);
+    this.show('#hint', this.hintTimer > 0);
+    this.text('#objective', game.objective ? strings.objectives[game.objective] : '');
+
+    this.show('#prompt', Boolean(prompt) && !game.openNote);
+    if (prompt) {
+      const x = renderer.screenX(prompt.x) / renderer.pixelRatio;
+      const y = renderer.screenY(prompt.y - 820) / renderer.pixelRatio;
+      const progress = prompt.hold ? clamp(game.useTime / prompt.hold, 0, 1) : 0;
+      this.text('#prompt-text', strings.prompts[prompt.label]);
+      this.style('#prompt', 'transform', `translate(${x}px, ${y}px) translate(-50%, 0)`);
+      this.style('#prompt-progress', 'transform', `scaleX(${progress})`);
+    }
+
+    this.show('#note', Boolean(game.openNote));
+    if (game.openNote) {
+      const note = strings.notes[game.openNote];
+      this.text('#note-title', note.title);
+      this.text('#note-body', note.body);
+      this.text('#note-signature', note.signature);
+    }
+
+    const breathing = heroine.holdingBreath || heroine.breath < MAX_BREATH - 0.05;
+    this.show('#breath', breathing);
+    if (breathing) this.style('#breath-left', 'transform', `scaleX(${heroine.breath / MAX_BREATH})`);
+
+    let darkness = game.darkness;
+    if (game.isEnding) darkness = smoothstep(5, 7.5, game.endingTime);
+    else if (!playing) darkness = 0;
+    this.style('#fade', 'opacity', darkness.toFixed(3));
+  }
+}

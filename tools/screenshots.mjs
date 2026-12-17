@@ -1,0 +1,98 @@
+/**
+ * Builds the game, places it in known situations and saves a picture of each one.
+ *
+ *   node tools/screenshots.mjs             every scene
+ *   node tools/screenshots.mjs truck chase only those scenes
+ *   node tools/screenshots.mjs --collision outlines the solids over the art
+ *
+ * Needs a browser once: npx playwright install chromium
+ * Set CHROMIUM_PATH to use one that is already installed.
+ */
+import { mkdir } from 'node:fs/promises';
+import { chromium } from 'playwright';
+import { build, preview } from 'vite';
+
+const MARKET = {
+  time: 60,
+  faints: 0,
+  flags: { hasFuse: true, gate1Open: true, snufferArrived: true },
+  checkpoint: { stage: 3, x: 17550, y: 0 },
+};
+
+/** `at` is where she stands, `input` what is pressed for `seconds` before the picture. */
+const SCENES = {
+  'last-stop': { at: [1150, 0], seconds: 0.6 },
+  truck: { at: [3900, -541.8], seconds: 0.5 },
+  'lit-lamp': { at: [6700, 0], seconds: 0.6 },
+  ladder: { at: [7655, 0], input: { up: true }, seconds: 1.2 },
+  rooftop: { at: [9900, -2004.5], input: { dir: 1 }, seconds: 0.8 },
+  'first-gate': { at: [13700, 0], input: { dir: 1 }, seconds: 1 },
+  hiding: {
+    save: MARKET,
+    at: [17550, 0],
+    snufferAt: 18100,
+    light: false,
+    input: { down: true },
+    seconds: 0.7,
+  },
+  market: { save: MARKET, at: [19000, 0], snufferAt: 20300, light: false, seconds: 0.4 },
+  'sunken-street': { at: [27100, -2004.5], input: { dir: 1, run: true, jump: true }, seconds: 0.5 },
+  stare: { stage: 7, at: [37350, 0], seconds: 1.1 },
+  chase: { stage: 7, at: [37350, 0], input: { dir: 1, run: true }, seconds: 3.4 },
+  fainted: { at: [2000, 0], faint: true, seconds: 1.5 },
+};
+
+const args = process.argv.slice(2);
+const collision = args.includes('--collision');
+const wanted = args.filter((a) => !a.startsWith('--'));
+const names = wanted.length ? wanted : Object.keys(SCENES);
+
+await build({ logLevel: 'warn' });
+const server = await preview({ preview: { port: 4179 } });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (error) => errors.push(String(error)));
+await page.route('**/fonts.googleapis.com/**', (route) => route.abort());
+await page.goto(server.resolvedUrls.local[0]);
+await page.waitForFunction(() => window.townInTheFog?.isReady(), null, { timeout: 60000 });
+await mkdir('screenshots', { recursive: true });
+await page.screenshot({ path: 'screenshots/title.png' });
+
+for (const name of names) {
+  const scene = SCENES[name];
+  if (!scene) throw new Error(`Unknown scene "${name}". Known: ${Object.keys(SCENES).join(', ')}`);
+  await page.evaluate(
+    ([scene, collision]) => {
+      const t = window.townInTheFog;
+      t.pause();
+      t.play(scene.save);
+      const { game } = t;
+      if (scene.stage) game.checkpoint.stage = scene.stage;
+      game.heroine.reset(...scene.at);
+      game.darkness = 0;
+      if (scene.light === false) game.lightOn = false;
+      const snuffer = game.snuffers.at(-1);
+      if (scene.snufferAt && snuffer) Object.assign(snuffer, { x: scene.snufferAt, opacity: 1, dir: 1 });
+      if (scene.faint) game.heroine.faint('caught');
+      t.cutCamera();
+      t.showCollision(collision);
+      t.advance(scene.seconds, scene.input);
+    },
+    [scene, collision],
+  );
+  // Lets the HTML transitions finish.
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `screenshots/${name}.png` });
+  console.log(`screenshots/${name}.png`);
+}
+
+await browser.close();
+await server.close();
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}

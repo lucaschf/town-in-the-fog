@@ -1,0 +1,562 @@
+import { floorAt, isPit, level } from './level1.js';
+import { approach, clamp, smoothstep } from './math.js';
+
+const { abs, floor, max, min, sin } = Math;
+
+// Speeds in units per second, accelerations in units per second squared.
+export const WALK_SPEED = 520;
+export const RUN_SPEED = 1800;
+const JUMP_SPEED = 1450;
+/** Distance covered by one full animation cycle. It keeps the feet from sliding. */
+const WALK_CYCLE = 370;
+const RUN_CYCLE = 1500;
+const WALK_FRAMES = 12;
+const RUN_FRAMES = 8;
+
+/** How many seconds she can hold her breath. */
+export const MAX_BREATH = 7;
+
+export const RUNG = 73.5;
+const CLIMB_SPEED = 430;
+
+/** Half of her body width, used against walls. */
+const BODY = 55;
+
+/**
+ * Ledge climb. `hand` is where the palms are in each drawing, measured from the feet:
+ * [forward, up]. The hands stay pinned to the ledge while the body moves.
+ */
+const LEDGE = [
+  { frame: 'ledge-hang', hand: [-30, 718], duration: Infinity },
+  { frame: 'ledge-pull', hand: [75, 610], duration: 0.17 },
+  { frame: 'ledge-press', hand: [75, 314], duration: 0.18 },
+  { frame: 'ledge-knee', hand: [100, 285], duration: 0.17 },
+];
+const [HANG, PULL, PRESS, KNEE] = [0, 1, 2, 3];
+
+/**
+ * Input read by the heroine every step.
+ * @typedef {{dir:-1|0|1, run?:boolean, jump?:boolean, up?:boolean, down?:boolean}} Input
+ */
+
+export class Heroine {
+  constructor(game) {
+    this.game = game;
+    this.reset(0, 0);
+  }
+
+  reset(x, y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1;
+    this.grounded = true;
+    /** Last floor height, so the camera does not bob with every jump. */
+    this.cameraY = y;
+
+    // Drawing.
+    this.frame = 'idle-0';
+    this.drawFacing = 1;
+    this.squash = 1;
+    this.squashVelocity = 0;
+    this.breathScale = 1;
+    this.time = 0;
+    this.cycle = 0;
+
+    // Animation state.
+    this.mode = 'idle';
+    this.previousMode = 'idle';
+    this.modeTime = 0;
+
+    // Timers, in seconds.
+    this.landTimer = 0;
+    this.turnTimer = 0;
+    this.windupTimer = 0;
+    this.jumpBuffer = 0;
+    this.coyoteTimer = 0;
+    this.standUpTimer = 0;
+    this.grabCooldown = 0;
+    this.gaspTimer = 0;
+    this.jumpHeld = false;
+
+    /** Special state that replaces normal movement: '', 'ledge', 'ladder' or 'faint'. */
+    this.action = '';
+    this.actionTime = 0;
+    this.faintCause = null;
+
+    this.ledge = null;
+    this.ladder = null;
+    this.climbed = 0;
+
+    this.hidingSpot = null;
+    this.breath = MAX_BREATH;
+    this.holdingBreath = false;
+  }
+
+  get isFainted() {
+    return this.action === 'faint';
+  }
+
+  setPose(mode, frame) {
+    if (mode !== this.mode) this.enterMode(mode);
+    this.frame = frame;
+    this.breathScale = 1;
+    this.drawFacing = this.facing;
+    this.squash += (1 - this.squash) * 0.2;
+    this.squashVelocity = 0;
+  }
+
+  enterMode(mode) {
+    this.previousMode = this.mode;
+    this.mode = mode;
+    this.modeTime = 0;
+  }
+
+  /** @param {'caught'|'fell'} cause */
+  faint(cause) {
+    if (this.isFainted) return;
+    this.action = 'faint';
+    this.faintCause = cause;
+    this.actionTime = 0;
+    this.vx = 0;
+    this.windupTimer = 0;
+    this.game.emit('faint', cause);
+  }
+
+  /** @param {number} dt @param {Input} input */
+  step(dt, input) {
+    this.time += dt;
+    this.grabCooldown -= dt;
+    this.standUpTimer -= dt;
+
+    const nearLadder = this.startLadder(input);
+    this.hidingSpot = null;
+    if (this.action && this.stepAction(dt, input)) return;
+
+    const jump = Boolean(input.jump || (input.up && !nearLadder));
+    this.gaspTimer -= dt;
+    const scared = this.game.scareTimer > 0 || this.gaspTimer > 0;
+    const crouching = (input.down || this.standUpTimer > 0) && this.grounded && !scared;
+    const dir = scared || crouching || this.windupTimer > 0 ? 0 : input.dir;
+
+    this.stepRunning(dt, dir, input.run);
+    this.stepJump(dt, jump, scared);
+    if (!this.grounded) {
+      if (this.stepAirborne(dt, input, jump)) return;
+    } else if (floorAt(this.x, this.y) > this.y + 4) {
+      this.grounded = false;
+      this.coyoteTimer = 0.08;
+    }
+    this.stepHorizontal(dt);
+
+    this.landTimer -= dt;
+    if (this.grounded || this.y > this.cameraY) this.cameraY = this.y;
+    this.squashVelocity += (-260 * (this.squash - 1) - 22 * this.squashVelocity) * dt;
+    this.squash += this.squashVelocity * dt;
+
+    this.animate(dt, { dir, scared, crouching });
+    this.stepBreath(dt);
+  }
+
+  // ------------------------------------------------------------------ normal movement
+
+  stepRunning(dt, dir, run) {
+    const target = dir * (run ? RUN_SPEED : WALK_SPEED);
+    this.speedBefore = abs(this.vx);
+    let acceleration = 4200;
+    if (this.grounded) {
+      if (!dir) acceleration = 7600;
+      else if (abs(target) <= this.speedBefore) acceleration = 9500;
+      else acceleration = run ? 7200 : 4600;
+    }
+    if (this.windupTimer <= 0) this.vx = approach(this.vx, target, acceleration * dt);
+
+    if (dir && dir !== this.facing && (!this.grounded || dir * this.vx >= -420)) {
+      this.facing = dir;
+      this.drawFacing = dir;
+      if (this.grounded) this.turnTimer = 0.07;
+    }
+    this.turnTimer -= dt;
+  }
+
+  stepJump(dt, jump, scared) {
+    if (jump && !this.jumpHeld && !scared) this.jumpBuffer = 0.12;
+    this.jumpHeld = jump;
+    this.jumpBuffer -= dt;
+    this.coyoteTimer = this.grounded ? 0.08 : this.coyoteTimer - dt;
+
+    if (this.jumpBuffer > 0 && this.coyoteTimer > 0 && this.windupTimer <= 0) {
+      this.windupTimer = this.speedBefore > 600 ? 0.016 : 0.033;
+      this.jumpBuffer = 0;
+    }
+    if (this.windupTimer > 0) {
+      this.windupTimer -= dt;
+      if (this.windupTimer <= 0) {
+        this.vy = -JUMP_SPEED;
+        this.grounded = false;
+        this.coyoteTimer = 0;
+        this.squashVelocity = 1.4;
+        this.game.emit('jump');
+      }
+    }
+  }
+
+  /** Returns true when the step ended in another state (ledge or fall). */
+  stepAirborne(dt, input, jump) {
+    const before = this.y;
+    let gravity = 4700;
+    if (abs(this.vy) < 250) gravity = 2900;
+    else if (this.vy < 0) gravity = jump || this.vy > -650 ? 3500 : 5200;
+    this.vy = min(this.vy + gravity * dt, 3200);
+    const ground = floorAt(this.x, before);
+    this.y += this.vy * dt;
+
+    if (this.tryGrabLedge(input)) {
+      this.stepAction(1e-4, { dir: 0, jump: true });
+      return true;
+    }
+    if (this.y >= ground && !isPit(ground)) {
+      this.landTimer = this.vy > 2300 ? 0.45 : this.speedBefore > 600 ? 0.1 : 0.3;
+      this.y = ground;
+      this.vy = 0;
+      this.grounded = true;
+      this.squashVelocity = -1.1;
+      this.cycle = 0.06;
+      this.game.emit('land');
+      this.game.makeNoise(this.x, 700);
+    }
+    if (this.y > 500) {
+      this.faint('fell');
+      return true;
+    }
+    return false;
+  }
+
+  stepHorizontal(dt) {
+    let next = this.x + this.vx * dt;
+    for (const solid of level.solids) {
+      if (-this.y < solid.bottom - 5 || -this.y >= solid.top - 3) continue;
+      const left = solid.x0 - BODY;
+      const right = solid.x1 + BODY;
+      if (next <= left || next >= right) continue;
+
+      // Running into the lip of a low obstacle puts her on top of it instead of stopping her.
+      if (solid.isLow && solid.top + this.y < 70 && this.vy > -200) {
+        if (next > solid.x0 - 20 && next < solid.x1 + 20) {
+          this.y = -solid.top;
+          this.vy = 0;
+          this.grounded = true;
+        }
+        continue;
+      }
+      if (this.x <= left + 1) {
+        next = left;
+        this.vx = min(0, this.vx);
+      } else if (this.x >= right - 1) {
+        next = right;
+        this.vx = max(0, this.vx);
+      } else if (solid.bottom === 0 && !solid.isRoof && this.y === 0) {
+        next = this.x < (left + right) / 2 ? left : right;
+      }
+    }
+    for (const gate of this.game.closedGates()) {
+      if (this.y > -1800 && next > gate - 80 && this.x <= gate) {
+        next = min(next, gate - 80);
+        this.vx = 0;
+      }
+    }
+    this.x = clamp(next, level.minX, level.maxX);
+  }
+
+  // ------------------------------------------------------------------ special states
+
+  /** Starts a ladder climb when asked to. Returns the ladder within reach, if any. */
+  startLadder(input) {
+    const free = !this.action && this.grabCooldown <= 0;
+    const near = free && level.ladders.find((l) => abs(this.x - l.x) < 110 && this.y > -l.height + 320);
+    if (near && (input.up || (input.jump && !this.jumpHeld)) && this.windupTimer <= 0) {
+      this.climbed = max(0, -this.y);
+      this.enterLadder(near);
+      this.landTimer = 0;
+      this.windupTimer = 0;
+      this.jumpBuffer = 0;
+    } else if (!this.action && this.grounded && input.down) {
+      const below = level.ladders.find((l) => abs(this.y + l.height) < 3 && abs(this.x - l.edge) < 230);
+      if (below) {
+        this.enterLadder(below);
+        this.x = below.x;
+        this.climbed = below.height - 316;
+      }
+    }
+    return near;
+  }
+
+  enterLadder(ladder) {
+    this.action = 'ladder';
+    this.ladder = ladder;
+    this.vx = 0;
+    this.grounded = false;
+  }
+
+  /** Returns true while the special state stays in control. */
+  stepAction(dt, input) {
+    this.modeTime += dt;
+    if (this.action === 'faint') return this.stepFaint(dt);
+    if (this.action === 'ledge') return this.stepLedge(dt, input);
+    if (this.action === 'ladder') return this.stepLadder(dt, input);
+    return false;
+  }
+
+  leaveAction({ cooldown = this.grabCooldown, vx = 0, vy = 0, grounded = false } = {}) {
+    this.action = '';
+    this.grabCooldown = cooldown;
+    this.vx = vx;
+    this.vy = vy;
+    this.grounded = grounded;
+    return false;
+  }
+
+  stepFaint(dt) {
+    const t = (this.actionTime += dt);
+    if (this.faintCause === 'fell') {
+      this.vy += 3000 * dt;
+      this.y += min(2600, this.vy) * dt;
+      this.setPose('faint', 'jump-fall');
+      this.game.darkness = smoothstep(0.1, 0.7, t);
+      if (t > 1.1) this.game.respawn();
+      return true;
+    }
+    if (t < 0.3) this.x -= this.facing * 260 * dt;
+    const ground = floorAt(this.x, this.y);
+    if (this.y < ground) this.y = min(ground, this.y + 1800 * dt);
+    this.setPose('faint', t < 0.3 ? 'faint-0' : t < 0.95 ? 'faint-1' : t < 1.2 ? 'faint-2' : 'faint-3');
+    this.game.darkness = smoothstep(1.7, 2.5, t);
+    if (t > 2.8) this.game.respawn();
+    return true;
+  }
+
+  tryGrabLedge(input) {
+    if (this.grabCooldown > 0 || this.vy < -950) return false;
+    for (const solid of level.solids) {
+      if (solid.isLow) continue;
+      const above = solid.top + this.y;
+      if (above < 190 || above > 790) continue;
+
+      for (const [edge, facing] of [
+        [solid.x0, 1],
+        [solid.x1, -1],
+      ]) {
+        const reach = (this.x - edge) * facing;
+        if (reach < -190 || reach > (solid.isRoof ? 10 : 40)) continue;
+        if (!solid.isRoof && reach < -120 && above < 640) continue;
+
+        const pressing = input.dir === facing;
+        let phase = above > 640 ? HANG : above > 400 ? PULL : PRESS;
+        if (phase !== HANG && !pressing) continue;
+        if (phase === HANG && !pressing && this.vx * facing < -50) continue;
+
+        // Never hang so low that the body would go through the floor under the ledge.
+        const floorBelow = floorAt(edge - facing * 60, this.y);
+        const feetAt = (p) => LEDGE[p].hand[1] - solid.top;
+        if (phase === HANG && feetAt(HANG) > floorBelow - 12) phase = PULL;
+        if (phase === PULL && feetAt(PULL) > floorBelow - 6) phase = PRESS;
+        if (phase === PRESS && feetAt(PRESS) > floorBelow - 6) continue;
+        if (phase !== HANG && !pressing) continue;
+
+        this.enterLedge({ edge, top: solid.top, facing, phase });
+        this.game.emit('grab');
+        this.jumpHeld = true;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  enterLedge({ edge, top, facing, phase, fromLadder = false }) {
+    this.action = 'ledge';
+    this.facing = facing;
+    this.ledge = { edge, top, phase, firstPhase: phase, time: 0, fromLadder, startX: this.x, startY: this.y };
+    this.vx = 0;
+    this.vy = 0;
+    this.windupTimer = 0;
+  }
+
+  stepLedge(dt, input) {
+    const ledge = this.ledge;
+    ledge.time += dt;
+    const climb = (input.jump && !this.jumpHeld) || input.up || input.dir === this.facing;
+    this.jumpHeld = Boolean(input.jump || input.up);
+
+    if (ledge.phase === HANG) {
+      if (ledge.time > 0.22 && climb) {
+        ledge.phase = PULL;
+        ledge.time = 0;
+      } else if (input.down && ledge.time > 0.15) {
+        return this.leaveAction({ cooldown: 0.5, vy: 60 });
+      }
+    } else if (ledge.time > LEDGE[ledge.phase].duration) {
+      ledge.phase++;
+      ledge.time = 0;
+      if (ledge.phase > KNEE) {
+        this.x = ledge.edge + this.facing * 95;
+        this.y = -ledge.top;
+        this.standUpTimer = 0.2;
+        this.jumpHeld = true;
+        return this.leaveAction({ grounded: true });
+      }
+    }
+
+    const { frame, hand } = LEDGE[ledge.phase];
+    const t = ledge.time;
+    const blend = ledge.phase === ledge.firstPhase ? smoothstep(0, 0.1, t) : 1;
+    let x = ledge.startX + (ledge.edge - this.facing * hand[0] - ledge.startX) * blend;
+    let y = ledge.startY + (hand[1] - ledge.top - ledge.startY) * blend;
+    if (ledge.phase === HANG) {
+      y += 3 * sin(this.time * 2.2) * blend;
+    } else if (ledge.phase === PULL) {
+      y -= 80 * smoothstep(0.02, 0.17, t);
+    } else if (ledge.phase === PRESS) {
+      if (ledge.firstPhase !== PRESS) y += 70 * (1 - smoothstep(0, 0.1, t));
+    } else {
+      const push = smoothstep(0, 0.17, t);
+      x += this.facing * 70 * push;
+      y -= 70 * push;
+    }
+    this.x = x;
+    this.y = y;
+    this.cameraY = y;
+    this.setPose('ledge', frame);
+    return true;
+  }
+
+  stepLadder(dt, input) {
+    const ladder = this.ladder;
+    const direction = (input.up || input.jump ? 1 : 0) - (input.down ? 1 : 0);
+    this.jumpHeld = true;
+    this.facing = ladder.facing;
+    if (input.dir === -ladder.facing && !direction) {
+      return this.leaveAction({ cooldown: 0.5, vx: -ladder.facing * 250 });
+    }
+
+    const rungBefore = floor(this.climbed / RUNG);
+    this.climbed += direction * CLIMB_SPEED * dt;
+    if (!direction) this.climbed = approach(this.climbed, Math.round(this.climbed / RUNG) * RUNG, 260 * dt);
+    if (floor(this.climbed / RUNG) !== rungBefore) this.game.emit('rung');
+
+    const top = ladder.height - LEDGE[PRESS].hand[1];
+    if (this.climbed >= top && direction > 0) {
+      this.enterLedge({ edge: ladder.edge, top: ladder.height, facing: ladder.facing, phase: PRESS });
+      return this.stepLedge(0, input);
+    }
+    if (this.climbed <= 0 && direction < 0) {
+      this.y = 0;
+      this.x = ladder.x - ladder.facing * 20;
+      return this.leaveAction({ cooldown: 0.3, grounded: true });
+    }
+    this.climbed = clamp(this.climbed, 0, top);
+
+    // She rests on each rung and then moves quickly to the next, so the fists stay on the rungs.
+    const rungs = this.climbed / RUNG;
+    const rung = floor(rungs + 1e-6);
+    const fraction = rungs - rung;
+    const frame = (rung + (fraction > 0.72 ? 1 : 0)) % 4;
+    this.y = -RUNG * (rung + smoothstep(0.45, 1, fraction));
+    this.x += (ladder.x - this.x) * min(1, dt * 16);
+    this.cameraY = this.y;
+    this.setPose('ladder', `ladder-${frame}`);
+    return true;
+  }
+
+  // ------------------------------------------------------------------ animation
+
+  animate(dt, { dir, scared, crouching }) {
+    const speed = abs(this.vx);
+    const mode = this.pickMode(speed, dir, scared, crouching);
+    if (mode !== this.mode) {
+      if (mode === 'run' && !['walk', 'land', 'air'].includes(this.mode)) this.cycle = 0;
+      if (mode === 'walk' && this.mode !== 'run') this.cycle = this.mode === 'idle' ? 0.9 : 0;
+      this.enterMode(mode);
+    }
+    this.modeTime += dt;
+    if (mode === 'walk' || mode === 'run') this.advanceCycle(dt, speed, mode);
+    this.frame = this.pickFrame(mode, speed);
+    this.breathScale = mode === 'idle' || mode === 'crouch' ? 1 + 0.004 * sin(this.time * 2) : 1;
+  }
+
+  pickMode(speed, dir, scared, crouching) {
+    if (!this.grounded) return 'air';
+    if (this.windupTimer > 0) return 'windup';
+    if (scared) return 'scare';
+    if (crouching) return 'crouch';
+    if (this.landTimer > 0) return 'land';
+    if (this.turnTimer > 0) return 'turn';
+    if (speed > 320 && (!dir || dir * this.vx < 0)) return 'brake';
+    if (speed < 30) return 'idle';
+    return speed > WALK_SPEED + 220 ? 'run' : 'walk';
+  }
+
+  advanceCycle(dt, speed, mode) {
+    const before = this.cycle;
+    this.cycle = (this.cycle + (speed * dt) / (mode === 'run' ? RUN_CYCLE : WALK_CYCLE)) % 1;
+    const footDown = (phase) => before < phase && this.cycle >= phase;
+    if (footDown(0.05) || footDown(0.55)) {
+      this.game.emit('step', mode);
+      if (mode === 'run') this.game.makeNoise(this.x, 1500);
+    }
+  }
+
+  pickFrame(mode, speed) {
+    const t = this.modeTime;
+    const from = this.previousMode;
+    switch (mode) {
+      case 'run':
+        if (t < 0.07 && from !== 'air' && from !== 'land') return 'run-start';
+        return `run-${floor(this.cycle * RUN_FRAMES)}`;
+      case 'walk':
+        return `walk-${floor(this.cycle * WALK_FRAMES)}`;
+      case 'windup':
+        return 'jump-windup';
+      case 'air':
+        return this.vy < -450 ? 'jump-rise' : this.vy < 480 ? 'jump-apex' : 'jump-fall';
+      case 'land':
+        return speed > 600 || this.landTimer > 0.12 ? 'land-0' : 'land-1';
+      case 'turn':
+        return 'turn';
+      case 'brake':
+        return t < 0.09 ? 'brake-0' : 'brake-1';
+      case 'scare':
+        return t < 0.13 ? 'scare-0' : 'scare-1';
+      case 'crouch':
+        if (this.standUpTimer > 0) return this.standUpTimer > 0.1 ? 'crouch-1' : 'crouch-0';
+        if (t < 0.09) return 'crouch-0';
+        if (t < 0.35) return 'crouch-1';
+        // Hand over her mouth, closing her eyes tight now and then.
+        return t < 0.45 || (t - 0.45) % 3.4 > 2.5 ? 'hide-eyes-closed' : 'hide-eyes-open';
+      default:
+        if (t < 0.09 && from === 'crouch') return 'crouch-0';
+        if (t < 0.09 && from === 'brake') return 'land-1';
+        return t % 4.2 > 3.1 ? 'idle-1' : 'idle-0';
+    }
+  }
+
+  // ------------------------------------------------------------------ hiding
+
+  stepBreath(dt) {
+    if (this.mode === 'crouch' && this.standUpTimer <= 0 && this.y === 0) {
+      this.hidingSpot = level.hidingSpots.find((spot) => abs(this.x - spot.x) < spot.radius) ?? null;
+    }
+    this.holdingBreath = Boolean(this.hidingSpot) && this.game.threatDistance < 1000;
+    if (!this.holdingBreath) {
+      this.breath = min(MAX_BREATH, this.breath + dt * 1.6);
+      return;
+    }
+    this.breath -= dt;
+    if (this.breath <= 0) {
+      this.breath = 2;
+      this.gaspTimer = 1.1;
+      this.game.emit('gasp');
+      this.game.makeNoise(this.x, 1600, { loud: true });
+    }
+  }
+}

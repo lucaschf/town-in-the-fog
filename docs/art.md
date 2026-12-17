@@ -1,0 +1,47 @@
+# Art pipeline
+
+Images are drawn by an image generator (ChatGPT so far, it kept the character much better than Gemini) on a flat magenta background, then cut by scripts. The originals are in `art/`, stored as lossless WebP.
+
+```
+art/guides/<sheet>.jpg  ->  generator  ->  art/heroine/<sheet>.webp  ->  public/sprites/heroine/<frame>.webp
+                                           art/environment/*.webp    ->  public/art, public/sprites/snuffer
+```
+
+The scripts need Python: `pip install opencv-python-headless numpy pillow`.
+
+## Heroine frames
+
+1. **Pose.** Add the frames to `tools/pose-rig/poses.js` and group two of them in a sheet. Look at the result with `node tools/pose-rig/render.mjs <sheet>`, then write it to `art/guides` with `--save`.
+2. **Draw.** Give the generator the guide and a finished drawing of her from `art/references`. Ask it to redraw the guide in the style of the reference. Points that matter in the prompt:
+   - keep each pose, size and position exactly as in the guide, including which leg is in front
+   - same face, hood, jacket, shorts, tights, gloves and boots as the reference
+   - flat `#FF00FF` background, no shadow, no floor, no text
+   - two separate figures that do not touch each other
+3. **Save.** Put the result in `art/heroine/<sheet>.webp`, lossless: `Image.open(x).convert("RGB").save(y, lossless=True)`.
+4. **Cut.** `python3 tools/cut_sprites.py <sheet>`.
+5. **Phone.** If she holds the phone, add `phone` to the frame in `src/render/heroine-frames.json`: the pixel of its tip. Set `phoneDrawn` to `true` if it is in the drawing. With `false` the game draws one at that point.
+6. **Check** the frame in the game, next to its neighbours.
+
+### Options in `art/guides/guides.json`
+
+| Field        | Meaning                                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------- |
+| `root`       | Point of the guide that stays on the player's position                                                  |
+| `fixedScale` | Trust the guide's scale. Without it the scale follows how tall she was drawn                            |
+| `tint`       | `match-walk` or `neutral`. Pulls her clothes and skin to the same colours, because the generator drifts |
+| `guide`      | `false` if there was no usable guide and the root was measured on the drawing itself (`faint-2`)        |
+| `frame`      | `null` skips a cell. `jump-1` and `jump-2` each have one that was redrawn elsewhere                     |
+
+`guides.json` describes the guides the current drawings were made from. `render.mjs --save` replaces that entry, so only save a sheet you are about to redraw.
+
+### Known problems
+
+- Describing a pose in words is not enough. The generator swaps the near and far legs. Always send a guide.
+- More than two figures per sheet means fewer pixels for each one.
+- It tends to change the shorts. `art/references/shorts.jpg` is a close-up of the right ones.
+
+## Scenery and the Snuffer
+
+Sheets in `art/environment` have separate objects on magenta, with space between them. `python3 tools/cut_environment.py` cuts all of them and finds the Snuffer's eyes. A new sheet needs its list of names in that script, from left to right and the top row first.
+
+A new object the player can stand on also needs collision steps in `level1.js`. See `SHAPES` there and `tools/silhouette.py`.

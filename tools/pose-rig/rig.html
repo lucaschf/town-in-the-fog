@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Pose rig</title>
+<script type="module">
+  import { poses, sheets } from './poses.js';
+  import { createRigRenderer } from './rig.js';
+
+  const HEIGHT = 2048;
+  const FLOOR = 1975;
+
+  const atlas = new Image();
+  atlas.src = new URL('./atlas.png', import.meta.url).href;
+  await atlas.decode();
+  const renderPose = createRigRenderer(atlas);
+
+  function bounds(canvas) {
+    const copy = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d');
+    copy.drawImage(canvas, 0, 0);
+    const { data } = copy.getImageData(0, 0, canvas.width, canvas.height);
+    let [left, right, bottom] = [canvas.width, 0, 0];
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] < 20) continue;
+      const x = ((i - 3) / 4) % canvas.width;
+      const y = Math.floor((i - 3) / 4 / canvas.width);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+    return { left, right, bottom };
+  }
+
+  window.renderSheet = (name) => {
+    const { frames, cellWidth = 1024, scale = 2.86, ground = 'root' } = sheets[name];
+    const sheet = document.createElement('canvas');
+    sheet.width = cellWidth * frames.length;
+    sheet.height = HEIGHT;
+    const context = sheet.getContext('2d');
+    context.fillStyle = '#f0f';
+    context.fillRect(0, 0, sheet.width, HEIGHT);
+
+    const cells = frames.map((frame, i) => {
+      const { canvas, root } = renderPose(poses[frame], scale);
+      const { left, right, bottom } = bounds(canvas);
+      // Centered in the cell, standing on the floor line. Hanging poses rest on their lowest point.
+      const dx = cellWidth / 2 - (left + right) / 2;
+      const dy = FLOOR - (ground === 'lowest' ? bottom : root[1]);
+      context.save();
+      context.beginPath();
+      context.rect(i * cellWidth, 0, cellWidth, HEIGHT);
+      context.clip();
+      context.drawImage(canvas, i * cellWidth + dx, dy);
+      context.restore();
+      const round = (value) => Math.round(value * 100) / 100;
+      return {
+        frame,
+        x: i * cellWidth,
+        width: cellWidth,
+        root: [round(root[0] + dx), round(root[1] + dy)],
+        pixelsPerUnit: scale,
+      };
+    });
+    return { image: sheet.toDataURL('image/jpeg', 0.92), cells };
+  };
+</script>

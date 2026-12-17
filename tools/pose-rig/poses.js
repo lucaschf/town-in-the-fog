@@ -1,0 +1,557 @@
+/**
+ * Poses of every frame that was drawn over a guide, and how they are grouped in sheets.
+ *
+ * nearFoot / farFoot: [x, lift, pitch]. Units from the root, pitch in degrees (negative = toes down).
+ * nearArm / farArm:   [shoulder, elbow] in degrees. 0 hangs down, positive goes forward.
+ * hip:   height of the hips over the ankles. Standing straight is about 258.
+ * lean, head: degrees, negative leans forward. twist: -2..2, turns the shoulders.
+ */
+export const poses = {
+  'idle-0': {
+    nearFoot: [20, 0, 0],
+    farFoot: [-26, 0, 0],
+    hip: 257,
+    lean: -1,
+    head: -6,
+    twist: 0.4,
+    nearArm: [4, 15],
+    farArm: [6, 118],
+    shoulderRaise: 2,
+    face: 'calm',
+    phone: 'far',
+  },
+  'idle-1': {
+    nearFoot: [20, 0, 0],
+    farFoot: [-26, 0, 0],
+    hip: 254,
+    lean: -3,
+    head: -9,
+    twist: 0.4,
+    nearArm: [4, 15],
+    farArm: [6, 121],
+    shoulderRaise: -2,
+    face: 'calm',
+    phone: 'far',
+  },
+  'jump-windup': {
+    nearFoot: [40, 0, 0],
+    farFoot: [-45, 0, -12],
+    hip: 172,
+    lean: -40,
+    head: 22,
+    twist: 0.4,
+    nearArm: [-60, 30],
+    farArm: [-48, 30],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'jump-rise': {
+    nearFoot: [58, 116, -24],
+    farFoot: [-46, 2, -40],
+    hip: 264,
+    lean: -10,
+    head: 10,
+    twist: 1.5,
+    nearArm: [-40, 50],
+    farArm: [110, 40],
+    shoulderRaise: 8,
+    face: 'scared',
+  },
+  'jump-apex': {
+    nearFoot: [58, 118, -12],
+    farFoot: [-48, 104, -50],
+    hip: 262,
+    lean: -18,
+    head: 6,
+    twist: 0.4,
+    nearArm: [72, 50],
+    farArm: [96, 44],
+    shoulderRaise: 8,
+    face: 'scared',
+  },
+  'jump-fall': {
+    nearFoot: [50, 24, 6],
+    farFoot: [-50, 62, -44],
+    hip: 256,
+    lean: 2,
+    head: -14,
+    twist: 0.4,
+    nearArm: [100, 40],
+    farArm: [-80, 40],
+    shoulderRaise: 12,
+    face: 'scared',
+  },
+  'land-0': {
+    nearFoot: [62, 0, 0],
+    farFoot: [-62, 0, -20],
+    hip: 138,
+    lean: -44,
+    head: 26,
+    twist: 0.4,
+    nearArm: [-20, 30],
+    farArm: [50, 40],
+    shoulderRaise: -4,
+    face: 'scared',
+  },
+  'land-1': {
+    nearFoot: [45, 0, 0],
+    farFoot: [-45, 0, -6],
+    hip: 212,
+    lean: -22,
+    head: 10,
+    twist: 0.4,
+    nearArm: [8, 40],
+    farArm: [20, 44],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'crouch-0': {
+    nearFoot: [48, 0, 0],
+    farFoot: [-46, 0, -16],
+    hip: 182,
+    lean: -28,
+    head: 16,
+    twist: 0.4,
+    nearArm: [6, 56],
+    farArm: [20, 50],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'crouch-1': {
+    nearFoot: [62, 0, 0],
+    farFoot: [-58, 0, -32],
+    hip: 98,
+    lean: -34,
+    head: 12,
+    twist: 0.4,
+    nearArm: [34, 70],
+    farArm: [44, 50],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'brake-0': {
+    nearFoot: [95, 0, 14],
+    farFoot: [-40, 0, -18],
+    hip: 216,
+    lean: 16,
+    head: -12,
+    twist: -0.9,
+    nearArm: [46, 48],
+    farArm: [-58, 56],
+    shoulderRaise: 6,
+    face: 'scared',
+  },
+  'brake-1': {
+    nearFoot: [112, 0, 4],
+    farFoot: [-30, 0, -24],
+    hip: 186,
+    lean: 6,
+    head: -8,
+    twist: -0.9,
+    nearArm: [60, 46],
+    farArm: [-64, 50],
+    shoulderRaise: 4,
+    face: 'scared',
+  },
+  'run-start': {
+    nearFoot: [50, 0, 0],
+    farFoot: [-60, 0, -20],
+    hip: 236,
+    lean: -14,
+    head: 10,
+    twist: 0.4,
+    nearArm: [-30, 40],
+    farArm: [30, 50],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  turn: {
+    nearFoot: [34, 0, 0],
+    farFoot: [-34, 0, 0],
+    hip: 226,
+    lean: -4,
+    head: 0,
+    twist: 0.4,
+    nearArm: [-12, 40],
+    farArm: [14, 40],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'scare-0': {
+    nearFoot: [40, 0, 0],
+    farFoot: [-50, 0, -6],
+    hip: 246,
+    lean: 13,
+    head: -6,
+    twist: 0.4,
+    nearArm: [48, 100],
+    farArm: [40, 104],
+    shoulderRaise: 12,
+    face: 'scared',
+  },
+  'scare-1': {
+    nearFoot: [86, 0, 16],
+    farFoot: [-62, 0, 0],
+    hip: 222,
+    lean: 24,
+    head: -14,
+    twist: 0.4,
+    nearArm: [76, 80],
+    farArm: [66, 86],
+    shoulderRaise: 12,
+    face: 'scared',
+  },
+  'hide-eyes-open': {
+    nearFoot: [62, 0, 0],
+    farFoot: [-58, 0, -32],
+    hip: 94,
+    lean: -26,
+    head: 2,
+    twist: 0.4,
+    nearArm: [44, 142],
+    farArm: [40, 50],
+    shoulderRaise: 2,
+    face: 'calm',
+  },
+  'hide-eyes-closed': {
+    nearFoot: [62, 0, 0],
+    farFoot: [-58, 0, -32],
+    hip: 90,
+    lean: -32,
+    head: -8,
+    twist: 0.4,
+    nearArm: [48, 142],
+    farArm: [40, 50],
+    shoulderRaise: 2,
+    face: 'calm',
+  },
+  'ledge-hang': {
+    nearFoot: [6, 0, -38],
+    farFoot: [-34, 34, -58],
+    hip: 268,
+    lean: 3,
+    head: -16,
+    twist: 0.4,
+    nearArm: [168, 6],
+    farArm: [158, 10],
+    shoulderRaise: 14,
+    face: 'scared',
+  },
+  'ledge-pull': {
+    nearFoot: [44, 84, -30],
+    farFoot: [-24, 14, -55],
+    hip: 262,
+    lean: -6,
+    head: -10,
+    twist: 0.4,
+    nearArm: [100, 68],
+    farArm: [92, 72],
+    shoulderRaise: 14,
+    face: 'scared',
+  },
+  'ledge-press': {
+    nearFoot: [10, 14, -40],
+    farFoot: [-44, 40, -58],
+    hip: 264,
+    lean: -26,
+    head: 12,
+    twist: 0.4,
+    nearArm: [34, 10],
+    farArm: [44, 6],
+    shoulderRaise: 12,
+    face: 'scared',
+  },
+  'ledge-knee': {
+    nearFoot: [92, 118, 0],
+    farFoot: [-64, 20, -58],
+    hip: 236,
+    lean: -52,
+    head: 30,
+    twist: 0.4,
+    nearArm: [52, 10],
+    farArm: [60, 6],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'ladder-0': {
+    nearFoot: [62, 0, 0],
+    farFoot: [74, 100, 4],
+    hip: 264,
+    lean: 3,
+    head: -10,
+    twist: 0.4,
+    nearArm: [146, 18],
+    farArm: [74, 64],
+    shoulderRaise: 8,
+    face: 'calm',
+  },
+  'ladder-1': {
+    nearFoot: [66, 78, 2],
+    farFoot: [76, 32, 2],
+    hip: 270,
+    lean: 2,
+    head: -8,
+    twist: 0.4,
+    nearArm: [112, 44],
+    farArm: [112, 40],
+    shoulderRaise: 8,
+    face: 'calm',
+  },
+  'ladder-2': {
+    nearFoot: [74, 100, 4],
+    farFoot: [62, 0, 0],
+    hip: 264,
+    lean: 3,
+    head: -10,
+    twist: -0.4,
+    nearArm: [74, 64],
+    farArm: [146, 18],
+    shoulderRaise: 8,
+    face: 'calm',
+  },
+  'ladder-3': {
+    nearFoot: [76, 32, 2],
+    farFoot: [66, 78, 2],
+    hip: 270,
+    lean: 2,
+    head: -8,
+    twist: -0.4,
+    nearArm: [112, 40],
+    farArm: [112, 44],
+    shoulderRaise: 8,
+    face: 'calm',
+  },
+  'faint-0': {
+    nearFoot: [128, 52, 34],
+    farFoot: [-30, 0, 4],
+    hip: 176,
+    lean: 42,
+    head: -20,
+    twist: 0.4,
+    nearArm: [100, 30],
+    farArm: [-70, 20],
+    shoulderRaise: 10,
+    face: 'scared',
+  },
+  'faint-1': {
+    nearFoot: [-112, 14, -78],
+    farFoot: [-128, 14, -78],
+    hip: 96,
+    lean: -14,
+    head: -18,
+    twist: 0.4,
+    nearArm: [6, 20],
+    farArm: [-4, 16],
+    shoulderRaise: 2,
+    face: 'scared',
+  },
+  'run-0': {
+    nearFoot: [172, 8, 24],
+    farFoot: [-205, 150, -94],
+    hip: 214,
+    lean: -36,
+    head: 22,
+    twist: -1.9,
+    nearArm: [-62, 58],
+    farArm: [50, 94],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-1': {
+    nearFoot: [14, 0, 0],
+    farFoot: [-105, 140, -88],
+    hip: 196,
+    lean: -36,
+    head: 22,
+    twist: -1.1,
+    nearArm: [-40, 68],
+    farArm: [26, 92],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-2': {
+    nearFoot: [-205, 0, -52],
+    farFoot: [110, 128, -18],
+    hip: 222,
+    lean: -36,
+    head: 22,
+    twist: 1.9,
+    nearArm: [64, 98],
+    farArm: [-68, 54],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-3': {
+    nearFoot: [-228, 112, -74],
+    farFoot: [205, 96, 16],
+    hip: 262,
+    lean: -36,
+    head: 22,
+    twist: 1.9,
+    nearArm: [62, 90],
+    farArm: [-68, 48],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-4': {
+    nearFoot: [-205, 150, -94],
+    farFoot: [172, 8, 24],
+    hip: 214,
+    lean: -36,
+    head: 22,
+    twist: 1.9,
+    nearArm: [50, 94],
+    farArm: [-62, 58],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-5': {
+    nearFoot: [-105, 140, -88],
+    farFoot: [14, 0, 0],
+    hip: 196,
+    lean: -36,
+    head: 22,
+    twist: 1.1,
+    nearArm: [26, 92],
+    farArm: [-40, 68],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-6': {
+    nearFoot: [110, 128, -18],
+    farFoot: [-205, 0, -52],
+    hip: 222,
+    lean: -36,
+    head: 22,
+    twist: -1.9,
+    nearArm: [-68, 54],
+    farArm: [64, 98],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+  'run-7': {
+    nearFoot: [205, 96, 16],
+    farFoot: [-228, 112, -74],
+    hip: 262,
+    lean: -36,
+    head: 22,
+    twist: -1.9,
+    nearArm: [-68, 48],
+    farArm: [62, 90],
+    shoulderRaise: 3,
+    face: 'scared',
+  },
+};
+
+const { PI, cos } = Math;
+
+/** Periodic curve through [phase, value] keys that never overshoots them (PCHIP). */
+function curve(keys) {
+  const n = keys.length;
+  const x = keys.map(([phase]) => phase);
+  const y = keys.map(([, value]) => value);
+  const span = (i) => (i === n - 1 ? x[0] + 1 - x[n - 1] : x[i + 1] - x[i]);
+  const slope = y.map((value, i) => (y[(i + 1) % n] - value) / span(i));
+  const tangent = slope.map((b, i) => {
+    const a = slope[(i + n - 1) % n];
+    const before = span((i + n - 1) % n);
+    const after = span(i);
+    if (a * b <= 0) return 0;
+    return (3 * (before + after)) / ((2 * after + before) / a + (after + 2 * before) / b);
+  });
+  return (phase) => {
+    let p = phase - Math.floor(phase);
+    let i = n - 1;
+    while (i > 0 && x[i] > p) i--;
+    if (p < x[0]) {
+      i = n - 1;
+      p += 1;
+    }
+    const h = span(i);
+    const t = (p - x[i]) / h;
+    const j = (i + 1) % n;
+    return (
+      y[i] * (2 * t ** 3 - 3 * t ** 2 + 1) +
+      h * tangent[i] * (t ** 3 - 2 * t ** 2 + t) +
+      y[j] * (3 * t ** 2 - 2 * t ** 3) +
+      h * tangent[j] * (t ** 3 - t ** 2)
+    );
+  };
+}
+
+// One foot over a full walk cycle. It touches the floor from 0 to 0.6 moving back at constant speed.
+const footX = curve([
+  [0, 122],
+  [0.02, 113.73],
+  [0.05, 101.33],
+  [0.15, 60],
+  [0.3, -2],
+  [0.45, -64],
+  [0.6, -126],
+  [0.66, -134],
+  [0.8, -10],
+  [0.94, 128],
+]);
+const footLift = curve([
+  [0, 0],
+  [0.6, 0],
+  [0.7, 20],
+  [0.82, 16],
+  [0.93, 9],
+]);
+const footPitch = curve([
+  [0, 20],
+  [0.09, 0],
+  [0.36, 0],
+  [0.5, -14],
+  [0.61, -42],
+  [0.7, -50],
+  [0.83, -12],
+  [0.94, 21],
+]);
+
+/** Walk pose at a point of the cycle, 0..1. The near foot lands at 0 and the far foot at 0.5. */
+export function walkPose(phase) {
+  const wave = (cycles, delay) => cos(2 * PI * cycles * (phase - delay));
+  const foot = (p) => [footX(p) * 0.9, footLift(p) * 0.9, footPitch(p)];
+  return {
+    nearFoot: foot(phase),
+    farFoot: foot(phase + 0.5),
+    hip: 249.5 + 7.5 * wave(2, 0.3),
+    lean: -4 - 1.2 * wave(2, 0.06),
+    head: 1 + 1.2 * wave(2, 0.12),
+    twist: -1.2 * wave(1, 0.03),
+    nearArm: [-1 - 17 * wave(1, 0.03), 11 - 5 * wave(1, 0.1)],
+    farArm: [7 + 1.5 * wave(1, 0.03), 104],
+    shoulderRaise: 0,
+    face: 'calm',
+    phone: 'far',
+    relaxWrist: 0.62 * (0.5 - 0.5 * wave(1, 0.03)),
+  };
+}
+for (let i = 0; i < 12; i++) poses[`walk-${i}`] = walkPose(i / 12);
+
+/**
+ * Two figures per sheet works best: the generator returns about 1250 x 1250 pixels, so each one ends up
+ * about 1100 pixels tall. `null` leaves a cell out when cutting. `scale` is pixels per unit.
+ */
+export const sheets = {
+  idle: { frames: ['idle-0', 'idle-1'] },
+  'start-and-turn': { frames: ['run-start', 'turn'] },
+  brake: { frames: ['brake-0', 'brake-1'] },
+  'jump-2': { frames: ['jump-windup', 'jump-rise'], ground: 'lowest' },
+  'jump-3': { frames: ['jump-apex', 'jump-fall'], ground: 'lowest' },
+  land: { frames: ['land-0', 'land-1'] },
+  crouch: { frames: ['crouch-0', 'crouch-1'] },
+  scare: { frames: ['scare-0', 'scare-1'] },
+  hide: { frames: ['hide-eyes-open', 'hide-eyes-closed'] },
+  'ledge-1': { frames: ['ledge-hang', 'ledge-pull'], ground: 'lowest', scale: 2.6 },
+  'ledge-2': { frames: ['ledge-press', 'ledge-knee'], ground: 'lowest' },
+  'ladder-1': { frames: ['ladder-0', 'ladder-1'], ground: 'lowest', scale: 2.7 },
+  'ladder-2': { frames: ['ladder-2', 'ladder-3'], ground: 'lowest', scale: 2.7 },
+  'faint-1': { frames: ['faint-0', 'faint-1'], ground: 'lowest' },
+};
+for (let i = 1; i <= 6; i++) sheets[`walk-${i}`] = { frames: [`walk-${2 * i - 2}`, `walk-${2 * i - 1}`] };
+for (let i = 1; i <= 4; i++) {
+  sheets[`run-${i}`] = { frames: [`run-${2 * i - 2}`, `run-${2 * i - 1}`], cellWidth: 1536 };
+}

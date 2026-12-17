@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cidade na Névoa, fase 1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Grenze:wght@400;600&display=swap"
+    />
+  </head>
+  <body>
+    <canvas id="screen"></canvas>
+
+    <div id="hud">
+      <div id="objective"></div>
+      <div id="performance"></div>
+      <div id="message" class="fades" role="status">
+        <b><span>Você</span><span>23:47</span></b>
+        <p id="message-text"></p>
+      </div>
+      <div id="hint" class="fades"></div>
+      <div id="prompt" class="fades"><i id="prompt-progress"></i><span>E</span><b id="prompt-text"></b></div>
+      <div id="breath" class="fades">
+        Segure a respiração
+        <div><i id="breath-left"></i></div>
+      </div>
+    </div>
+
+    <div id="fade"></div>
+
+    <div id="note" class="fades">
+      <article>
+        <h2 id="note-title"></h2>
+        <p id="note-body"></p>
+        <p id="note-signature"></p>
+        <small>Aperte E ou toque para fechar</small>
+      </article>
+    </div>
+
+    <div id="touch-controls">
+      <div>
+        <button class="button" data-action="left" aria-label="Esquerda">◀</button>
+        <button class="button" data-action="right" aria-label="Direita">▶</button>
+      </div>
+      <div>
+        <button class="button" data-action="light">Luz</button>
+        <button class="button" data-action="use">Usar</button>
+        <button class="button" data-action="down">Esconder</button>
+        <button class="button" data-action="run" aria-pressed="false">Correr</button>
+        <button class="button" data-action="jump">Pular</button>
+      </div>
+    </div>
+
+    <button class="button" id="sound">Desligar som</button>
+
+    <section class="screen visible" id="title">
+      <h1>Cidade na Névoa</h1>
+      <p>
+        O último ônibus já foi embora. Alguém está apagando a cidade, poste por poste, e a lanterna do seu
+        celular é a única luz que sobrou.
+      </p>
+      <div class="actions">
+        <button class="button primary" id="start" disabled>Começar a fase 1</button>
+        <button class="button" id="continue" hidden>Continuar de onde parou</button>
+        <span id="loading"></span>
+      </div>
+      <p>Melhor com fone de ouvido.</p>
+    </section>
+
+    <section class="screen" id="ending">
+      <h1>Fim da fase 1</h1>
+      <p>O portão do cemitério fechou atrás de você. <span id="result"></span></p>
+      <div class="actions"><button class="button primary" id="again">Jogar de novo</button></div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

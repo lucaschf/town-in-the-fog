@@ -1,0 +1,465 @@
+import { items } from '../game/game.js';
+import { RUNG } from '../game/heroine.js';
+import { GATE_1, GATE_2, LEVEL_END, floorAt, isPit, level } from '../game/level1.js';
+import { clamp, smoothstep } from '../game/math.js';
+import { heroineFrames, snufferFrames } from './assets.js';
+import { BEAM_ORIGIN, createGeneratedTextures } from './generated-textures.js';
+import { rgb } from './gl.js';
+
+const { exp, max, min, round, sin } = Math;
+
+const BLACK = rgb('#010607');
+const FOG = rgb('#8cc48f');
+const MOONLIGHT = [0.82, 1, 0.6];
+const LADDER = { rung: '#2c2a24', rungLight: '#8a7a5c', rail: '#2f2c25', railLight: '#8f8062' };
+const ladderColor = Object.fromEntries(Object.entries(LADDER).map(([name, hex]) => [name, rgb(hex)]));
+
+/** Units per pixel of the Snuffer art. */
+const SNUFFER_SCALE = 1.45;
+const GATE_HEIGHT = 1000;
+/** Where the lantern hangs, measured from `lamp.x` on the street. */
+const LANTERN = { x: 289, y: -826 };
+
+export class Renderer {
+  /** @param {import('./gl.js').Gl} gl */
+  constructor(gl, assets) {
+    this.gl = gl;
+    this.assets = assets;
+    this.shapes = createGeneratedTextures(gl);
+    this.time = 0;
+    this.camera = { x: 0, y: 0 };
+    this.ambient = 0.5;
+    /** Lowered when the machine cannot keep up. */
+    this.quality = 1;
+    this.resize();
+  }
+
+  // ------------------------------------------------------------------ view
+
+  resize() {
+    this.pixelRatio = min(window.devicePixelRatio || 1, 2, 2160 / window.innerHeight) * this.quality;
+    const width = max(2, round(window.innerWidth * this.pixelRatio));
+    const height = max(2, round(window.innerHeight * this.pixelRatio));
+    this.gl.resize(width, height);
+    this.width = width;
+    this.height = height;
+    /** Pixels per unit. The heroine takes 28% of the screen height. */
+    this.scale = min(height * 0.28, width * 0.4) / 650;
+    this.horizon = round(height * 0.83);
+  }
+
+  lowerQuality() {
+    if (this.quality <= 0.55) return;
+    this.quality *= 0.85;
+    this.resize();
+  }
+
+  screenX(x) {
+    return x * this.scale - this.camera.x;
+  }
+
+  screenY(y) {
+    return this.streetY + y * this.scale;
+  }
+
+  isVisible(x, width) {
+    return this.screenX(x + width) > -40 && this.screenX(x) < this.width + 40;
+  }
+
+  moveCamera(dt, game, { cut = false } = {}) {
+    const { heroine, chaser } = game;
+    const { camera, scale, width } = this;
+    const staring = chaser?.state === 'stare' && chaser.stateTime < 1.05;
+    const targetX = staring
+      ? (heroine.x - 620) * scale - width * 0.5
+      : heroine.x * scale - width * 0.5 + heroine.vx * scale * 0.42 + heroine.facing * width * 0.04;
+    const targetY = -heroine.cameraY * 0.9 * scale;
+    if (cut) {
+      camera.x = targetX;
+      camera.y = targetY;
+    }
+    camera.x += (targetX - camera.x) * (1 - exp(-dt * (staring ? 4 : 5)));
+    camera.x = max((level.minX - 300) * scale, min(camera.x, (LEVEL_END + 900) * scale - width));
+    camera.y += (targetY - camera.y) * (1 - exp(-dt * 6));
+  }
+
+  /** Fixed shot used behind the title screen. */
+  frameTitle() {
+    this.camera.x = 1500 * this.scale - this.width * 0.5;
+    this.camera.y = 0;
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  rect(x, y, width, height, tint, opacity = 1) {
+    this.gl.image(this.shapes.pixel, x, y, width, height, { tint, opacity });
+  }
+
+  /** Draws art standing on `y`, centered on `x`, `height` units tall. */
+  art(name, x, height, y = 0) {
+    const texture = this.assets.art[name];
+    const width = (height * texture.width) / texture.height;
+    if (!this.isVisible(x - width / 2, width)) return;
+    const { scale } = this;
+    this.gl.image(
+      texture,
+      this.screenX(x - width / 2),
+      this.screenY(y) - height * scale,
+      width * scale,
+      height * scale,
+    );
+  }
+
+  // ------------------------------------------------------------------ frame
+
+  draw(dt, game) {
+    this.time += dt;
+    this.streetY = this.horizon + this.camera.y;
+    this.gl.beginScene();
+    this.drawBackground();
+    this.drawStreet(game);
+    this.drawSnuffers(game);
+    this.drawHeroine(game);
+    for (const prop of level.props) if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+    this.drawFog();
+    this.drawLighting(dt, game);
+  }
+
+  drawBackground() {
+    const { assets, camera, gl, height, scale, width } = this;
+    const skyHeight = max(height * 1.18, (width * 1.12) / 1.5);
+    const skyWidth = skyHeight * 1.5;
+    const progress = clamp(camera.x / (level.maxX * scale), 0, 1);
+    const skyY = -height * 0.06 + camera.y * 0.05 - (skyHeight - height * 1.18) * 0.2;
+    gl.image(assets.art.sky, -(skyWidth - width) * progress, skyY, skyWidth, skyHeight);
+
+    const { houses } = assets.art;
+    const housesHeight = 2350 * scale;
+    const housesWidth = (housesHeight * houses.width) / houses.height;
+    const offset = (camera.x * 0.35) / housesWidth;
+    const top = this.horizon + camera.y * 0.42 - housesHeight + 30 * scale;
+    const bottom = top + housesHeight;
+    gl.image(houses, 0, top, width, housesHeight, { uv: [offset, 0, offset + width / housesWidth, 1] });
+    gl.image(this.shapes.verticalFade, 0, top + housesHeight * 0.3, width, housesHeight * 0.7, {
+      tint: FOG,
+      opacity: 0.69,
+    });
+    if (bottom < height) this.rect(0, bottom - 1, width, height - bottom + 1, FOG);
+    this.rect(0, 0, width, height, rgb('#0e3834'), 0.36);
+  }
+
+  drawStreet(game) {
+    const { assets, gl, scale } = this;
+    for (const b of level.buildings) {
+      if (!this.isVisible(b.x, b.width)) continue;
+      gl.image(
+        assets.art[b.art],
+        this.screenX(b.x),
+        this.screenY(-b.height),
+        b.width * scale,
+        b.height * scale,
+      );
+    }
+    this.drawGround();
+    for (const ladder of level.ladders) this.drawLadder(ladder);
+    for (const prop of level.props) if (!prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
+    this.drawGate(GATE_1, game.gate1);
+    this.drawGate(GATE_2, game.gate2);
+    for (const item of items) if (item.isVisible(game.flags)) this.drawItem(item);
+    for (const lamp of level.lamps) if (this.isVisible(lamp.x - 400, 1200)) this.drawLamp(lamp);
+  }
+
+  drawGround() {
+    const { assets, camera, gl, height, scale, streetY, width } = this;
+    const { ground } = assets.art;
+    const size = 2.2 * scale;
+    const tileWidth = ground.width * size;
+    const tileHeight = ground.height * size;
+    // The paving stones start 26 pixels below the top of the art, under the weeds.
+    const top = streetY - 26 * size;
+    if (top >= height) return;
+
+    for (const [start, end] of level.pits) {
+      if (!this.isVisible(start, end - start)) continue;
+      const x = this.screenX(start);
+      const pitWidth = (end - start) * scale;
+      this.rect(x, streetY - 4 * scale, pitWidth, height, rgb('#17453c'));
+      gl.image(this.shapes.verticalFade, x, streetY - 4 * scale, pitWidth, 330 * scale, { tint: BLACK });
+      this.rect(x, streetY + 325 * scale, pitWidth, height, BLACK);
+    }
+
+    let start = level.minX - 4000;
+    for (const [pitStart, pitEnd] of [...level.pits, [level.maxX + 4000, null]]) {
+      const left = max(0, this.screenX(start));
+      const right = min(width, this.screenX(pitStart));
+      if (right > left) {
+        const uv = [(left + camera.x) / tileWidth, 0, (right + camera.x) / tileWidth, 1];
+        gl.image(ground, left, top, right - left, tileHeight, { uv });
+        if (top + tileHeight < height)
+          this.rect(left, top + tileHeight - 1, right - left, height, rgb('#02090a'));
+        const wall = 14 * scale;
+        if (pitEnd && right < width) this.rect(right - wall, streetY, wall, height, BLACK, 0.6);
+        if (left > 0) this.rect(left, streetY, wall, height, BLACK, 0.6);
+      }
+      start = pitEnd;
+    }
+  }
+
+  drawLadder({ center, height }) {
+    if (!this.isVisible(center - 80, 160)) return;
+    const { scale } = this;
+    const bar = (x, top, width, length, color) =>
+      this.rect(this.screenX(x), this.screenY(-top), width * scale, length * scale, ladderColor[color]);
+    for (let y = 44.5; y < height + 90; y += RUNG) {
+      bar(center - 65, y + 5, 130, 12, 'rung');
+      bar(center - 65, y + 5, 130, 4, 'rungLight');
+    }
+    for (const x of [center - 73, center + 61]) {
+      bar(x, height + 95, 14, height + 95, 'rail');
+      bar(x, height + 95, 5, height + 95, 'railLight');
+    }
+  }
+
+  /** @param {number} open 0 closed, 1 open. The leaves fold against the pillars. */
+  drawGate(x, open) {
+    const texture = this.assets.art.gate;
+    const { gl, scale } = this;
+    const unitWidth = (GATE_HEIGHT * texture.width) / texture.height;
+    if (!this.isVisible(x - unitWidth / 2, unitWidth)) return;
+    const left = this.screenX(x - unitWidth / 2);
+    const top = this.screenY(-GATE_HEIGHT);
+    const width = unitWidth * scale;
+    const height = GATE_HEIGHT * scale;
+    const leaf = width * 0.3 * (1 - 0.86 * smoothstep(0, 1, open));
+    gl.image(texture, left + width * 0.2, top, leaf, height, { uv: [0.2, 0, 0.5, 1] });
+    gl.image(texture, left + width * 0.8 - leaf, top, leaf, height, { uv: [0.5, 0, 0.8, 1] });
+    gl.image(texture, left, top, width * 0.2, height, { uv: [0, 0, 0.2, 1] });
+    gl.image(texture, left + width * 0.8, top, width * 0.2, height, { uv: [0.8, 0, 1, 1] });
+  }
+
+  drawItem({ kind, x, height }) {
+    if (!this.isVisible(x - 100, 200)) return;
+    const { gl, scale } = this;
+    const centerX = this.screenX(x);
+    const centerY = this.screenY(-height - 70 - sin(this.time * 2.4) * 10);
+    gl.spot(this.shapes.halo, centerX, centerY, 170 * scale, rgb('#eaffa8'), 0.7);
+    gl.spot(this.shapes[kind], centerX, centerY, 100 * scale);
+  }
+
+  drawLamp(lamp) {
+    const { gl, scale, shapes } = this;
+    this.art('street-lamp', lamp.x + 190, 1100);
+    if (lamp.hasLever) {
+      const lever = lamp.lit ? shapes.leverOn : shapes.leverOff;
+      gl.image(lever, this.screenX(lamp.x - 100), this.screenY(-438), 200 * scale, 120 * scale);
+    }
+    if (lamp.lit) {
+      const x = this.screenX(lamp.x + LANTERN.x - 34);
+      const y = this.screenY(LANTERN.y - 56);
+      gl.image(shapes.disc, x, y, 68 * scale, 112 * scale, { tint: rgb('#f3ffb0') });
+    }
+  }
+
+  // ------------------------------------------------------------------ characters
+
+  /** Screen placement of a Snuffer, shared by his body and his glowing eyes. */
+  placeSnuffer(snuffer) {
+    const { anchor } = snufferFrames[snuffer.frame];
+    const texture = this.assets.snuffer[snuffer.frame];
+    const size = SNUFFER_SCALE * this.scale;
+    return {
+      texture,
+      size,
+      anchor,
+      x: this.screenX(snuffer.x),
+      y: this.streetY + (12 + sin(this.time * 2.2 + snuffer.id) * 9) * this.scale,
+      dir: snuffer.dir > 0 || snuffer.frame === 'stare' ? 1 : -1,
+      width: texture.width * size,
+      height: texture.height * size,
+    };
+  }
+
+  drawSnuffers(game) {
+    for (const snuffer of game.snuffers) {
+      const { texture, anchor, x, y, dir, width, height } = this.placeSnuffer(snuffer);
+      if (x < -width * 1.5 || x > this.width + width * 1.5) continue;
+      const left = dir > 0 ? x - width * anchor : x - width * (1 - anchor);
+      const uv = dir > 0 ? undefined : [1, 0, 0, 1];
+      this.gl.image(texture, left, y - height, width, height, { opacity: snuffer.opacity, uv });
+    }
+  }
+
+  drawSnufferEyes(game) {
+    const { gl, scale, shapes } = this;
+    for (const snuffer of game.snuffers) {
+      const { texture, size, anchor, x, y, dir } = this.placeSnuffer(snuffer);
+      const angry = snuffer.isAggressive;
+      for (const [eyeX, eyeY] of snufferFrames[snuffer.frame].eyes) {
+        const sx = x + (eyeX - texture.width * anchor) * size * dir;
+        const sy = y - (texture.height - eyeY) * size;
+        const glow = rgb(angry ? '#c8e650' : '#a8cf5a');
+        gl.spot(shapes.halo, sx, sy, (angry ? 80 : 55) * scale, glow, snuffer.opacity * (angry ? 0.6 : 0.5));
+        gl.spot(shapes.disc, sx, sy, (angry ? 10 : 7) * scale, rgb('#f4ffc0'), snuffer.opacity);
+      }
+    }
+  }
+
+  /**
+   * Tip of the phone in the current drawing, in pixels, or null when the pose has no phone.
+   * Running and jumping drawings have empty hands, so the phone is drawn behind the front fist.
+   */
+  phoneTip(heroine) {
+    const { phone, phoneDrawn } = heroineFrames[heroine.frame];
+    if (!phone) return null;
+    const forward = phone[0] + (phoneDrawn ? 0 : 38);
+    const up = phone[1] + (phoneDrawn ? 0 : 15);
+    return {
+      drawn: phoneDrawn,
+      x: this.screenX(heroine.x) + heroine.drawFacing * (2 - heroine.squash) * forward * this.scale,
+      y: this.screenY(heroine.y + 3) - up * heroine.squash * heroine.breathScale * this.scale,
+    };
+  }
+
+  drawHeroine({ heroine }) {
+    const { gl, scale, shapes } = this;
+    const frame = heroineFrames[heroine.frame];
+    const texture = this.assets.heroine[heroine.frame];
+    const x = this.screenX(heroine.x);
+    const y = this.screenY(heroine.y + 3);
+    const size = scale / frame.pixelsPerUnit;
+    const sizeX = heroine.drawFacing * (2 - heroine.squash) * size;
+    const sizeY = heroine.squash * heroine.breathScale * size;
+
+    if (heroine.action === '' || heroine.isFainted) this.drawShadow(heroine, x);
+
+    const tip = this.phoneTip(heroine);
+    if (tip && !tip.drawn && !heroine.action) {
+      const right = heroine.drawFacing > 0;
+      const r = 52 * scale;
+      gl.image(shapes.phone, tip.x - r - (right ? 32 : -32) * scale, tip.y - r + 13 * scale, r * 2, r * 2, {
+        uv: right ? undefined : [1, 0, 0, 1],
+      });
+    }
+
+    // The quad is larger than the drawing so the sole glow has room.
+    const margin = (40 * scale) / size;
+    const [anchorX, anchorY] = frame.anchor;
+    const { width, height } = texture;
+    const rimWidth = max(2.6 * scale, this.pixelRatio) / size;
+    gl.heroine(
+      texture,
+      [
+        x - (anchorX + margin) * sizeX,
+        y - (anchorY + margin) * sizeY,
+        (width + 2 * margin) * sizeX,
+        (height + 2 * margin) * sizeY,
+      ],
+      [-margin / width, -margin / height, 1 + margin / width, 1 + margin / height],
+      [(rimWidth / width) * heroine.drawFacing, rimWidth / height],
+      MOONLIGHT,
+    );
+  }
+
+  drawShadow(heroine, x) {
+    const { scale } = this;
+    const ground = floorAt(heroine.x, heroine.y);
+    if (isPit(ground)) return;
+    const altitude = heroine.y - ground;
+    const lying = heroine.frame === 'faint-3';
+    const radius = (lying ? 330 : 105) * scale * max(0.5, 1 + altitude / 700);
+    const centerX = x + (lying ? 110 * heroine.facing * scale : 0);
+    this.gl.image(this.shapes.disc, centerX - radius, this.screenY(ground - 7), radius * 2, 24 * scale, {
+      tint: BLACK,
+      opacity: 0.5 * max(0.2, 1 + altitude / 500),
+    });
+  }
+
+  // ------------------------------------------------------------------ atmosphere
+
+  drawFog() {
+    const { camera, gl, scale, shapes, streetY, time, width } = this;
+    for (let i = 0; i < 9; i++) {
+      const bankWidth = (2200 + i * 190) * scale;
+      const bankHeight = (420 + ((i * 71) % 220)) * scale;
+      const speed = (20 + i * 9) * scale;
+      const parallax = 1 + ((i * 37) % 5) * 0.06;
+      const loop = width + bankWidth * 2;
+      const drift = i * 1139 * scale + time * speed - camera.x * parallax;
+      const x = (((drift % loop) + loop) % loop) - bankWidth;
+      const y = streetY - bankHeight * 0.62 + ((i * 53) % 60) * scale;
+      gl.image(shapes.fog, x, y, bankWidth, bankHeight, { opacity: 0.5 + 0.3 * sin(time * 0.3 + i) });
+    }
+  }
+
+  drawBeam(tip, facing, length, opacity, tint) {
+    const height = length * 0.5;
+    const x = facing > 0 ? tip.x : tip.x - length;
+    const uv = facing > 0 ? undefined : [1, 0, 0, 1];
+    this.gl.image(this.shapes.beam, x, tip.y - height * BEAM_ORIGIN, length, height, { opacity, tint, uv });
+  }
+
+  drawLighting(dt, game) {
+    const { gl, scale, shapes, time } = this;
+    const { heroine } = game;
+    const target = heroine.y < -1200 ? 0.28 : game.chaser ? 0.36 : heroine.x < 6000 ? 0.38 : 0.5;
+    this.ambient += (target - this.ambient) * (1 - exp(-dt * 2));
+
+    const tip = game.lightOn && !heroine.action && heroine.mode !== 'crouch' ? this.phoneTip(heroine) : null;
+    const facing = heroine.drawFacing;
+    const litLamps = level.lamps.filter((lamp) => lamp.lit && this.isVisible(lamp.x - 1300, 3200));
+
+    gl.withDarkness(this.ambient, () => {
+      gl.spot(
+        shapes.light,
+        this.screenX(heroine.x),
+        this.screenY(heroine.y - 330),
+        900 * scale,
+        undefined,
+        0.8,
+      );
+      for (const lamp of litLamps) {
+        const flicker = 0.92 + 0.08 * sin(time * 13 + lamp.x) * sin(time * 5.1);
+        const x = this.screenX(lamp.x + LANTERN.x);
+        gl.spot(shapes.light, x, this.screenY(-700), 1450 * scale, undefined, 0.95 * flicker);
+      }
+      if (tip) {
+        this.drawBeam(tip, facing, 2500 * scale, 1);
+        gl.spot(shapes.light, tip.x, tip.y, 330 * scale, undefined, 0.6);
+      }
+    });
+
+    gl.blendAdd();
+    for (const lamp of litLamps) {
+      const x = this.screenX(lamp.x + LANTERN.x);
+      gl.spot(shapes.halo, x, this.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5);
+    }
+    if (tip) {
+      gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7);
+      this.drawBeam(tip, facing, 2100 * scale, 0.16, rgb('#a8ffe8'));
+    }
+    this.drawSnufferEyes(game);
+    gl.blendNormal();
+
+    gl.image(shapes.vignette, 0, 0, this.width, this.height, { tint: BLACK, opacity: 0.8 });
+    if (game.threatDistance < 1100 && !game.isEnding) {
+      const pulse = 0.28 * (1 - game.threatDistance / 1100) * (0.7 + 0.3 * sin(time * 9));
+      this.rect(0, 0, this.width, this.height, [0.12, 0.016, 0.04], pulse);
+    }
+  }
+
+  /** Development aid: outlines every solid over the art. Toggle it with O. */
+  drawCollision(game) {
+    const { scale } = this;
+    const red = [1, 0, 0];
+    const line = 3;
+    for (const { x0, x1, top, bottom } of level.solids) {
+      const height = (top - bottom) * scale;
+      const y = this.screenY(-top);
+      this.rect(this.screenX(x0), y, (x1 - x0) * scale, line, red);
+      this.rect(this.screenX(x0), y, line, height, red);
+      this.rect(this.screenX(x1), y, line, height, red);
+    }
+    const { x, y } = game.heroine;
+    this.rect(this.screenX(x) - 2, this.screenY(y) - 20, 4, 24, [1, 1, 0]);
+  }
+}

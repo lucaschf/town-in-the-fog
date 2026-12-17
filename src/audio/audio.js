@@ -1,0 +1,263 @@
+import { ROOFTOP_Y } from '../game/snuffer.js';
+import { clamp } from '../game/math.js';
+
+/** All sound is synthesized with Web Audio. There are no audio files. */
+export class GameAudio {
+  constructor() {
+    this.context = null;
+    this.muted = false;
+    this.heartbeatTimer = 0;
+    this.bellTimer = 0;
+    this.chaseTimer = 0;
+  }
+
+  /** Browsers only allow sound after a click or key press, so call this from one. */
+  start() {
+    if (this.context) {
+      this.context.resume();
+      return;
+    }
+    const context = (this.context = new AudioContext());
+    const limiter = context.createDynamicsCompressor();
+    limiter.connect(context.destination);
+    this.master = context.createGain();
+    this.master.gain.value = this.muted ? 0 : 0.9;
+    this.master.connect(limiter);
+
+    this.noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    const samples = this.noiseBuffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    this.startWind();
+    this.startDrone();
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    if (this.master) this.master.gain.value = this.muted ? 0 : 0.9;
+    return this.muted;
+  }
+
+  // ------------------------------------------------------------------ building blocks
+
+  gain(value, output = this.master) {
+    const node = this.context.createGain();
+    node.gain.value = value;
+    node.connect(output);
+    return node;
+  }
+
+  /** A burst of filtered noise. Returns the filter so its frequency can be moved. */
+  noise({ length, frequency, q = 1, volume, type = 'bandpass', pan = 0 }) {
+    const { context } = this;
+    const now = context.currentTime;
+    const attack = 0.004;
+    const source = context.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = frequency;
+    filter.Q.value = q;
+    const envelope = this.gain(0, this.panner(pan));
+    source.connect(filter).connect(envelope);
+    envelope.gain.linearRampToValueAtTime(volume, now + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + attack + length);
+    source.start(now, Math.random());
+    source.stop(now + length + attack + 0.05);
+    return filter;
+  }
+
+  tone({ from, to = from, length, volume, type = 'sine', pan = 0, attack = 0.01, delay = 0 }) {
+    const { context } = this;
+    const start = context.currentTime + delay;
+    const oscillator = context.createOscillator();
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(from, start);
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, to), start + length);
+    const envelope = this.gain(0, this.panner(pan));
+    oscillator.connect(envelope);
+    envelope.gain.setValueAtTime(0, start);
+    envelope.gain.linearRampToValueAtTime(volume, start + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    oscillator.start(start);
+    oscillator.stop(start + length + 0.05);
+  }
+
+  panner(pan) {
+    const node = this.context.createStereoPanner();
+    node.pan.value = pan;
+    node.connect(this.master);
+    return node;
+  }
+
+  startWind() {
+    const { context } = this;
+    const source = context.createBufferSource();
+    source.buffer = this.noiseBuffer;
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 330;
+    filter.Q.value = 0.8;
+    this.wind = this.gain(0.05);
+    source.connect(filter).connect(this.wind);
+    source.start();
+    const gusts = context.createOscillator();
+    gusts.frequency.value = 0.09;
+    gusts.connect(this.gain(150, filter.frequency));
+    gusts.start();
+  }
+
+  startDrone() {
+    const { context } = this;
+    this.drone = this.gain(0.035);
+    for (const frequency of [55, 55.4, 82.6]) {
+      const oscillator = context.createOscillator();
+      oscillator.type = 'sawtooth';
+      oscillator.frequency.value = frequency;
+      const filter = context.createBiquadFilter();
+      filter.frequency.value = 190;
+      oscillator.connect(filter).connect(this.drone);
+      oscillator.start();
+    }
+  }
+
+  // ------------------------------------------------------------------ events
+
+  /** Plays the sound of a game event, if it has one. `pan` goes from -1 (left) to 1 (right). */
+  play(event, data, pan = 0) {
+    if (this.context) this.effects[event]?.(data, pan);
+  }
+
+  effects = {
+    step: (gait) => {
+      const running = gait === 'run';
+      const volume = running ? 0.16 : 0.07;
+      this.noise({ length: 0.09, frequency: running ? 900 : 620, q: 1.2, volume });
+      this.tone({ from: running ? 95 : 80, to: 45, length: 0.09, volume });
+    },
+    rung: () => {
+      this.noise({ length: 0.06, frequency: 1900, q: 4, volume: 0.06 });
+      this.tone({ from: 330, to: 250, length: 0.07, volume: 0.04, type: 'triangle' });
+    },
+    jump: () => this.noise({ length: 0.16, frequency: 700, q: 0.8, volume: 0.07 }),
+    land: () => {
+      this.noise({ length: 0.14, frequency: 420, volume: 0.2 });
+      this.tone({ from: 90, to: 38, length: 0.16, volume: 0.22 });
+    },
+    grab: () => this.noise({ length: 0.1, frequency: 1300, q: 1.5, volume: 0.14 }),
+    light: () => this.tone({ from: 1900, length: 0.03, volume: 0.05, type: 'square' }),
+    pickup: () => {
+      this.tone({ from: 660, length: 0.18, volume: 0.09, type: 'triangle' });
+      this.tone({ from: 990, length: 0.35, volume: 0.09, type: 'triangle', delay: 0.1 });
+    },
+    denied: () => {
+      this.tone({ from: 190, to: 160, length: 0.12, volume: 0.1, type: 'square' });
+      this.tone({ from: 150, to: 120, length: 0.18, volume: 0.1, type: 'square', delay: 0.13 });
+    },
+    paper: () => {
+      this.noise({ length: 0.22, frequency: 3800, q: 0.7, volume: 0.07 });
+      this.noise({ length: 0.12, frequency: 5200, q: 0.8, volume: 0.05 });
+    },
+    message: () => {
+      for (const delay of [0, 0.22]) {
+        this.tone({ from: 62, to: 60, length: 0.17, volume: 0.2, type: 'square', delay });
+      }
+      this.tone({ from: 1320, length: 0.1, volume: 0.04, delay: 0.02 });
+    },
+    gate: () => {
+      const hinge = this.noise({ length: 2.1, frequency: 240, q: 3, volume: 0.22 });
+      hinge.frequency.linearRampToValueAtTime(520, this.context.currentTime + 2);
+      this.tone({ from: 70, to: 88, length: 2.1, volume: 0.14, type: 'sawtooth' });
+      this.tone({ from: 310, to: 560, length: 1.6, volume: 0.03, type: 'sawtooth' });
+    },
+    lampOn: () => {
+      this.tone({ from: 110, to: 118, length: 0.5, volume: 0.07, type: 'sawtooth' });
+      this.noise({ length: 0.05, frequency: 2600, q: 3, volume: 0.12 });
+    },
+    lampOut: (_, pan) => {
+      this.tone({ from: 760, to: 120, length: 0.5, volume: 0.06, type: 'triangle', pan });
+      this.noise({ length: 0.35, frequency: 1200, q: 0.7, volume: 0.08, type: 'lowpass', pan });
+    },
+    noticed: (_, pan) => {
+      this.tone({ from: 220, to: 155, length: 0.9, volume: 0.11, type: 'sawtooth', pan });
+      this.tone({ from: 233, to: 165, length: 0.9, volume: 0.1, type: 'sawtooth', pan });
+    },
+    spotted: (_, pan) => {
+      for (const from of [466, 494, 523, 740]) {
+        this.tone({ from, to: from * 1.03, length: 1.1, volume: 0.07, type: 'sawtooth', pan, attack: 0.005 });
+      }
+      this.tone({ from: 70, to: 35, length: 0.9, volume: 0.35 });
+    },
+    stare: () => {
+      for (const from of [92, 97.5, 138]) {
+        this.tone({
+          from,
+          to: from * 0.97,
+          length: 2,
+          volume: 0.12,
+          type: 'sawtooth',
+          pan: -0.4,
+          attack: 0.5,
+        });
+      }
+    },
+    gasp: () => {
+      this.noise({ length: 0.4, frequency: 1500, q: 0.9, volume: 0.22 });
+      setTimeout(() => this.noise({ length: 0.5, frequency: 1100, q: 0.9, volume: 0.18 }), 430);
+    },
+    faint: () => {
+      this.tone({ from: 130, to: 30, length: 1.8, volume: 0.3, type: 'sawtooth' });
+      this.noise({ length: 1.2, frequency: 500, q: 0.6, volume: 0.25, type: 'lowpass' });
+    },
+    checkpoint: () => this.tone({ from: 523, length: 0.3, volume: 0.025 }),
+    ending: () => {
+      this.noise({ length: 0.6, frequency: 180, q: 2, volume: 0.5 });
+      this.tone({ from: 58, to: 40, length: 3, volume: 0.4 });
+      [220, 261.6, 329.6].forEach((from, i) =>
+        this.tone({ from, length: 4, volume: 0.04, type: 'triangle', attack: 1.2, delay: 0.8 + i * 0.2 }),
+      );
+    },
+  };
+
+  // ------------------------------------------------------------------ continuous layers
+
+  /** Wind, drone, heartbeat and the Snuffer's bell follow what is happening. */
+  update(dt, game) {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    const { heroine, threatDistance } = game;
+    const fear = clamp(1 - threatDistance / 2600, 0, 1);
+    this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
+    this.wind.gain.setTargetAtTime(heroine.y < ROOFTOP_Y * 2 ? 0.1 : 0.05, now, 0.5);
+    if (game.isEnding) return;
+
+    if (fear > 0.05 && (this.heartbeatTimer -= dt) <= 0) {
+      this.heartbeatTimer = 1.05 - fear * 0.6;
+      this.tone({ from: 58, to: 40, length: 0.13, volume: 0.16 + fear * 0.3 });
+      this.tone({ from: 52, to: 36, length: 0.12, volume: 0.1 + fear * 0.22, delay: 0.17 });
+    }
+
+    const nearest = game.snuffers.reduce(
+      (best, s) => (!best || Math.abs(s.x - heroine.x) < Math.abs(best.x - heroine.x) ? s : best),
+      null,
+    );
+    if (!nearest) return;
+    const hunting = nearest.state === 'hunt' || nearest.state === 'rush';
+
+    // The bell on his pole tells which side he is coming from.
+    if (threatDistance < 3200 && (this.bellTimer -= dt) <= 0) {
+      this.bellTimer = hunting ? 0.32 : 1.5 + Math.random() * 0.5;
+      const pan = clamp((nearest.x - heroine.x) / 1600, -1, 1);
+      const volume = 0.05 * (1 - threatDistance / 3200);
+      this.tone({ from: 1870, to: 1860, length: 0.9, volume, pan, attack: 0.002 });
+      this.tone({ from: 2790, to: 2780, length: 0.6, volume: volume * 0.5, pan, attack: 0.002 });
+    }
+    if (hunting && (this.chaseTimer -= dt) <= 0) {
+      this.chaseTimer = 0.215;
+      const pitch = 41 * (Math.random() < 0.2 ? 1.5 : 1);
+      this.tone({ from: pitch, to: 39, length: 0.19, volume: 0.26, type: 'sawtooth' });
+      this.noise({ length: 0.04, frequency: 6000, volume: 0.03, type: 'highpass' });
+    }
+  }
+}

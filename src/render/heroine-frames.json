@@ -1,0 +1,202 @@
+{
+  "brake-0": {
+    "anchor": [207.9, 1077.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [141.1, 405.3],
+    "phoneDrawn": false
+  },
+  "brake-1": {
+    "anchor": [202.8, 977.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [176.6, 389.0],
+    "phoneDrawn": false
+  },
+  "crouch-0": { "anchor": [137.5, 991.3], "pixelsPerUnit": 1.7512 },
+  "crouch-1": { "anchor": [149.2, 719.3], "pixelsPerUnit": 1.7512 },
+  "faint-0": { "anchor": [302.9, 967.3], "pixelsPerUnit": 1.753 },
+  "faint-1": { "anchor": [257.8, 814.7], "pixelsPerUnit": 1.7512 },
+  "faint-2": { "anchor": [244.0, 610.0], "pixelsPerUnit": 1.856 },
+  "faint-3": { "anchor": [244.0, 214.0], "pixelsPerUnit": 1.856 },
+  "hide-eyes-closed": { "anchor": [144.2, 802.3], "pixelsPerUnit": 1.7028 },
+  "hide-eyes-open": { "anchor": [140.4, 842.3], "pixelsPerUnit": 1.7389 },
+  "idle-0": {
+    "anchor": [119.8, 1168.3],
+    "pixelsPerUnit": 1.7723,
+    "phone": [135.5, 497.5],
+    "phoneDrawn": true
+  },
+  "idle-1": {
+    "anchor": [110.9, 1167.3],
+    "pixelsPerUnit": 1.777,
+    "phone": [138.5, 494.5],
+    "phoneDrawn": true
+  },
+  "jump-apex": {
+    "anchor": [88.5, 1097.7],
+    "pixelsPerUnit": 1.7512,
+    "phone": [216, 520],
+    "phoneDrawn": false
+  },
+  "jump-fall": {
+    "anchor": [274.6, 1171.8],
+    "pixelsPerUnit": 1.7512,
+    "phone": [122, 600],
+    "phoneDrawn": false
+  },
+  "jump-rise": {
+    "anchor": [217.2, 1160.3],
+    "pixelsPerUnit": 1.7542,
+    "phone": [174, 604],
+    "phoneDrawn": false
+  },
+  "jump-windup": { "anchor": [299.0, 960.7], "pixelsPerUnit": 1.7512 },
+  "ladder-0": { "anchor": [126.3, 1164.8], "pixelsPerUnit": 1.6194 },
+  "ladder-1": { "anchor": [124.4, 1113.0], "pixelsPerUnit": 1.6486 },
+  "ladder-2": { "anchor": [101.1, 1166.5], "pixelsPerUnit": 1.6237 },
+  "ladder-3": { "anchor": [106.9, 1115.0], "pixelsPerUnit": 1.6563 },
+  "land-0": {
+    "anchor": [165.8, 847.7],
+    "pixelsPerUnit": 1.7512,
+    "phone": [253.7, 237.1],
+    "phoneDrawn": false
+  },
+  "land-1": {
+    "anchor": [140.6, 1069.7],
+    "pixelsPerUnit": 1.7512,
+    "phone": [202.4, 275.6],
+    "phoneDrawn": false
+  },
+  "ledge-hang": { "anchor": [115.5, 1174.4], "pixelsPerUnit": 1.5839 },
+  "ledge-knee": { "anchor": [120.0, 1040.4], "pixelsPerUnit": 1.7529 },
+  "ledge-press": { "anchor": [103.7, 1155.4], "pixelsPerUnit": 1.7543 },
+  "ledge-pull": { "anchor": [104.6, 1059.1], "pixelsPerUnit": 1.5785 },
+  "run-0": {
+    "anchor": [212.7, 854.5],
+    "pixelsPerUnit": 1.4335,
+    "phone": [223.4, 411.2],
+    "phoneDrawn": false
+  },
+  "run-1": {
+    "anchor": [154.8, 829.5],
+    "pixelsPerUnit": 1.4352,
+    "phone": [212.0, 342.5],
+    "phoneDrawn": false
+  },
+  "run-2": {
+    "anchor": [267.2, 868.5],
+    "pixelsPerUnit": 1.4365,
+    "phone": [166.9, 472.7],
+    "phoneDrawn": false
+  },
+  "run-3": { "anchor": [263.3, 921.5], "pixelsPerUnit": 1.43, "phone": [185.8, 486.0], "phoneDrawn": false },
+  "run-4": {
+    "anchor": [309.6, 961.5],
+    "pixelsPerUnit": 1.6185,
+    "phone": [166.5, 440.5],
+    "phoneDrawn": false
+  },
+  "run-5": {
+    "anchor": [202.7, 919.5],
+    "pixelsPerUnit": 1.5902,
+    "phone": [153.6, 382.3],
+    "phoneDrawn": false
+  },
+  "run-6": { "anchor": [272.1, 881.5], "pixelsPerUnit": 1.461, "phone": [209.4, 438.4], "phoneDrawn": false },
+  "run-7": {
+    "anchor": [262.1, 917.5],
+    "pixelsPerUnit": 1.4227,
+    "phone": [234.0, 476.6],
+    "phoneDrawn": false
+  },
+  "run-start": {
+    "anchor": [190.3, 1109.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [217.4, 348.8],
+    "phoneDrawn": false
+  },
+  "scare-0": {
+    "anchor": [211.4, 1139.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [138.5, 501.8],
+    "phoneDrawn": false
+  },
+  "scare-1": { "anchor": [259.1, 1083.3], "pixelsPerUnit": 1.7512, "phone": [154, 530], "phoneDrawn": false },
+  "turn": {
+    "anchor": [265.6, 1122.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [168.1, 306.0],
+    "phoneDrawn": false
+  },
+  "walk-0": {
+    "anchor": [190.3, 1129.3],
+    "pixelsPerUnit": 1.7527,
+    "phone": [184.7, 399.0],
+    "phoneDrawn": true
+  },
+  "walk-1": {
+    "anchor": [206.9, 1126.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [185.1, 397.6],
+    "phoneDrawn": true
+  },
+  "walk-2": {
+    "anchor": [199.1, 1130.3],
+    "pixelsPerUnit": 1.7404,
+    "phone": [182.1, 403.0],
+    "phoneDrawn": true
+  },
+  "walk-3": {
+    "anchor": [128.0, 1149.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [178.7, 409.9],
+    "phoneDrawn": true
+  },
+  "walk-4": {
+    "anchor": [119.5, 1151.3],
+    "pixelsPerUnit": 1.7497,
+    "phone": [171.7, 408.8],
+    "phoneDrawn": true
+  },
+  "walk-5": {
+    "anchor": [135.3, 1137.3],
+    "pixelsPerUnit": 1.7466,
+    "phone": [173.3, 404.1],
+    "phoneDrawn": true
+  },
+  "walk-6": {
+    "anchor": [186.9, 1123.3],
+    "pixelsPerUnit": 1.7434,
+    "phone": [173.9, 393.4],
+    "phoneDrawn": true
+  },
+  "walk-7": {
+    "anchor": [206.1, 1125.3],
+    "pixelsPerUnit": 1.7481,
+    "phone": [171.6, 393.2],
+    "phoneDrawn": true
+  },
+  "walk-8": {
+    "anchor": [196.6, 1124.3],
+    "pixelsPerUnit": 1.7297,
+    "phone": [178.3, 402.6],
+    "phoneDrawn": true
+  },
+  "walk-9": {
+    "anchor": [120.5, 1124.3],
+    "pixelsPerUnit": 1.7133,
+    "phone": [175.4, 407.0],
+    "phoneDrawn": true
+  },
+  "walk-10": {
+    "anchor": [136.4, 1151.3],
+    "pixelsPerUnit": 1.7512,
+    "phone": [179.6, 411.6],
+    "phoneDrawn": true
+  },
+  "walk-11": {
+    "anchor": [171.1, 1141.3],
+    "pixelsPerUnit": 1.7527,
+    "phone": [181.9, 407.5],
+    "phoneDrawn": true
+  }
+}
