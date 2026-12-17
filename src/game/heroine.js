@@ -365,11 +365,14 @@ export class Heroine {
   }
 
   tryGrabLedge(input) {
-    if (this.grabCooldown > 0 || this.vy < -950) return false;
+    if (this.grabCooldown > 0) return false;
     for (const solid of this.game.level.solids) {
       if (solid.isLow) continue;
       const above = solid.top + this.y;
-      if (above < 190 || above > 790) continue;
+      // What is no taller than her chest she takes on the way up. Waiting for the fall would cost half a second.
+      const isVault = !solid.isRoof && solid.bottom === 0 && above <= 400;
+      if (above < (isVault ? 25 : 190) || above > 790) continue;
+      if (this.vy < -950 && !isVault) continue;
 
       for (const [edge, facing] of [
         [solid.x0, 1],
@@ -380,7 +383,7 @@ export class Heroine {
         if (!solid.isRoof && reach < -120 && above < 640) continue;
 
         const pressing = input.dir === facing;
-        let phase = above > 640 ? HANG : above > 400 ? PULL : PRESS;
+        let phase = above > 640 ? HANG : above > 400 ? PULL : above > 150 ? PRESS : KNEE;
         if (phase !== HANG && !pressing) continue;
         if (phase === HANG && !pressing && this.vx * facing < -50) continue;
 
@@ -417,7 +420,7 @@ export class Heroine {
     this.jumpHeld = Boolean(input.jump || input.up);
 
     if (ledge.phase === HANG) {
-      if (ledge.time > 0.22 && climb) {
+      if (ledge.time > 0.12 && climb) {
         ledge.phase = PULL;
         ledge.time = 0;
       } else if (input.down && ledge.time > 0.15) {
@@ -429,9 +432,11 @@ export class Heroine {
       if (ledge.phase > KNEE) {
         this.x = ledge.edge + this.facing * 95;
         this.y = -ledge.top;
-        this.standUpTimer = 0.2;
+        // With the key held she walks on at once.
+        const goesOn = input.dir === this.facing;
+        this.standUpTimer = goesOn ? 0.05 : 0.2;
         this.jumpHeld = true;
-        return this.leaveAction({ grounded: true });
+        return this.leaveAction({ grounded: true, vx: goesOn ? this.facing * WALK_SPEED : 0 });
       }
     }
 

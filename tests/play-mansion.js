@@ -176,7 +176,8 @@ export function playMansion() {
   use();
   const down = level.ladders.at(-1).x;
   walkTo(down);
-  strike();
+  // She looks before she climbs down.
+  until(() => game.clockTime < 0.1 && nearest().x < down - 800, {}, 120);
   until(() => heroine.grounded && heroine.y === 0, { down: true }, 12);
   hideAt(LIBRARY + 7300);
   strikeBehindHer();
