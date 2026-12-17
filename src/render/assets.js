@@ -3,6 +3,7 @@ import heroineFrames from './heroine-frames.json';
 import housekeeperFrames from './housekeeper-frames.json';
 import mournerFrames from './mourner-frames.json';
 import postmanFrames from './postman-frames.json';
+import { edgeOf } from './generated-textures.js';
 import snufferFrames from './snuffer-frames.json';
 
 const ART = [
@@ -176,6 +177,22 @@ const ART = [
   'woodpile',
   'wreath',
 ];
+/** What she can climb. Its upper edge gets a light of its own, see `ledges.js`. */
+const SOLID = new Set([
+  'barrels',
+  'barricade',
+  'crates',
+  'dining-table',
+  'gurney',
+  'lab-desk',
+  'piano',
+  'sarcophagus',
+  'sled',
+  'tram',
+  'truck',
+  'trunk',
+  'woodpile',
+]);
 const TILED = new Set([
   'ground',
   'houses',
@@ -204,6 +221,7 @@ const loadImage = (url) =>
 export async function loadAssets(gl, onProgress) {
   const assets = {
     art: {},
+    edges: {},
     attendant: {},
     heroine: {},
     housekeeper: {},
@@ -231,7 +249,9 @@ export async function loadAssets(gl, onProgress) {
   let done = 0;
   await Promise.all(
     jobs.map(async ([group, name, url]) => {
-      assets[group][name] = gl.texture(await loadImage(url), { repeatX: TILED.has(name) });
+      const image = await loadImage(url);
+      assets[group][name] = gl.texture(image, { repeatX: TILED.has(name) });
+      if (group === 'art' && SOLID.has(name)) assets.edges[name] = gl.texture(edgeOf(image));
       onProgress(++done, jobs.length);
     }),
   );

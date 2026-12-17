@@ -1,3 +1,4 @@
+import { FOOTING } from '../src/game/level.js';
 import { CABLE_PERIOD, Laboratory, Stage } from '../src/game/laboratory/laboratory.js';
 import {
   BADGE_X,
@@ -24,7 +25,7 @@ import {
   WARD,
 } from '../src/game/laboratory/map.js';
 
-const { abs, sign } = Math;
+const { abs, min, sign } = Math;
 const DT = 1 / 120;
 
 /**
@@ -233,18 +234,34 @@ export function playLaboratory({ ending = 'dawn' } = {}) {
   walkTo(TANK_LEFT - 100);
   const hop = (isThere) => {
     let hold = 0;
+    let takeoff = heroine.x;
     until(
       () => heroine.grounded && !heroine.action && isThere(),
       () => {
         const standing = level.solids.find(
-          (s) => abs(s.top + heroine.y) < 14 && heroine.x > s.x0 - 25 && heroine.x < s.x1 + 25 && s.isRoof,
+          (s) =>
+            abs(s.top + heroine.y) < 14 &&
+            heroine.x > s.x0 - FOOTING &&
+            heroine.x < s.x1 + FOOTING &&
+            s.isRoof,
         );
         const edge = level.solids
           .filter((s) => s.isRoof && abs(s.top + heroine.y) < 14)
           .reduce((x, s) => (s.x0 <= x + 30 && s.x1 > x ? s.x1 : x), standing?.x1 ?? Infinity);
         if (heroine.grounded && heroine.x > edge - 70 && hold <= 0) hold = 0.5;
         hold -= DT;
-        return { dir: 1, run: true, jump: hold > 0, up: Boolean(heroine.action) };
+        let dir = 1;
+        if (heroine.grounded) takeoff = heroine.x;
+        else {
+          // In the air she steers towards the next thing that floats, or to the racks behind them.
+          const next = level.solids
+            .filter((s) => s.isRoof && s.top > 600 && s.x0 > takeoff + 40)
+            .sort((a, b) => a.x0 - b.x0)[0];
+          const landing =
+            next && heroine.x + heroine.vx ** 2 / 8400 > min((next.x0 + next.x1) / 2, next.x0 + 330);
+          if (landing) dir = heroine.vx > 100 ? -1 : 0;
+        }
+        return { dir, run: true, jump: hold > 0, up: Boolean(heroine.action) };
       },
       12,
     );

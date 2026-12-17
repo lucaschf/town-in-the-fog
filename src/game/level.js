@@ -4,6 +4,8 @@
  */
 
 const PIT_DEPTH = 4000;
+/** How far past an edge she still stands on it. */
+export const FOOTING = 45;
 
 export const isPit = (floor) => floor >= PIT_DEPTH;
 
@@ -25,7 +27,7 @@ export class Level {
   /** @type {{x0:number,x1:number,top:number,bottom:number,isRoof?:boolean,isLow?:boolean}[]} */
   solids = [];
   ladders = [];
-  /** `inFront` props are drawn over the characters. */
+  /** `inFront` props are drawn over the characters, and `isSolid` ones hold her. */
   props = [];
   lamps = [];
   hidingSpots = [];
@@ -87,7 +89,7 @@ export class Level {
   solidProp = (art, x, height, { base = 0, isLow = false } = {}) => {
     const { ratio, steps } = this.shapes[art];
     const width = height * ratio;
-    this.prop(art, x, height, { base });
+    this.prop(art, x, height, { base, isSolid: true });
     for (const [left, right, top] of steps) {
       this.solids.push({
         x0: x - width / 2 + left * width,
@@ -152,7 +154,7 @@ export class Level {
   floorAt(x, y) {
     let floor = this.pits.some(([start, end]) => x > start + 20 && x < end - 20) ? PIT_DEPTH : 0;
     for (const solid of this.solids) {
-      if (x > solid.x0 - 25 && x < solid.x1 + 25 && y <= -solid.top + 3 && -solid.top < floor)
+      if (x > solid.x0 - FOOTING && x < solid.x1 + FOOTING && y <= -solid.top + 3 && -solid.top < floor)
         floor = -solid.top;
     }
     return floor;

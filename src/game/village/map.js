@@ -32,7 +32,7 @@ level.scenery = {
   fog: '#9fc0c4',
   mist: 1.2,
   mistTint: [0.85, 0.86, 1.4],
-  backdrop: [0.62, 0.73, 0.76],
+  backdrop: [0.5, 0.62, 0.66],
   water: '#0d2c3a',
   pit: '#1c4657',
   moonlight: [0.72, 0.92, 1],

@@ -8,6 +8,13 @@ function paint(width, height, draw) {
   return canvas;
 }
 
+const EDGE_LIGHT = [
+  [0, 0.5],
+  [0.1, 1],
+  [0.3, 0.45],
+  [1, 0],
+];
+
 const white = (alpha) => `rgba(255,255,255,${alpha})`;
 
 function radial(radius, stops) {
@@ -16,6 +23,53 @@ function radial(radius, stops) {
     for (const [offset, alpha] of stops) gradient.addColorStop(offset, white(alpha));
     c.fillStyle = gradient;
     c.fillRect(0, 0, radius * 2, radius * 2);
+  });
+}
+
+/** Light lying on an edge: sharp above, soft below, and gone at both ends. */
+function edge() {
+  return paint(256, 32, (c) => {
+    const down = c.createLinearGradient(0, 0, 0, 32);
+    for (const [offset, alpha] of EDGE_LIGHT) down.addColorStop(offset, white(alpha));
+    c.fillStyle = down;
+    c.fillRect(0, 0, 256, 32);
+    const across = c.createLinearGradient(0, 0, 256, 0);
+    for (const [offset, alpha] of [
+      [0, 0],
+      [0.06, 1],
+      [0.94, 1],
+      [1, 0],
+    ])
+      across.addColorStop(offset, white(alpha));
+    c.globalCompositeOperation = 'destination-in';
+    c.fillStyle = across;
+    c.fillRect(0, 0, 256, 32);
+  });
+}
+
+/** The same light along the top of a drawing, whatever its shape. */
+export function edgeOf(image) {
+  const width = Math.round(image.width / 2);
+  const height = Math.round(image.height / 2);
+  return paint(width, height, (c) => {
+    c.drawImage(image, 0, 0, width, height);
+    const { data } = c.getImageData(0, 0, width, height);
+    c.clearRect(0, 0, width, height);
+    const tops = Array.from({ length: width }, (_, x) => {
+      let y = 0;
+      while (y < height && data[(y * width + x) * 4 + 3] < 130) y++;
+      return y;
+    });
+    const thickness = Math.max(5, width * 0.02);
+    tops.forEach((top, x) => {
+      // The sides are not a place to stand on.
+      const slope = Math.abs((tops[x + 2] ?? height) - (tops[x - 2] ?? height));
+      if (top > height * 0.8 || slope > 8) return;
+      const light = c.createLinearGradient(0, top, 0, top + thickness);
+      for (const [offset, alpha] of EDGE_LIGHT) light.addColorStop(offset, white(alpha));
+      c.fillStyle = light;
+      c.fillRect(x, top, 1, thickness);
+    });
   });
 }
 
@@ -143,6 +197,7 @@ export function createGeneratedTextures(gl) {
     fog: fog(),
     vignette: vignette(),
     verticalFade: verticalFade(),
+    edge: edge(),
   };
   return Object.fromEntries(Object.entries(canvases).map(([name, canvas]) => [name, gl.texture(canvas)]));
 }

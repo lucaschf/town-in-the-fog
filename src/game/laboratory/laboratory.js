@@ -30,6 +30,7 @@ import {
   TANK_LEFT,
   TANK_PATROL,
   TANK_RIGHT,
+  TANK_VALVE_X,
   WAITER_X,
   WARD,
   WARD_BASIN,
@@ -439,6 +440,9 @@ export class Laboratory extends Game {
     if (stage === Stage.PUMPS && flags.door3 && onGround && x > DOOR_3 + 300)
       this.enter(Stage.TANK, DOOR_3 + 350);
     if (stage === Stage.TANK && y === -RACK && x > TANK) this.message('tank');
+    // With the tank full she does not climb the racks again after a fall.
+    if (stage === Stage.TANK && flags.valve4 && grounded && y === -RACK && checkpoint.y === 0)
+      this.setCheckpoint(Stage.TANK, TANK_VALVE_X, -RACK);
     if (stage === Stage.TANK && grounded && y === -RACK && x > TANK_RIGHT + 150)
       this.setCheckpoint(Stage.ACROSS, TANK_RIGHT + 300, -RACK);
     if (stage === Stage.ACROSS && onGround && x > CONTROL + 200) this.enter(Stage.CONTROL, CONTROL + 250);

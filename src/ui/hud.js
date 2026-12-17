@@ -25,6 +25,12 @@ const PAPERS = {
 const SAME_SHEET = { typed: 'letter', order: 'notice' };
 const paperUrl = (paper) => `${import.meta.env.BASE_URL}art/papers/${SAME_SHEET[paper] ?? paper}.webp`;
 
+/** Pushing against something she could climb says how. */
+function climbPrompt({ climbable, facing, pushTime, x, y }) {
+  if (!climbable || pushTime < 0.35) return null;
+  return { label: 'climb', key: 'space', x: x + facing * 60, y };
+}
+
 /** Everything drawn with HTML over the canvas. It only touches the DOM when a value changes. */
 export class Hud {
   constructor(strings) {
@@ -87,7 +93,8 @@ export class Hud {
   /** @param {import('../render/renderer.js').Renderer} renderer */
   update(dt, game, renderer, { playing }) {
     const { strings } = this;
-    const { heroine, prompt } = game;
+    const { heroine } = game;
+    const prompt = game.prompt ?? climbPrompt(heroine);
     this.messageTimer -= dt;
     this.hintTimer -= dt;
     this.show('#message', this.messageTimer > 0);
@@ -100,6 +107,7 @@ export class Hud {
       const y = renderer.screenY(prompt.y - 820) / renderer.pixelRatio;
       const progress = prompt.progress ?? (prompt.hold ? clamp(game.useTime / prompt.hold, 0, 1) : 0);
       this.text('#prompt-text', strings.prompts[prompt.label]);
+      this.text('#prompt-key', strings.keys[prompt.key ?? 'use']);
       this.style('#prompt', 'transform', `translate(${x}px, ${y}px) translate(-50%, 0)`);
       this.style('#prompt-progress', 'transform', `scaleX(${progress})`);
     }

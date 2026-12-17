@@ -1,3 +1,5 @@
+import { FOOTING } from '../level.js';
+
 const { abs, max, min, sin } = Math;
 
 const HALF = 300;
@@ -14,7 +16,7 @@ export function moveRafts(game, dt) {
     const { solid } = raft;
     const water = game.level.depthAt(raft.x);
     const before = solid.top;
-    const isOnIt = heroine.grounded && heroine.x > solid.x0 - 25 && heroine.x < solid.x1 + 25;
+    const isOnIt = heroine.grounded && heroine.x > solid.x0 - FOOTING && heroine.x < solid.x1 + FOOTING;
     const carries = isOnIt && abs(heroine.y + before) < 12;
     raft.sink = carries ? raft.sink + dt * 70 : max(0, raft.sink - dt * 90);
     const x = raft.x + raft.drift * sin(game.time * 0.8 + raft.phase);

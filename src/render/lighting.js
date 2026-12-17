@@ -185,6 +185,7 @@ export class Lighting {
       this.drawBeam(tip, facing, 2100 * scale, 0.16 * power, rgb('#a8ffe8'));
     }
     if (game.level.cable) this.view.scenery.drawCableLights(game);
+    this.view.ledges.draw(game);
     gl.blendAddBehind();
     if (this.view.level.decks) this.view.snow.drawSnowGlow();
     if (isIndoors) {

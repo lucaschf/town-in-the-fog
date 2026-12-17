@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Cemetery } from '../src/game/cemetery/cemetery.js';
+import { Laboratory } from '../src/game/laboratory/laboratory.js';
+import { Mansion } from '../src/game/mansion/mansion.js';
+import { Town } from '../src/game/town/town.js';
+import { Village } from '../src/game/village/village.js';
+
+const DT = 1 / 120;
+const LEVELS = [Town, Cemetery, Mansion, Village, Laboratory];
+
+/** Everything that stands on the street in her way, with nothing else close to it. */
+function obstacles(game, from, to) {
+  const { solids, pits } = game.level;
+  return solids.filter(
+    (s) =>
+      s.bottom === 0 &&
+      !s.isRoof &&
+      s.top > from &&
+      s.top <= to &&
+      !solids.some((o) => o !== s && !o.isRoof && o.x1 > s.x0 - 500 && o.x0 < s.x1 + 500) &&
+      !pits.some(([start, end]) => end > s.x0 - 600 && start < s.x1 + 600),
+  );
+}
+
+/** Alone in the level, at some distance to the left of an obstacle. */
+function before(Level, solid, distance = 300) {
+  const game = new Level();
+  game.start();
+  game.heroine.reset(solid.x0 - distance, 0);
+  game.stepCreatures = () => {};
+  game.runScript = () => {};
+  game.closedGates = () => [];
+  game.heroine.faint = () => {};
+  return game;
+}
+
+function play(game, seconds, input) {
+  for (let t = 0; t < seconds; t += DT) game.step(DT, typeof input === 'function' ? input(t) : input);
+}
+
+for (const Level of LEVELS) {
+  const low = obstacles(new Level(), 0, 235);
+  const high = obstacles(new Level(), 235, 440);
+
+  test(`${Level.name}: she walks and runs over what is low without a jump`, () => {
+    for (const solid of low)
+      for (const run of [false, true]) {
+        const game = before(Level, solid);
+        play(game, 4, { dir: 1, run });
+        assert.ok(game.heroine.x > solid.x1, `stopped by ${solid.x0} (${solid.top} high), run: ${run}`);
+      }
+  });
+
+  test(`${Level.name}: one press of jump puts her on what is as high as her chest`, () => {
+    for (const solid of high)
+      // Pressing towards it, or only looking at it.
+      for (const dir of [1, 0]) {
+        const game = before(Level, solid, 90);
+        play(game, 0.4, { dir: 1 });
+        play(game, 0.15, { dir: 0 });
+        play(game, 0.9, (t) => ({ dir, jump: t < 0.1 }));
+        assert.equal(game.heroine.y, -solid.top, `dir ${dir}, ${solid.x0} (${solid.top} high)`);
+      }
+  });
+}
+
+test('the level has something to walk over in every place', () => {
+  for (const Level of LEVELS) assert.ok(obstacles(new Level(), 0, 440).length > 0, Level.name);
+});
+
+test('pushing against something she can climb says so, and scenery says nothing', () => {
+  const game = new Cemetery();
+  const [tomb] = obstacles(game, 235, 440);
+  const near = before(Cemetery, tomb, 200);
+  play(near, 1, { dir: 1 });
+  assert.ok(near.heroine.climbable);
+  assert.ok(near.heroine.pushTime > 0.35);
+  play(near, 0.5, { dir: -1 });
+  assert.equal(near.heroine.climbable, null);
+});
+
+test('a running jump over something low keeps her speed', () => {
+  const [solid] = obstacles(new Town(), 0, 235);
+  const game = before(Town, solid, 1400);
+  let slowest = Infinity;
+  play(game, 1.6, () => {
+    const { heroine } = game;
+    const ahead = solid.x0 - heroine.x;
+    if (ahead < 700 && ahead > -300) slowest = Math.min(slowest, heroine.vx);
+    return { dir: 1, run: true, jump: ahead < 420 && ahead > 100 };
+  });
+  assert.ok(game.heroine.x > solid.x1);
+  assert.ok(slowest > 1200, `slowed down to ${slowest}`);
+});

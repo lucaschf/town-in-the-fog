@@ -1,3 +1,5 @@
+import { FOOTING } from './level.js';
+
 const { abs, max, sin } = Math;
 
 const HALF = 330;
@@ -14,7 +16,7 @@ export function moveFloats(game, dt) {
   const { heroine } = game;
   for (const float of game.coffins) {
     const { solid } = float;
-    const isOnIt = heroine.grounded && heroine.x > solid.x0 - 25 && heroine.x < solid.x1 + 25;
+    const isOnIt = heroine.grounded && heroine.x > solid.x0 - FOOTING && heroine.x < solid.x1 + FOOTING;
     const carries = isOnIt && abs(heroine.y + solid.top) < 12;
     float.sink = carries ? float.sink + dt * 95 : max(0, float.sink - dt * 80);
     const x = float.x + float.drift * sin(game.time * 0.8 + float.phase);

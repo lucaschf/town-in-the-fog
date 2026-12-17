@@ -7,6 +7,7 @@ import { Surroundings } from './surroundings.js';
 import { Scenery } from './scenery.js';
 import { Snow } from './snow.js';
 import { Figures } from './figures.js';
+import { Ledges } from './ledges.js';
 import { Lighting } from './lighting.js';
 
 const { exp, max, min, round, sin } = Math;
@@ -29,6 +30,7 @@ export class Renderer {
     this.figures = new Figures(this);
     this.lighting = new Lighting(this);
     this.flood = new Flood(this);
+    this.ledges = new Ledges(this);
     this.time = 0;
     this.camera = { x: 0, y: 0 };
     this.trauma = 0;

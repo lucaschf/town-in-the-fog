@@ -34,6 +34,7 @@ Each level is a folder in `src/game`: `map.js` fills a `Level` with scenery, sol
 - `src/game` never touches the DOM, drawing or sound. It gets input through `game.step(dt, input)` and reports through `game.events`. That is what lets the tests play the level.
 - Physics steps are at most 0.0084 s, whatever the screen refresh rate.
 - Collision shapes follow the drawing, not its bounding box. Measure with `python3 tools/silhouette.py <name>` and check with `--collision`.
+- `solidProp` is for what holds her and gets the light on its edge. Scenery is `prop` with `isBackdrop`. Never make one look like the other.
 - Sprite anchors in `heroine-frames.json` come from `tools/cut_sprites.py`. Only `phone` (tip of the phone, where the light starts) and `phoneDrawn` are written by hand.
 
 ## Before calling a change done

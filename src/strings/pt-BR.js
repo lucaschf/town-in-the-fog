@@ -135,7 +135,9 @@ export default {
     run: 'CORRE.',
     ending: 'Agora apaga a lanterna.',
   },
+  keys: { use: 'E', space: 'Espaço' },
   prompts: {
+    climb: 'Subir',
     takeBadge: 'Pegar o crachá',
     useBadge: 'Segure para passar o crachá',
     turnValve: 'Segure para girar',

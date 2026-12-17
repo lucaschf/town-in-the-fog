@@ -151,6 +151,22 @@ Both endings have a picture and their own words. After the coat the player can g
 
 **Music and crickets.** Each level has slow, original music far behind everything else (`src/audio/music.js`): an untuned piano in the town, a cello in the cemetery, a celesta waltz in the mansion glasses on the mountain and the cello again, lower, in the laboratory. It fades as a creature comes near and rests after each time through. Crickets (`src/audio/crickets.js`) sing in the town and the cemetery, faintly in the mansion, and go silent when a creature is near, so the silence is a warning.
 
+## Obstacles
+
+The same two signs in every level tell what holds her from what is only scenery:
+
+- everything she can stand on has a thin pale light along its upper edge (`src/render/ledges.js`). It grows as she comes near, and pulses when she pushes against it
+- scenery is darker and further back, and never has that light. What she can use but not climb is in between
+
+Going over things:
+
+- up to her hip (235 units) she walks or runs up without a jump, and steps down without floating or making noise
+- up to her chest, one press of jump next to it is enough, even without a direction. Holding the direction carries her on
+- after half a second against something higher, the screen says which key climbs it
+- running, she goes over in half the time and keeps most of her speed. A well-timed jump keeps all of it
+
+`tests/obstacles.test.js` tries every obstacle of every level.
+
 ## Menu
 
 Escape or the Menu button pauses the game. The menu goes back to the last checkpoint or to the title, and has the settings: volume, music, ambience, brightness, quality, screen shake and full screen. They are kept in the browser (`src/ui/settings.js`). Leaving the tab pauses too. M turns the sound on and off.

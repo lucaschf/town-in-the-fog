@@ -299,10 +299,6 @@ a {
   background: #3f6253;
 }
 
-.line li:nth-last-child(2)::before {
-  background: repeating-linear-gradient(0deg, #3f6253 0 12px, transparent 12px 24px);
-}
-
 .line li:last-child::before {
   display: none;
 }

@@ -8,7 +8,9 @@ const { max, min, round, sin } = Math;
 const INDOORS = rgb('#03100f');
 /** The ladder art holds six rungs. The first rung of every ladder is at this height. */
 /** Things that block nothing are a bit darker than the ones that do, so the way ahead stays easy to read. */
-const BACKDROP = [0.62, 0.7, 0.68];
+const BACKDROP = [0.5, 0.59, 0.58];
+/** What she can use but not climb stands a little behind what she can. */
+const STANDING = [0.72, 0.8, 0.79];
 /** Columns belong to the wall, so they are as quiet as it is. */
 const COLUMNS = { column: BACKDROP, 'lab-column': [0.42, 0.5, 0.5] };
 const UPPER_FLOOR = [0.72, 0.76, 0.76];
@@ -157,7 +159,7 @@ export class Scenery {
           prop.x,
           prop.height,
           -prop.base,
-          prop.isBackdrop ? backdrop : undefined,
+          prop.isSolid || prop.isFigure ? undefined : prop.isBackdrop ? backdrop : STANDING,
           prop.stretch,
           prop.isBackdrop ? DEPTH.backdrop : DEPTH.prop,
         );

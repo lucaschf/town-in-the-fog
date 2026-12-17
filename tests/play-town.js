@@ -1,3 +1,4 @@
+import { FOOTING } from '../src/game/level.js';
 import { Town } from '../src/game/town/town.js';
 import {
   CHASE,
@@ -78,7 +79,8 @@ export function playTown({ reaction = 0.25 } = {}) {
   const roofEnd = () => {
     if (heroine.y > -500) return false;
     const roof = level.solids.find(
-      (s) => s.isRoof && abs(s.top + heroine.y) < 3 && heroine.x < s.x1 + 25 && heroine.x > s.x0 - 25,
+      (s) =>
+        s.isRoof && abs(s.top + heroine.y) < 3 && heroine.x < s.x1 + FOOTING && heroine.x > s.x0 - FOOTING,
     );
     return Boolean(roof) && roof.x1 - heroine.x < 110;
   };

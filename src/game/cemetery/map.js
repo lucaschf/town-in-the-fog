@@ -15,7 +15,6 @@ export const level = new Level(
   },
   {
     sarcophagus: { ratio: 370 / 189, steps: [[0.01, 0.99, 0.99]] },
-    tombstones: { ratio: 377 / 297, steps: [[0.1, 0.9, 0.62]] },
   },
 );
 const { building, mud, pits, prop, solidProp } = level;
@@ -42,13 +41,14 @@ level.scenery.front = {
 /** Two drawings take turns, so the same tree does not come back right away. */
 let trees = 0;
 const tree = (x, height = 1900) => prop(trees++ % 2 ? 'dead-tree-2' : 'dead-tree', x, height);
-const grave = (x, height = 560) => prop('tombstone', x, height);
+const grave = (x, height = 560) => prop('tombstone', x, height, { isBackdrop: true });
 /** Waist high. She has to climb over it, which takes time. */
 const sarcophagus = (x) => solidProp('sarcophagus', x, 330);
 /** Can be cleared with a running jump. */
-const lowGraves = (x) => solidProp('tombstones', x, 300, { isLow: true });
+const lowGraves = (x) => solidProp('sarcophagus', x, 190, { isLow: true });
 /** Statues that never move. They look exactly like the ones that do. */
-const statue = (x) => prop('mourner-weep', x, 777);
+/** Drawn exactly like the ones that walk. */
+const statue = (x) => prop('mourner-weep', x, 777, { isFigure: true });
 
 /** Racks of candles she can light. While they burn, nothing moves near them. */
 level.candles = [];
@@ -159,6 +159,7 @@ for (const [art, height, places] of [
     [AVENUE + 8250, AVENUE + 8780, AVENUE + 9200, ISLAND + 210, ISLAND + 1300, ISLAND + 2080, CHAPEL + 800],
   ],
   ['open-grave', 330, [3290, 9400, AVENUE + 5190, CHAPEL + 1970, PROCESSION + 1430, PROCESSION + 9600]],
+  ['tombstones', 300, [2480, AVENUE + 3300, PROCESSION + 3500, PROCESSION + 8000]],
   ['urn', 620, [AVENUE + 6520, PROCESSION + 12440]],
   ['wreath', 340, [1270, 3020, 6050, AVENUE + 4350, ISLAND + 1710, CHAPEL + 2550, PROCESSION + 5500]],
 ])
