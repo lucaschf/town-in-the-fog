@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Game, Stage } from '../src/game/game.js';
-import { LINE_3, ROOF, YARD, floorAt, isPit, level, line3Lamps } from '../src/game/level1.js';
+import { LINE_3, ROOF, YARD, floorAt, isDark, isPit, level, line3Lamps } from '../src/game/level1.js';
 import strings from '../src/strings/pt-BR.js';
 import { playLevel1 } from './playthrough.js';
 
@@ -119,6 +119,47 @@ test('the line 3 gate opens only with its three lamps lit at once', () => {
   assert.ok(!game.flags.gate3Open);
   game.lightLamp(first);
   assert.ok(game.flags.gate3Open);
+});
+
+test('chalk marks show up in the phone light, and glow for a moment after it goes off', () => {
+  const index = level.marks.findIndex((mark) => isDark(mark.x, 0));
+  const { game, snuffer } = market({ heroineX: level.marks[index].x - 600, snufferX: 24000, lightOn: false });
+  snuffer.from = 23500;
+  advance(game, 1);
+  assert.equal(game.markGlow[index], 0);
+  game.lightOn = true;
+  advance(game, 1);
+  assert.equal(game.markGlow[index], 1);
+  assert.ok(game.marksFound > 0);
+  game.lightOn = false;
+  advance(game, 1);
+  assert.ok(game.markGlow[index] > 0);
+  advance(game, 3);
+  assert.equal(game.markGlow[index], 0);
+});
+
+test('a watcher disappears when the light touches it', () => {
+  const game = new Game();
+  const [first] = level.watchers;
+  game.heroine.reset(first.x - 1400, 0);
+  game.lightOn = false;
+  advance(game, 0.5);
+  assert.equal(game.watchers[0].opacity, 1);
+  game.lightOn = true;
+  advance(game, 0.5);
+  assert.equal(game.watchers[0].opacity, 0);
+});
+
+test('every chalk mark can be lit from the street', () => {
+  for (const mark of level.marks) {
+    const game = new Game();
+    const spots = [-1500, -900, -600, 600, 900, 1500].filter((offset) => {
+      game.heroine.reset(mark.x + offset, 0);
+      game.heroine.drawFacing = -Math.sign(offset);
+      return game.isInBeam(mark.x, mark.height);
+    });
+    assert.ok(spots.length > 0, `${mark.art} at ${mark.x}`);
+  }
 });
 
 test('a checkpoint restores what she had already done', () => {

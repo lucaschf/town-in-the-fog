@@ -26,6 +26,9 @@ PROPS_2 = ["gate", "cemetery-gate", "barricade", "truck", "barrels", "notice-boa
 PROPS_3 = ["tram", "tram-depot", "lamp-heap", "handcart"]
 ITEMS = ["fuse", "key", "note", "phone", "lever", "signal-bulbs"]
 
+# Chalk signs, white on black.
+MARKS = ["warning", "hide", "breath", "key", "lure", "two", "line", "twelve"]
+
 
 def read_rgb(name):
     return np.array(Image.open(SHEETS / f"{name}.webp").convert("RGB"))
@@ -141,6 +144,32 @@ def cut_ladder():
     save(ART, "ladder", image[top : round(top + 6 * period), left:right])
 
 
+def cut_face():
+    """Close-up shown when he catches her. Its edges fade to black in the drawing."""
+    Image.fromarray(read_rgb("snuffer-face")).save(ART / "snuffer-face.webp", quality=88, method=5)
+
+
+def cut_marks():
+    """Brightness becomes opacity. The signs are loose strokes, so each row is split at its emptiest columns."""
+    light = read_rgb("marks").max(2).astype(np.float32)
+    alpha = np.clip((light - 40) / 170, 0, 1) * 255
+    height, width = alpha.shape
+    for row in range(2):
+        strip = alpha[row * height // 2 : (row + 1) * height // 2]
+        ink = cv2.blur(strip.sum(0).reshape(1, -1), (15, 1))[0]
+        cuts = [0]
+        for column in range(1, 4):
+            start = column * width // 4 - 80
+            cuts.append(start + int(ink[start : start + 160].argmin()))
+        cuts.append(width)
+        for column in range(4):
+            cell = strip[:, cuts[column] : cuts[column + 1]]
+            ys, xs = np.where(cell > 60)
+            cell = cell[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+            white = np.full((*cell.shape, 3), 255)
+            save(ART, f"mark-{MARKS[row * 4 + column]}", np.dstack([white, cell]).astype(np.uint8))
+
+
 def find_eyes(name):
     """The two biggest yellow-green spots in the upper body. They glow over the darkness."""
     image = np.array(Image.open(SNUFFER / f"{name}.webp").convert("RGBA")).astype(int)
@@ -160,6 +189,8 @@ def main():
     cut_objects("props-3", PROPS_3, rows=2)
     cut_items()
     cut_ladder()
+    cut_marks()
+    cut_face()
     cut_houses()
     cut_ground()
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)

@@ -47,6 +47,8 @@ The ladder faces the viewer, so she climbs it seen from behind. The side-view ri
 
 ## Scenery, items and the Snuffer
 
+`marks.webp` is white chalk on black, not magenta: its brightness becomes opacity, and the game tints it.
+
 Everything the player sees as an object is drawn art. Only light, fog, shadows and the line 3 cable are made by code, in `src/render/generated-textures.js` and `renderer.js`.
 
 The ladder art is cut to exactly six rungs and stacked, so its rungs stay under her hands (`RUNG` in `heroine.js`).

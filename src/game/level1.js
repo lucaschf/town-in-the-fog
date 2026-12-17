@@ -218,6 +218,38 @@ export const LEVEL_END = CHASE + 23300;
 }
 prop('cemetery-gate', LEVEL_END, 1500);
 
+/** Streets so dark that she sees almost nothing without the phone light. */
+const darkZones = [
+  [GATE_1 + 600, GATE_2 - 200],
+  [LINE_3 - 250, GATE_3 - 300],
+];
+
+/** Chalk signs left by the lamplighters. Only the phone light shows them. */
+const mark = (art, x, height, size) => ({ art: `mark-${art}`, x, height, size });
+const marks = [
+  mark('warning', 2080, 620, 420),
+  mark('hide', 10060, 900, 400),
+  mark('lure', 16250, 640, 380),
+  mark('breath', 17080, 700, 340),
+  mark('key', 22330, 620, 400),
+  mark('two', YARD + 420, 560, 420),
+  mark('line', LINE_3 + 1480, 640, 420),
+  mark('hide', LINE_3 + 6200, 900, 380),
+  mark('twelve', CHASE + 20, 620, 460),
+];
+
+/**
+ * Figures that stand still and stare. They are harmless, and gone as soon as the light touches them or she
+ * comes close. They stand in the gaps between buildings, or on a roof.
+ */
+const watchers = [
+  { x: 5270, height: 0 },
+  { x: 13330, height: 0 },
+  { x: YARD + 5900, height: 0 },
+  { x: LINE_3 + 5250, height: 0 },
+  { x: SUNKEN_STREET + 6650, height: ROOF },
+];
+
 export const level = {
   buildings,
   solids,
@@ -226,11 +258,17 @@ export const level = {
   lamps,
   hidingSpots,
   pits,
+  darkZones,
+  marks,
+  watchers,
   minX: -600,
   maxX: LEVEL_END + 700,
 };
 
 export const line3Lamps = lamps.filter((l) => l.onLine3);
+
+/** True on the street of a dark zone. Rooftops get the moon. */
+export const isDark = (x, y) => y > -1200 && darkZones.some(([start, end]) => x > start && x < end);
 
 /** True when something tall enough to cover a person standing at height `-y` is between two points. */
 export function isCovered(x0, x1, y) {

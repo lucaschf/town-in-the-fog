@@ -32,6 +32,10 @@ What he does:
 
 She can hold her breath for 7 seconds in a hiding spot. A child's note teaches this ("count to seven").
 
+**The phone light.** It has to be worth its risk: he sees it from almost three times as far. The market and line 3 are dark zones (`darkZones`), where without the light she only sees what is next to her. The light also shows the chalk marks the lamplighters left. They warn, point to hiding spots and tell that only one of the twelve is left. They keep glowing for a moment after the light goes off, so lighting, memorizing and walking in the dark is the intended way to play.
+
+**Fear.** Watchers stand in the gaps between buildings and vanish when the light touches them. They are harmless and never stand where they could be mistaken for a patrol in the middle of a puzzle. The phone falters when he is near. His face fills the screen for half a second when he catches her, so use it for nothing else. Shaking and flickering are off when the system asks for reduced motion.
+
 Route:
 
 1. **Last stop.** Walking, climbing the truck, first notice about lights.

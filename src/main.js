@@ -1,6 +1,7 @@
 import './style.css';
 import { GameAudio } from './audio/audio.js';
 import { Game } from './game/game.js';
+import { level } from './game/level1.js';
 import { clamp } from './game/math.js';
 import { loadAssets } from './render/assets.js';
 import { Gl } from './render/gl.js';
@@ -49,7 +50,12 @@ function play(save = null) {
 function showEnding() {
   playing = false;
   controls.enabled = false;
-  find('#result').textContent = strings.ui.result(game.time, game.faints);
+  find('#result').textContent = strings.ui.result(
+    game.time,
+    game.faints,
+    game.marksFound,
+    level.marks.length,
+  );
   find('#ending').classList.add('visible');
 }
 

@@ -1,3 +1,4 @@
+import { isDark } from '../game/level1.js';
 import { clamp } from '../game/math.js';
 
 /** All sound is synthesized with Web Audio. There are no audio files. */
@@ -8,6 +9,8 @@ export class GameAudio {
     this.heartbeatTimer = 0;
     this.bellTimer = 0;
     this.chaseTimer = 0;
+    this.distantTimer = 8;
+    this.breathTimer = 0;
   }
 
   /** Browsers only allow sound after a click or key press, so call this from one. */
@@ -128,6 +131,45 @@ export class GameAudio {
     if (this.context) this.effects[event]?.(data, pan);
   }
 
+  /** Breathy noise that moves like speech without saying anything. */
+  whisper({ length, volume, pan = 0 }) {
+    const filter = this.noise({ length, frequency: 1500, q: 5, volume, pan });
+    const now = this.context.currentTime;
+    for (let t = 0.07; t < length; t += 0.09) {
+      filter.frequency.linearRampToValueAtTime(900 + Math.random() * 2600, now + t);
+    }
+  }
+
+  scream() {
+    for (const from of [620, 659, 931, 1245]) {
+      this.tone({ from, to: from * 0.62, length: 0.8, volume: 0.1, type: 'sawtooth', attack: 0.004 });
+    }
+    this.noise({ length: 0.7, frequency: 2300, q: 0.8, volume: 0.3 });
+    this.tone({ from: 74, to: 28, length: 1.1, volume: 0.4, type: 'square', attack: 0.004 });
+  }
+
+  /** Things she hears from streets away. Nothing in the game causes them. */
+  distant = [
+    (pan) => {
+      for (const delay of [0, 0.34, 0.68])
+        this.tone({ from: 120, to: 62, length: 0.12, volume: 0.09, pan, delay });
+    },
+    (pan) => {
+      const hinge = this.noise({ length: 1.7, frequency: 420, q: 14, volume: 0.1, pan });
+      hinge.frequency.linearRampToValueAtTime(690, this.context.currentTime + 1.5);
+    },
+    (pan) => this.whisper({ length: 1.3, volume: 0.06, pan }),
+    (pan) => {
+      this.tone({ from: 196, to: 193, length: 4, volume: 0.05, pan });
+      this.tone({ from: 467, to: 463, length: 2.6, volume: 0.02, pan });
+    },
+    (pan) => {
+      const voice = { volume: 0.022, type: 'triangle', pan };
+      this.tone({ ...voice, from: 410, to: 520, length: 1.6, attack: 0.5 });
+      this.tone({ ...voice, from: 520, to: 330, length: 2, attack: 0.3, delay: 1.5 });
+    },
+  ];
+
   effects = {
     step: (gait) => {
       const running = gait === 'run';
@@ -153,6 +195,17 @@ export class GameAudio {
     denied: () => {
       this.tone({ from: 190, to: 160, length: 0.12, volume: 0.1, type: 'square' });
       this.tone({ from: 150, to: 120, length: 0.18, volume: 0.1, type: 'square', delay: 0.13 });
+    },
+    /** Someone breathes in right next to her ear, and is gone. */
+    watcher: (_, pan) => {
+      this.whisper({ length: 0.9, volume: 0.16, pan });
+      this.tone({ from: 98, to: 46, length: 1.3, volume: 0.14, type: 'sawtooth', pan, attack: 0.25 });
+    },
+    /** A chalk scrape with a distant bell. */
+    mark: (_, pan) => {
+      this.noise({ length: 0.22, frequency: 4200, q: 3, volume: 0.05, pan });
+      this.tone({ from: 740, to: 733, length: 1.4, volume: 0.035, pan, delay: 0.08 });
+      this.tone({ from: 1108, to: 1100, length: 0.9, volume: 0.015, pan, delay: 0.08 });
     },
     paper: () => {
       this.noise({ length: 0.22, frequency: 3800, q: 0.7, volume: 0.07 });
@@ -205,7 +258,8 @@ export class GameAudio {
       this.noise({ length: 0.4, frequency: 1500, q: 0.9, volume: 0.22 });
       setTimeout(() => this.noise({ length: 0.5, frequency: 1100, q: 0.9, volume: 0.18 }), 430);
     },
-    faint: () => {
+    faint: (cause) => {
+      if (cause === 'caught') this.scream();
       this.tone({ from: 130, to: 30, length: 1.8, volume: 0.3, type: 'sawtooth' });
       this.noise({ length: 1.2, frequency: 500, q: 0.6, volume: 0.25, type: 'lowpass' });
     },
@@ -230,6 +284,18 @@ export class GameAudio {
     this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
     this.wind.gain.setTargetAtTime(heroine.y < -1240 ? 0.1 : 0.05, now, 0.5);
     if (game.isEnding) return;
+
+    if ((this.distantTimer -= dt) <= 0) {
+      this.distantTimer = 9 + Math.random() * 13;
+      const side = Math.random() < 0.5 ? -1 : 1;
+      this.distant[Math.floor(Math.random() * this.distant.length)](side * (0.5 + Math.random() * 0.5));
+    }
+    // In the dark she can hear her own breath.
+    if (isDark(heroine.x, heroine.y) && !heroine.holdingBreath && (this.breathTimer -= dt) <= 0) {
+      this.breathTimer = 2.9 - fear * 1.3;
+      this.noise({ length: 0.55, frequency: 1250, q: 1.1, volume: 0.02 + fear * 0.035 });
+      setTimeout(() => this.noise({ length: 0.7, frequency: 780, q: 1.1, volume: 0.018 + fear * 0.03 }), 900);
+    }
 
     if (fear > 0.05 && (this.heartbeatTimer -= dt) <= 0) {
       this.heartbeatTimer = 1.05 - fear * 0.6;

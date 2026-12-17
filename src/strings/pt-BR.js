@@ -30,6 +30,8 @@ export default {
   messages: {
     bus: 'Não desce do ônibus.',
     lights: 'Ele está apagando a cidade. Rua por rua.',
+    marks: 'Riscaram a parede toda. Só aparece com a luz. Quem fez isso?',
+    dark: 'Aqui não dá pra ver nada. Acendo, decoro o caminho, apago.',
     below: 'Olha para baixo. Devagar.',
     bait: 'Ele vem na luz. Usa isso.',
     cover: 'Ele não enxerga através do bonde. Nem eu.',
@@ -73,7 +75,7 @@ export default {
     loadError: 'Uma imagem não carregou. Recarregue a página.',
     soundOn: 'Ligar som',
     soundOff: 'Desligar som',
-    result(seconds, faints) {
+    result(seconds, faints, marks, totalMarks) {
       const minutes = Math.floor(seconds / 60);
       const rest = String(Math.floor(seconds % 60)).padStart(2, '0');
       const falls =
@@ -82,7 +84,7 @@ export default {
           : faints === 1
             ? 'Você caiu 1 vez.'
             : `Você caiu ${faints} vezes.`;
-      return `Tempo: ${minutes} min ${rest} s. ${falls}`;
+      return `Tempo: ${minutes} min ${rest} s. ${falls} Marcas encontradas: ${marks} de ${totalMarks}.`;
     },
   },
 };

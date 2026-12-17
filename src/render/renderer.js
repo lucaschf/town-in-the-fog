@@ -7,6 +7,7 @@ import {
   LEVEL_END,
   PANEL_X,
   floorAt,
+  isDark,
   isPit,
   level,
   line3Lamps,
@@ -25,6 +26,10 @@ const MOONLIGHT = [0.82, 1, 0.6];
 const LADDER_RUNGS = 6;
 const LADDER_WIDTH = 168;
 const FIRST_RUNG = 43.5;
+const WATCHER = [0.16, 0.2, 0.2];
+const EYES = rgb('#cfe0a8');
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CHALK = rgb('#c9fff0');
 const CABLE_LIGHT = rgb('#8f8062');
 /** Height of the pick-ups, in units. */
 const ITEM_SIZE = { fuse: 130, key: 145, note: 120 };
@@ -91,6 +96,7 @@ export class Renderer {
       : heroine.x * scale - width * 0.5 + heroine.vx * scale * 0.42 + heroine.facing * width * 0.04;
     const targetY = -heroine.cameraY * 0.9 * scale;
     if (cut) {
+      this.cutLight = true;
       camera.x = targetX;
       camera.y = targetY;
     }
@@ -133,12 +139,14 @@ export class Renderer {
     this.streetY = this.horizon + this.camera.y;
     this.gl.beginScene();
     this.drawBackground();
+    this.drawWatchers(game);
     this.drawStreet(game);
     this.drawSnuffers(game);
     this.drawHeroine(game);
     for (const prop of level.props) if (prop.inFront) this.art(prop.art, prop.x, prop.height, -prop.base);
     this.drawFog();
     this.drawLighting(dt, game);
+    this.drawCaught(game);
   }
 
   drawBackground() {
@@ -161,7 +169,7 @@ export class Renderer {
       opacity: 0.69,
     });
     if (bottom < height) this.rect(0, bottom - 1, width, height - bottom + 1, FOG);
-    this.rect(0, 0, width, height, rgb('#0e3834'), 0.36);
+    this.rect(0, 0, width, height, rgb('#06201f'), 0.5);
   }
 
   drawStreet(game) {
@@ -288,6 +296,37 @@ export class Renderer {
     });
   }
 
+  /** Drawn over the darkness, so they keep glowing for a moment after the light goes off. */
+  drawMarks(game) {
+    const { assets, gl, scale, time } = this;
+    level.marks.forEach(({ art, x, height, size }, i) => {
+      const glow = game.markGlow[i];
+      if (glow <= 0) return;
+      const texture = assets.art[art];
+      const width = (size * texture.width) / texture.height;
+      if (!this.isVisible(x - width / 2, width)) return;
+      const opacity = smoothstep(0, 1, glow) * (0.85 + 0.08 * sin(time * 3 + i));
+      gl.image(
+        texture,
+        this.screenX(x - width / 2),
+        this.screenY(-height - size / 2),
+        width * scale,
+        size * scale,
+        { opacity, tint: CHALK },
+      );
+    });
+  }
+
+  /** A faint glint on the red grips, so an unlit lamp can be found in the dark. */
+  drawLevers(opacity) {
+    if (opacity <= 0) return;
+    for (const lamp of level.lamps) {
+      if (!lamp.hasLever || lamp.lit || !this.isVisible(lamp.x - 200, 400)) continue;
+      const x = this.screenX(lamp.x - 60);
+      this.gl.spot(this.shapes.halo, x, this.screenY(-405), 60 * this.scale, rgb('#ff5a3c'), 0.4 * opacity);
+    }
+  }
+
   drawItem({ kind, x, height }) {
     if (!this.isVisible(x - 100, 200)) return;
     const { gl, scale } = this;
@@ -331,6 +370,66 @@ export class Renderer {
       width: texture.width * size,
       height: texture.height * size,
     };
+  }
+
+  /** Screen box of a figure that stands and stares. */
+  placeWatcher({ x, height }) {
+    const texture = this.assets.snuffer.stare;
+    const size = SNUFFER_SCALE * 0.86 * this.scale;
+    const left = this.screenX(x) - texture.width * snufferFrames.stare.anchor * size;
+    return { texture, size, left, top: this.screenY(-height) - texture.height * size };
+  }
+
+  drawWatchers(game) {
+    level.watchers.forEach((watcher, i) => {
+      const { opacity } = game.watchers[i];
+      if (opacity <= 0 || !this.isVisible(watcher.x - 300, 600)) return;
+      const { texture, size, left, top } = this.placeWatcher(watcher);
+      this.gl.image(texture, left, top, texture.width * size, texture.height * size, {
+        tint: WATCHER,
+        opacity: opacity * 0.95,
+      });
+    });
+  }
+
+  drawWatcherEyes(game) {
+    const { gl, scale, shapes } = this;
+    level.watchers.forEach((watcher, i) => {
+      const { opacity } = game.watchers[i];
+      if (opacity <= 0 || !this.isVisible(watcher.x - 300, 600)) return;
+      const { size, left, top } = this.placeWatcher(watcher);
+      for (const [eyeX, eyeY] of snufferFrames.stare.eyes) {
+        gl.spot(shapes.halo, left + eyeX * size, top + eyeY * size, 34 * scale, EYES, 0.35 * opacity);
+        gl.spot(shapes.disc, left + eyeX * size, top + eyeY * size, 5 * scale, EYES, opacity);
+      }
+    });
+  }
+
+  /** His face fills the screen for a moment when he catches her. */
+  drawCaught({ heroine }) {
+    const t = heroine.actionTime;
+    if (!heroine.isFainted || heroine.faintCause !== 'caught' || t > 0.75) return;
+    const { gl, height, time, width } = this;
+    const texture = this.assets.art['snuffer-face'];
+    const opacity = smoothstep(0, 0.05, t) * (1 - smoothstep(0.5, 0.75, t));
+    const zoom = 1.04 + (REDUCED_MOTION ? 0 : 0.4 * smoothstep(0, 0.6, t));
+    const size = max(width / texture.width, height / texture.height) * zoom;
+    const shake = REDUCED_MOTION ? 0 : 14 * this.scale * (1 - t);
+    const w = texture.width * size;
+    const h = texture.height * size;
+    const x = (width - w) / 2 + shake * sin(time * 61);
+    const y = (height - h) * 0.3 + shake * sin(time * 47);
+    this.rect(0, 0, width, height, BLACK, opacity);
+    gl.image(texture, x, y, w, h, { opacity });
+  }
+
+  /** The phone falters when he is near. 1 is full light. */
+  phonePower(game) {
+    const fear = clamp(1 - game.threatDistance / 1900, 0, 1);
+    if (REDUCED_MOTION || fear <= 0 || game.isEnding) return 1;
+    const wave = sin(this.time * 7.3) * sin(this.time * 3.1 + 1);
+    const limit = 0.75 - fear * 0.45;
+    return 1 - 0.85 * smoothstep(limit, limit + 0.1, wave);
   }
 
   drawSnuffers(game) {
@@ -462,11 +561,24 @@ export class Renderer {
   drawLighting(dt, game) {
     const { gl, scale, shapes, time } = this;
     const { heroine } = game;
-    const target = heroine.y < -1200 ? 0.28 : game.chaser ? 0.36 : heroine.x < 6000 ? 0.38 : 0.5;
-    this.ambient += (target - this.ambient) * (1 - exp(-dt * 2));
+    const dark = isDark(heroine.x, heroine.y);
+    const target = dark
+      ? 0.94
+      : heroine.y < -1200
+        ? 0.42
+        : game.chaser
+          ? 0.5
+          : heroine.x < 6000
+            ? 0.52
+            : 0.64;
+    this.ambient += (target - this.ambient) * (this.cutLight ? 1 : 1 - exp(-dt * 2));
+    this.cutLight = false;
+    // 0 in the open street, 1 in a dark zone. Without the phone she only sees what is next to her.
+    const blindness = clamp((this.ambient - 0.66) / 0.28, 0, 1);
 
     const tip = game.lightOn && !heroine.action && heroine.mode !== 'crouch' ? this.phoneTip(heroine) : null;
     const facing = heroine.drawFacing;
+    const power = this.phonePower(game);
     const litLamps = level.lamps.filter((lamp) => lamp.lit && this.isVisible(lamp.x - 1300, 3200));
 
     gl.withDarkness(this.ambient, () => {
@@ -474,18 +586,20 @@ export class Renderer {
         shapes.light,
         this.screenX(heroine.x),
         this.screenY(heroine.y - 330),
-        900 * scale,
+        (900 - 420 * blindness) * scale,
         undefined,
-        0.8,
+        0.8 - 0.2 * blindness,
       );
       for (const lamp of litLamps) {
-        const flicker = 0.92 + 0.08 * sin(time * 13 + lamp.x) * sin(time * 5.1);
+        const nearby = game.snuffers.some((s) => Math.abs(s.x - lamp.x) < 1600);
+        const depth = nearby && !REDUCED_MOTION ? 0.3 : 0.08;
+        const flicker = 1 - depth + depth * sin(time * 7 + lamp.x) * sin(time * 2.9);
         const x = this.screenX(lamp.x + LANTERN.x);
         gl.spot(shapes.light, x, this.screenY(-700), 1450 * scale, undefined, 0.95 * flicker);
       }
       if (tip) {
-        this.drawBeam(tip, facing, 2500 * scale, 1);
-        gl.spot(shapes.light, tip.x, tip.y, 330 * scale, undefined, 0.6);
+        this.drawBeam(tip, facing, 2500 * scale, power);
+        gl.spot(shapes.light, tip.x, tip.y, 330 * scale, undefined, 0.6 * power);
       }
     });
 
@@ -495,14 +609,17 @@ export class Renderer {
       gl.spot(shapes.halo, x, this.screenY(LANTERN.y), 720 * scale, rgb('#8f9a3a'), 0.5);
     }
     if (tip) {
-      gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7);
-      this.drawBeam(tip, facing, 2100 * scale, 0.16, rgb('#a8ffe8'));
+      gl.spot(shapes.halo, tip.x, tip.y, 85 * scale, rgb('#c8fff6'), 0.7 * power);
+      this.drawBeam(tip, facing, 2100 * scale, 0.16 * power, rgb('#a8ffe8'));
     }
     this.drawLine3Lights(game);
+    this.drawMarks(game);
+    this.drawWatcherEyes(game);
+    this.drawLevers(blindness);
     this.drawSnufferEyes(game);
     gl.blendNormal();
 
-    gl.image(shapes.vignette, 0, 0, this.width, this.height, { tint: BLACK, opacity: 0.8 });
+    gl.image(shapes.vignette, 0, 0, this.width, this.height, { tint: BLACK, opacity: 0.95 });
     if (game.threatDistance < 1100 && !game.isEnding) {
       const pulse = 0.28 * (1 - game.threatDistance / 1100) * (0.7 + 0.3 * sin(time * 9));
       this.rect(0, 0, this.width, this.height, [0.12, 0.016, 0.04], pulse);

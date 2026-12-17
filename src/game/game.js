@@ -45,6 +45,10 @@ export const items = [
   { kind: 'note', x: YARD + 6150, height: 420, isVisible: (flags) => !flags.readLetter },
 ];
 
+/** How far the phone light reaches a mark, and how long the chalk keeps glowing afterwards. */
+const MARK_REACH = 1700;
+const MARK_GLOW_TIME = 2.6;
+
 /**
  * Level state and story script. It knows nothing about drawing, sound or the DOM:
  * it receives input through `step` and reports what happened through `events`.
@@ -97,6 +101,12 @@ export class Game {
       if (flags.snufferArrived && lamp.x > 9000 && lamp.x < 13000) lamp.lit = false;
       lamp.justLit = false;
     }
+
+    /** Brightness of each chalk mark, 0 to 1. */
+    this.markGlow = level.marks.map(() => 0);
+
+    /** Visibility of each watcher. `gone` ones are fading out. */
+    this.watchers = level.watchers.map(({ x }) => ({ gone: x < checkpoint.x, opacity: 1 }));
 
     this.snuffers = [];
     if (flags.snufferArrived)
@@ -249,6 +259,46 @@ export class Game {
     this.emit('gate');
   }
 
+  /** Whether the phone light falls on a point. `height` is measured from the street. */
+  isInBeam(x, height) {
+    const { heroine, lightOn } = this;
+    if (!lightOn || heroine.action || heroine.mode === 'crouch') return false;
+    const ahead = (x - heroine.x) * heroine.drawFacing;
+    const above = Math.abs(height + heroine.y - 430);
+    return ahead > 40 && ahead < MARK_REACH && above < 200 + ahead * 0.35;
+  }
+
+  get marksFound() {
+    return Object.keys(this.flags.marks ?? {}).length;
+  }
+
+  stepMarks(dt) {
+    level.marks.forEach((mark, i) => {
+      const lit = this.isInBeam(mark.x, mark.height);
+      const glow = this.markGlow[i] + (lit ? dt / 0.35 : -dt / MARK_GLOW_TIME);
+      this.markGlow[i] = min(1, max(0, glow));
+      if (glow < 1 || this.flags.marks?.[i]) return;
+      this.flags.marks = { ...this.flags.marks, [i]: true };
+      this.emit('mark', { x: mark.x });
+      this.message('marks');
+    });
+  }
+
+  stepWatchers(dt) {
+    const { heroine } = this;
+    level.watchers.forEach(({ x, height }, i) => {
+      const watcher = this.watchers[i];
+      if (watcher.gone) {
+        watcher.opacity = max(0, watcher.opacity - dt * 5);
+        return;
+      }
+      const isClose = abs(heroine.x - x) < 520 && abs(heroine.y + height) < 700;
+      if (!isClose && !this.isInBeam(x, height + 500)) return;
+      watcher.gone = true;
+      this.emit('watcher', { x });
+    });
+  }
+
   stepInteraction(dt, use) {
     const { heroine } = this;
     const available = !heroine.action && heroine.grounded && !this.isEnding;
@@ -308,6 +358,8 @@ export class Game {
 
     if (flags.gate3Open) this.gate3 = min(1, this.gate3 + dt / 1.8);
 
+    this.stepMarks(dt);
+    this.stepWatchers(dt);
     this.runScript();
     this.stepSnuffers(dt);
   }
@@ -329,6 +381,7 @@ export class Game {
       this.setCheckpoint(Stage.MARKET, 15050);
       this.message('bait');
     }
+    if (checkpoint.stage === Stage.MARKET && x > 15900) this.message('dark');
     if (flags.gate2Open && x > GATE_2 + 300 && checkpoint.stage < Stage.YARD) {
       this.setCheckpoint(Stage.YARD, GATE_2 + 350);
       this.addYardSnuffers();
