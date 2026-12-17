@@ -7,7 +7,12 @@ const { exp, sin } = Math;
 
 const WHITEOUT = rgb('#8fb0b8');
 /** Where the windows are in each room, and how wide: fractions of its width. */
-const WINDOWS = { 'room-hall': [0.302, 0.703], 'room-dining': [0.16], 'room-library': [0.5] };
+const WINDOWS = {
+  'room-hall': [0.302, 0.703],
+  'room-dining': [0.16],
+  'room-library': [0.5],
+  'room-lab': [0.302, 0.695],
+};
 /** Where the candles are on a rack: [x, height]. */
 const FLAMES = [
   [-105, 478],
@@ -118,6 +123,7 @@ export class Lighting {
           0.95 * flicker * lamp.power,
         );
       }
+      if (game.level.basins) this.view.flood.openLights(game);
       for (const snuffer of game.snuffers) {
         const bell = this.view.figures.litBell(snuffer);
         if (bell) gl.spot(shapes.light, bell.x, bell.y, 620 * scale, undefined, 0.9 * snuffer.glow);
@@ -190,6 +196,7 @@ export class Lighting {
     this.view.figures.drawWatcherEyes(game);
     gl.blendAdd();
     this.view.figures.drawSounds(game);
+    if (game.level.basins) this.view.flood.drawGlow(game);
     this.view.ambience.drawFireflies();
     const lights = litLamps.map((lamp) => [
       this.view.screenX(lamp.x + LANTERN.x),

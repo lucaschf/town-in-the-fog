@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHEETS = ROOT / "art/environment"
 ART = ROOT / "public/art"
 SNUFFER = ROOT / "public/sprites/snuffer"
+ATTENDANT = ROOT / "public/sprites/attendant"
 HOUSEKEEPER = ROOT / "public/sprites/housekeeper"
 MOURNER = ROOT / "public/sprites/mourner"
 PAPERS = ROOT / "public/art/papers"
@@ -52,6 +53,16 @@ VILLAGE_PROPS = [
     *["sled", "snowman", "snow-fence", None, "ice-floe"],
 ]
 VILLAGE_PROPS_2 = ["lab-door", "boardwalk", "avalanche", "trail-post"]
+
+LAB_PROPS = [
+    *["lab-locker", "lab-rack", "lab-valve", "lab-switch"],
+    *["lab-desk", "gurney", "lab-counter", "lab-raft"],
+]
+LAB_PROPS_2 = [
+    *["lab-gate", "specimen", "lab-column", "lab-cable"],
+    *["control-desk", "cabinets", "lab-cart", "flask-crate"],
+]
+LAB_PROPS_3 = ["flood-wave", "lab-sill", "lab-clump-0", "lab-clump-1", "lab-clump-2"]
 
 # Details for the foot of things. Their names start with the place they belong to.
 CLUMPS_1 = [f"town-clump-{i}" for i in range(4)] + [f"graves-clump-{i}" for i in range(4)]
@@ -219,6 +230,14 @@ def cut_papers():
         cut_objects(f"paper-{name}", [name], PAPERS)
 
 
+def cut_lab_details():
+    """Two small things that were drawn as a part of something bigger."""
+    crate = np.array(Image.open(ART / "flask-crate.webp").convert("RGBA"))
+    save(ART, "flask", crate[:133, 184:252])
+    stare = np.array(Image.open(ATTENDANT / "stare.webp").convert("RGBA"))
+    save(ART, "badge", stare[214:284, 166:211])
+
+
 def match_color(name, reference):
     """Gives a drawing the average colour of another one, for sheets that came out in another tone."""
     read = lambda n: cv2.cvtColor(np.array(Image.open(MOURNER / f"{n}.webp").convert("RGBA"))[..., :3], cv2.COLOR_RGB2LAB)
@@ -315,6 +334,20 @@ def main():
     cut_face("postman-face")
     Image.fromarray(read_rgb("snow-sky")).save(ART / "snow-sky.webp", quality=90, method=5)
     Image.fromarray(read_rgb("sky")).save(ART / "sky.webp", quality=90, method=5)
+
+    cut_objects("lab-props", LAB_PROPS, rows=2)
+    cut_objects("lab-props-2", LAB_PROPS_2, rows=2)
+    cut_objects("lab-props-3", LAB_PROPS_3, rows=2)
+    cut_ground("lab-floor")
+    cut_lab_details()
+    cut_face("attendant-face")
+    for ending in ("ending-dawn", "ending-coat"):
+        cut_face(ending)
+    for room in ("room-lab", "room-ward", "room-pumps"):
+        cut_face(room)
+    cut_objects("attendant", ["stand", "listen", "stare", "shock"], ATTENDANT)
+    cut_objects("attendant-walk", [f"walk-{i}" for i in range(4)], ATTENDANT)
+    cut_objects("attendant-run", [f"run-{i}" for i in range(4)], ATTENDANT, rows=2)
 
     cut_objects("snuffer-1", [None, None, "snuff", None], SNUFFER)
     cut_objects("snuffer-2", [None, None, "search", "stare"], SNUFFER)

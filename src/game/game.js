@@ -162,6 +162,11 @@ export class Game {
     return false;
   }
 
+  /** Which way she walks by herself when the level ends. */
+  get endingWalk() {
+    return 1;
+  }
+
   /** How dark the open air is, from 0 to 1. */
   get nightDepth() {
     return 0.6;
@@ -322,7 +327,7 @@ export class Game {
     let heroineInput = input;
     if (this.isEnding) {
       this.endingTime += dt;
-      heroineInput = { dir: this.endingTime < 1.6 ? 1 : 0 };
+      heroineInput = { dir: this.endingTime < 1.6 ? this.endingWalk : 0 };
     }
     if (!heroine.action) this.scareTimer = max(0, this.scareTimer - dt);
     heroine.step(dt, heroineInput);

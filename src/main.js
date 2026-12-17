@@ -5,6 +5,7 @@ import './menu.css';
 import { GameAudio } from './audio/audio.js';
 import { Cemetery } from './game/cemetery/cemetery.js';
 import { clamp } from './game/math.js';
+import { Laboratory } from './game/laboratory/laboratory.js';
 import { Mansion } from './game/mansion/mansion.js';
 import { Town } from './game/town/town.js';
 import { Village } from './game/village/village.js';
@@ -37,7 +38,7 @@ let cutCamera = true;
 let showCollision = false;
 
 /** In the order they are played. */
-const LEVELS = { town: Town, cemetery: Cemetery, mansion: Mansion, village: Village };
+const LEVELS = { town: Town, cemetery: Cemetery, mansion: Mansion, village: Village, laboratory: Laboratory };
 const levelNames = Object.keys(LEVELS);
 let levelName = levelNames[0];
 let game = new LEVELS[levelName]();
@@ -111,8 +112,14 @@ function showEnding() {
   controls.enabled = false;
   const next = levelNames[levelNames.indexOf(levelName) + 1];
   find('#next').hidden = !next;
-  find('#ending h1').textContent = strings.endings[levelName].title;
-  find('#ending-text').textContent = strings.endings[levelName].body;
+  const ending = game.ending === 'coat' ? 'laboratoryCoat' : levelName;
+  find('#ending h1').textContent = strings.endings[ending].title;
+  find('#ending-text').textContent = strings.endings[ending].body;
+  // Whole address, because in a style a short one starts from the folder of the style sheet.
+  const address = new URL(`${import.meta.env.BASE_URL}art/ending-${game.ending}.webp`, document.baseURI);
+  const picture = game.ending ? `url(${address})` : '';
+  find('#ending').style.setProperty('--picture', picture || 'none');
+  find('#again').textContent = game.keepsCheckpoint ? strings.ui.backToChoice : strings.ui.again;
   find('#result').textContent = strings.ui.result(
     game.time,
     game.faints,
@@ -131,7 +138,7 @@ function handleEvent({ name, data }) {
   if (name === 'message') hud.showMessage(data);
   else if (name === 'hint') hud.showHint(data);
   else if (name === 'checkpoint') writeSave(levelName, game.save());
-  else if (name === 'ending') writeSave(levelName, null);
+  else if (name === 'ending' && !game.keepsCheckpoint) writeSave(levelName, null);
   else if (name === 'respawn') {
     cutCamera = true;
     for (const snuffer of game.snuffers) snuffer.opacity = 1;
@@ -195,7 +202,9 @@ for (const button of document.querySelectorAll('[data-continue]')) {
 }
 showContinues();
 find('#to-title').addEventListener('click', showTitle);
-find('#again').addEventListener('click', () => play());
+find('#again').addEventListener('click', () =>
+  play(levelName, game.keepsCheckpoint ? loadSave(levelName) : null),
+);
 find('#next').addEventListener('click', () => play(levelNames[levelNames.indexOf(levelName) + 1]));
 find('#note').addEventListener('click', () => (game.openNote = null));
 find('#open-menu').addEventListener('click', () => menu.open(true));

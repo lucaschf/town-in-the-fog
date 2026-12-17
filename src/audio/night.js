@@ -66,6 +66,7 @@ export class Night {
     graves: ['owl', 'owl', 'raven', 'sobbing', 'toll', 'branch', 'wolf'],
     house: ['musicBox', 'steps', 'lullaby', 'door', 'piano', 'sobbing'],
     mountain: ['wolf', 'pack', 'iceGroan', 'owl', 'letterBell', 'rumble'],
+    laboratory: ['iceGroan', 'steps', 'door', 'sobbing', 'lullaby', 'rumble', 'sign'],
   };
 
   // ------------------------------------------------------------------ building blocks

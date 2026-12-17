@@ -10,7 +10,7 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 
 She answered an ad for a night shift at the laboratory and got off the last bus at the last stop, at 23:47. To get there she has to cross the whole town on foot.
 
-Every creature is somebody who used to work for the town and was dismissed, or whom nobody told it was over: the lamplighter, the women paid to weep, the housekeeper, the postman. None of them stopped coming to work. The letter she delivers to herself in level 4 is from the laboratory, whose door is already open. The open question for level 5 is what happens to somebody who takes this job.
+Every creature is somebody who used to work for the town and was dismissed, or whom nobody told it was over: the lamplighter, the women paid to weep, the housekeeper, the postman. None of them stopped coming to work. The letter she delivers to herself in level 4 is from the laboratory, whose door is already open. In level 5 she meets the man who had her shift until that night. He does not want to hurt her, he wants to go home, and for that somebody has to take his coat. She can take it, and the town stays as it was, with one more name among its staff. Or she can cut the power: without electric light the old jobs are over for everybody, and the first bus takes her home.
 
 The web page in `site/` tells this story, so keep both in step.
 
@@ -22,11 +22,11 @@ The web page in `site/` tells this story, so keep both in step.
 | 2   | Cemetery and swamp                | Playable |
 | 3   | Mansion (A mansão)                | Playable |
 | 4   | Village in the blizzard (A vila)  | Playable |
-| 5   | Flooded laboratory                | Planned  |
+| 5   | Flooded laboratory                | Playable |
 
-Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, but the same mechanic stretched for longer stops being scary. The creature and the rule of level 5 are still open.
+Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, but the same mechanic stretched for longer stops being scary.
 
-**Places.** Each level has its own colour, echo, footsteps and small sounds: gutters and drizzle in the town, crickets, frogs and an owl in the cemetery, ticking clocks and steps on the floor above in the mansion, wind and cracking pines on the mountain. Two or three times a minute something is heard far away, just under the wind (`src/audio/night.js`): an owl, wolves, a raven and somebody crying in the cemetery, a music box and steps in the mansion, a dog and a siren in the town, wolves and groaning ice on the mountain. They are harmless too, and keep quiet while a creature is near, so they never hide its sounds. Figures stand behind lit windows and portraits follow her with their eyes. They are harmless, and gone when she comes close.
+**Places.** Each level has its own colour, echo, footsteps and small sounds: gutters and drizzle in the town, crickets, frogs and an owl in the cemetery, ticking clocks and steps on the floor above in the mansion, wind and cracking pines on the mountain, drops and groaning pipes in the laboratory. Two or three times a minute something is heard far away, just under the wind (`src/audio/night.js`): an owl, wolves, a raven and somebody crying in the cemetery, a music box and steps in the mansion, a dog and a siren in the town, wolves and groaning ice on the mountain, a door and steps in the laboratory. They are harmless too, and keep quiet while a creature is near, so they never hide its sounds. Figures stand behind lit windows and portraits follow her with their eyes. They are harmless, and gone when she comes close.
 
 ## Level 1
 
@@ -125,7 +125,31 @@ Route:
 
 Patrols turn at least 900 units away from a shed. A test checks it.
 
-**Music and crickets.** Each level has slow, original music far behind everything else (`src/audio/music.js`): an untuned piano in the town, a cello in the cemetery, a celesta waltz in the mansion and glasses on the mountain. It fades as a creature comes near and rests after each time through. Crickets (`src/audio/crickets.js`) sing in the town and the cemetery, faintly in the mansion, and go silent when a creature is near, so the silence is a warning.
+## Level 5
+
+**Creature: the night attendant (o Plantonista).** He had the job before her. The water took his eyes, and now he feels through it: every step in the water reaches him as a wave. Rings on the water show how far each one goes.
+
+- walking makes small waves, running and jumping make big ones. Standing still makes none, unless he walks into her
+- he never leaves the water. On a desk, a gurney or a sill she is safe even next to him
+- a faint wave makes him check, a clear one makes him run. He always listens first, as the housekeeper does
+- flasks break far away and call him there
+- a loose cable puts a current in the water for 1.2 s in every 7, and sparks for 1.2 s before. It stops him for 6.5 s, and it stops her for good. He waits for it on his round, but not when he is after her
+- a cabinet does the same when she pulls its switch. Its sill keeps her dry
+- the wheels are rusted and shake the water all the time, so each one brings him. An empty basin takes him down the drain
+
+Route:
+
+1. **The reception.** Rules of the shift, the time clock with twelve cards, the first water.
+2. **The corridor.** Desks, lockers, flasks and the first wheel.
+3. **The ward.** Dark, with loose cables. The badge is on a gurney at the far end.
+4. **The pumps.** Three wheels and two cabinets. He has to be stopped to get each one open.
+5. **The tank.** Too deep to walk. The wheel on the racks fills it, and she crosses on the rafts while he swims below.
+6. **The control room.** No danger. The coat waits on the chair, and the breaker is behind him.
+7. **The flood.** Only after the power is cut. Run to the last door, which he holds open.
+
+Both endings have a picture and their own words. After the coat the player can go back to the choice.
+
+**Music and crickets.** Each level has slow, original music far behind everything else (`src/audio/music.js`): an untuned piano in the town, a cello in the cemetery, a celesta waltz in the mansion glasses on the mountain and the cello again, lower, in the laboratory. It fades as a creature comes near and rests after each time through. Crickets (`src/audio/crickets.js`) sing in the town and the cemetery, faintly in the mansion, and go silent when a creature is near, so the silence is a warning.
 
 ## Menu
 
@@ -137,7 +161,7 @@ When she faints she comes back at the last checkpoint. Creatures wait there unti
 
 ## Status
 
-Done: every animation, levels 1 to 4 from start to end, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
+Done: every animation, all five levels from start to end, both endings, checkpoints and saved game, sound, touch buttons, collisions traced from the art.
 
 Not checked yet:
 
@@ -146,9 +170,8 @@ Not checked yet:
 
 ## Next
 
-Waiting for a playtest: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2, 3 and 4.
+Waiting for a playtest: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2 to 5.
 
 1. Adjust the levels to the playtest.
 2. Refine the ledge climb and the crouch transition.
-3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2 3:20 in level 3 and 6:30 in level 4.
-4. Start level 5, the flooded laboratory. The letter of level 4 says she was expected there.
+3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2, 3:20 in level 3, 6:30 in level 4 and 6:10 in level 5.

@@ -321,21 +321,11 @@ a {
   box-shadow: 0 0 26px 4px #dcf58a88;
 }
 
-.line .closed::after {
-  border-color: #3f6253;
-  background: var(--night);
-  box-shadow: none;
-}
-
 .line img {
   display: block;
   width: 100%;
   height: auto;
   border-radius: 3px;
-}
-
-.line .closed img {
-  filter: brightness(0.55);
 }
 
 .line li p {
@@ -371,10 +361,6 @@ a {
   background: var(--paper);
   color: var(--type);
   box-shadow: 0 16px 40px #0007;
-}
-
-.files article:nth-child(5) {
-  grid-column: 2 / span 4;
 }
 
 .photo {

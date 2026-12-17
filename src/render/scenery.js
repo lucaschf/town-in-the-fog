@@ -9,6 +9,9 @@ const INDOORS = rgb('#03100f');
 /** The ladder art holds six rungs. The first rung of every ladder is at this height. */
 /** Things that block nothing are a bit darker than the ones that do, so the way ahead stays easy to read. */
 const BACKDROP = [0.62, 0.7, 0.68];
+/** Columns belong to the wall, so they are as quiet as it is. */
+const COLUMNS = { column: BACKDROP, 'lab-column': [0.42, 0.5, 0.5] };
+const UPPER_FLOOR = [0.72, 0.76, 0.76];
 const LADDER_RUNGS = 6;
 const LADDER_WIDTH = 168;
 const FIRST_RUNG = 43.5;
@@ -17,7 +20,7 @@ const WATER_LIGHT = rgb('#7fb6a0');
 const CHALK = rgb('#c9fff0');
 const CABLE_LIGHT = rgb('#8f8062');
 /** Height of the pick-ups, in units. */
-const ITEM_SIZE = { crank: 120, fuse: 130, key: 145, note: 120 };
+const ITEM_SIZE = { badge: 120, crank: 120, fuse: 130, key: 145, note: 120 };
 const GATE_HEIGHT = 1000;
 const CABLE_HEIGHT = 1060;
 /** Same number for the same input, from 0 to 1. */
@@ -105,7 +108,7 @@ export class Scenery {
         this.view.screenY(-b.height),
         b.width * scale,
         b.height * scale,
-        { tint: b.art === 'column' ? BACKDROP : undefined },
+        { tint: COLUMNS[b.art] },
       );
       // Damp and shade gather at the foot of the walls.
       gl.image(
@@ -124,6 +127,16 @@ export class Scenery {
     if (this.view.level.scenery.isIndoors) {
       const ceiling = this.view.screenY(-this.view.level.buildings[0].height);
       if (ceiling > 0) this.view.rect(0, 0, this.view.width, ceiling + 1, INDOORS);
+      for (const { art, x, width, height } of this.view.level.upperFloors ?? [])
+        if (ceiling > 0 && this.view.isVisible(x, width))
+          gl.image(
+            assets.art[art],
+            this.view.screenX(x),
+            this.view.screenY(-2 * height + 120),
+            width * scale,
+            (height - 119) * scale,
+            { tint: COLUMNS[art] ?? UPPER_FLOOR },
+          );
     }
     this.drawGround();
     this.drawFloorCovers();
@@ -135,6 +148,7 @@ export class Scenery {
       }
     gl.startFront();
     this.drawPropShadows();
+    this.view.flood.drawIslands();
     for (const ladder of this.view.level.ladders) this.drawLadder(ladder);
     for (const prop of this.view.level.props)
       if (!prop.inFront && !prop.isBoard)
@@ -148,9 +162,12 @@ export class Scenery {
           prop.isBackdrop ? DEPTH.backdrop : DEPTH.prop,
         );
     this.drawClumps(false);
+    this.view.flood.drawDoorway(game);
     for (const gate of game.gates) this.drawGate(gate.x, gate.open);
     if (this.view.level.cable) this.drawCable(this.view.level.cable);
     if (game.coffins) this.drawCoffins(game);
+    if (game.rafts) this.view.flood.drawRafts(game);
+    if (game.flying) this.view.flood.drawFlasks(game);
     for (const winch of game.winches ?? []) this.drawCrank(winch);
     for (const item of game.items) this.drawItem(item);
     for (const lamp of this.view.level.lamps)

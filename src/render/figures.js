@@ -1,7 +1,14 @@
 import { isPit } from '../game/level.js';
 import { CLOCK_PERIOD } from '../game/mansion/mansion.js';
 import { smoothstep } from '../game/math.js';
-import { heroineFrames, housekeeperFrames, mournerFrames, postmanFrames, snufferFrames } from './assets.js';
+import {
+  attendantFrames,
+  heroineFrames,
+  housekeeperFrames,
+  mournerFrames,
+  postmanFrames,
+  snufferFrames,
+} from './assets.js';
 import { rgb } from './gl.js';
 import { BLACK, DEPTH, REDUCED_MOTION } from './look.js';
 
@@ -12,6 +19,7 @@ const EYES = rgb('#cfe0a8');
 /** Units per pixel of the mourner art. */
 const MOURNER_SCALE = 0.95;
 const HOUSEKEEPER_SCALE = 0.82;
+const ATTENDANT_SCALE = 0.95;
 const POSTMAN_SCALE = 0.84;
 const SOUND = rgb('#9fe8dc');
 const CHIME = rgb('#d8b45a');
@@ -143,6 +151,18 @@ export class Figures {
     this.drawFigures(housekeepers, housekeeper, housekeeperFrames, HOUSEKEEPER_SCALE, { sway: 0.008 });
   }
 
+  /** Pixels on the screen for each pixel of his drawing. */
+  attendantSize(frame) {
+    return ATTENDANT_SCALE * attendantFrames[frame].scale * this.view.scale;
+  }
+
+  drawAttendants({ attendants = [], waiters = [] }) {
+    const { attendant } = this.view.assets;
+    this.drawFigures([...attendants, ...waiters], attendant, attendantFrames, ATTENDANT_SCALE, {
+      sway: 0.01,
+    });
+  }
+
   drawPostmen({ postmen = [] }) {
     this.drawFigures(postmen, this.view.assets.postman, postmanFrames, POSTMAN_SCALE, {
       sink: 12,
@@ -152,7 +172,7 @@ export class Figures {
 
   /** Creatures that stand on the ground. `sink` is how deep their feet go into it. */
   drawFigures(figures, textures, frames, unit, { sink = 6, sway = 0, shadow = 150 }) {
-    for (const { frame, x: figureX, dir, lift = 0 } of figures) {
+    for (const { frame, x: figureX, dir, lift = 0, opacity = 1 } of figures) {
       const texture = textures[frame];
       const { anchor, scale = 1 } = frames[frame];
       const size = unit * scale * this.view.scale;
@@ -169,6 +189,7 @@ export class Figures {
         dir,
         {
           sway,
+          opacity,
           isGrounded: lift < 5,
         },
       );
@@ -310,7 +331,7 @@ export class Figures {
 
   /** Rings on the floor: how far each of her sounds goes, and the clocks and records that cover them. */
   drawSounds(game) {
-    if (!game.noises) return;
+    if (!game.noises || !game.recordTime) return;
     const { gl, scale, shapes, time } = this.view;
     const draw = (x, y, radius, tint, opacity) => {
       if (opacity <= 0.01) return;

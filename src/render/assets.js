@@ -1,3 +1,4 @@
+import attendantFrames from './attendant-frames.json';
 import heroineFrames from './heroine-frames.json';
 import housekeeperFrames from './housekeeper-frames.json';
 import mournerFrames from './mourner-frames.json';
@@ -5,6 +6,34 @@ import postmanFrames from './postman-frames.json';
 import snufferFrames from './snuffer-frames.json';
 
 const ART = [
+  'attendant-face',
+  'badge',
+  'cabinets',
+  'control-desk',
+  'flask',
+  'flask-crate',
+  'flood-wave',
+  'gurney',
+  'lab-cable',
+  'lab-cart',
+  'lab-clump-0',
+  'lab-clump-1',
+  'lab-clump-2',
+  'lab-column',
+  'lab-counter',
+  'lab-desk',
+  'lab-floor',
+  'lab-gate',
+  'lab-locker',
+  'lab-rack',
+  'lab-raft',
+  'lab-sill',
+  'lab-switch',
+  'lab-valve',
+  'room-lab',
+  'room-pumps',
+  'room-ward',
+  'specimen',
   'graves-clump-0',
   'graves-clump-1',
   'graves-clump-2',
@@ -158,6 +187,7 @@ const TILED = new Set([
   'boardwalk',
   'snow-far',
   'snow-ground',
+  'lab-floor',
 ]);
 
 const base = import.meta.env.BASE_URL;
@@ -172,9 +202,22 @@ const loadImage = (url) =>
 
 /** Loads every image and uploads it to the GPU, so nothing stalls during play. */
 export async function loadAssets(gl, onProgress) {
-  const assets = { art: {}, heroine: {}, housekeeper: {}, mourner: {}, postman: {}, snuffer: {} };
+  const assets = {
+    art: {},
+    attendant: {},
+    heroine: {},
+    housekeeper: {},
+    mourner: {},
+    postman: {},
+    snuffer: {},
+  };
   const jobs = [
     ...ART.map((name) => ['art', name, `${base}art/${name}.webp`]),
+    ...Object.keys(attendantFrames).map((name) => [
+      'attendant',
+      name,
+      `${base}sprites/attendant/${name}.webp`,
+    ]),
     ...Object.keys(heroineFrames).map((name) => ['heroine', name, `${base}sprites/heroine/${name}.webp`]),
     ...Object.keys(housekeeperFrames).map((name) => [
       'housekeeper',
@@ -197,4 +240,4 @@ export async function loadAssets(gl, onProgress) {
   return assets;
 }
 
-export { heroineFrames, housekeeperFrames, mournerFrames, postmanFrames, snufferFrames };
+export { attendantFrames, heroineFrames, housekeeperFrames, mournerFrames, postmanFrames, snufferFrames };

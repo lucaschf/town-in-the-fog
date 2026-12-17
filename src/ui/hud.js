@@ -16,6 +16,10 @@ const PAPERS = {
   line3: 'order',
   maid: 'burnt',
   child: 'child',
+  shift: 'typed',
+  memo: 'typed',
+  cards: 'order',
+  log: 'notebook',
 };
 /** Two of them share the sheet of another. */
 const SAME_SHEET = { typed: 'letter', order: 'notice' };

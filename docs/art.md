@@ -47,7 +47,7 @@ The ladder faces the viewer, so she climbs it seen from behind. The side-view ri
 
 ## Creatures
 
-The Snuffer, the mourners, the housekeeper and the postman have a four-frame walk and a four-frame run, one sheet for each: `snuffer-glide`, `snuffer-rush`, `mourner-walk`, `mourner-run`, `housekeeper-walk`, `housekeeper-run`, `postman-walk`, `postman-run`. The Snuffer has three more drawings for putting out a lamp, in `snuffer-gesture`. `bell` is where his bell is in a frame, and `BELL_REACH` in `snuffer.js` how far it is from him when it covers a lantern. `anchor` in their frames file is the middle of the body, and `scale` makes up for sheets drawn smaller than the others. Ask for crouched or running figures in two rows of two, or they come out too small.
+The Snuffer, the mourners, the housekeeper, the postman and the night attendant have a four-frame walk and a four-frame run, one sheet for each: `snuffer-glide`, `snuffer-rush`, `mourner-walk`, `mourner-run`, `housekeeper-walk`, `housekeeper-run`, `postman-walk`, `postman-run`, `attendant-walk`, `attendant-run`. The Snuffer has three more drawings for putting out a lamp, in `snuffer-gesture`. `bell` is where his bell is in a frame, and `BELL_REACH` in `snuffer.js` how far it is from him when it covers a lantern. `anchor` in their frames file is the middle of the body, and `scale` makes up for sheets drawn smaller than the others. Ask for crouched or running figures in two rows of two, or they come out too small.
 
 The robe of the Snuffer also sways in the shader (`creature` in `src/render/gl.js`). The mourners are stone, so they do not sway, and their frames change with the distance walked: they move in jerks, like puppets.
 
@@ -57,7 +57,7 @@ The mansion is made of whole rooms: `room-hall`, `room-dining` and `room-library
 
 ## Light and finish
 
-Each level sets its `scenery.look` in `map.js`: how wet the ground is, how deep it shines, and the colour of its shadows and lights. The town is green with warm windows, the cemetery is blue, the mansion is brown, the village is blue. A level can also set the colour of the moonlight on the edges (`moonlight`), of the fog (`mistTint`) and of the things that block nothing (`backdrop`). `finishScene` in `src/render/gl.js` applies it to the whole frame, with the glow, the reflections and the film grain.
+Each level sets its `scenery.look` in `map.js`: how wet the ground is, how deep it shines, and the colour of its shadows and lights. The town is green with warm windows, the cemetery is blue, the mansion is brown, the village is blue, the laboratory is green again, with no warm light but the desk lamp and the last door. A level can also set the colour of the moonlight on the edges (`moonlight`), of the fog (`mistTint`) and of the things that block nothing (`backdrop`). `finishScene` in `src/render/gl.js` applies it to the whole frame, with the glow, the reflections and the film grain.
 
 `LEAN` in `surroundings.js` says how much the wind moves each object. `LIT_WINDOWS` and `PORTRAITS` in `ambience.js` hold positions measured on the art, so measure them again if that art changes.
 

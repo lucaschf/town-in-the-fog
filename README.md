@@ -5,9 +5,9 @@ A 2D horror platformer that runs in the browser, in plain JavaScript and WebGL2,
 - **Page of the game:** https://lucaschf.github.io/town-in-the-fog/
 - **Play:** https://lucaschf.github.io/town-in-the-fog/jogar/
 
-She got off the last bus to start a night shift at the laboratory on the mountain. To get there she has to cross the town on foot, and its old staff still comes to work: a lamplighter who puts out every light, statues paid to weep, a blind housekeeper, a postman who follows footprints. She cannot fight. She can look, hide, climb and run.
+She got off the last bus to start a night shift at the laboratory on the mountain. To get there she has to cross the town on foot, and its old staff still comes to work: a lamplighter who puts out every light, statues paid to weep, a blind housekeeper, a postman who follows footprints, a night attendant who feels every step in the water. She cannot fight. She can look, hide, climb and run.
 
-Five levels are planned, about one hour in total. The first four can be played from start to finish. The text in the game is in Brazilian Portuguese.
+Five levels and two endings, all playable from start to finish. The text in the game is in Brazilian Portuguese.
 
 ![The heroine next to a lit street lamp](docs/images/lit-lamp.jpg)
 

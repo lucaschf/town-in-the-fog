@@ -11,11 +11,13 @@ const PLACES = {
   house: { seconds: 2.6, level: 0.75, brightness: 0.2 },
   /** Snow swallows the high sounds, and the mountain answers late. */
   mountain: { seconds: 2.2, level: 0.3, brightness: 0.1 },
+  /** Steel and tiles give everything back, and for long. */
+  laboratory: { seconds: 3.2, level: 0.8, brightness: 0.3 },
 };
 /** The place and the music stay under what she does. These are what 50 in the menu means. */
 const AMBIENCE_LEVEL = 0.6;
 const MUSIC_LEVEL = 0.7;
-const BED_VOLUME = { street: 0.011, house: 0.05, mountain: 0.05 };
+const BED_VOLUME = { street: 0.011, house: 0.05, mountain: 0.05, laboratory: 0.045 };
 
 /** All sound is synthesized with Web Audio. There are no audio files. */
 export class GameAudio {
@@ -113,6 +115,7 @@ export class GameAudio {
       street: bed('bandpass', 2400, 0.35),
       house: bed('lowpass', 480, 0.6),
       mountain: bed('bandpass', 620, 0.5),
+      laboratory: bed('lowpass', 260, 0.9),
     };
   }
 
@@ -179,6 +182,15 @@ export class GameAudio {
       if (isNearWater)
         for (const delay of [0, 0.16])
           this.tone({ from, to: from * 1.25, length: 0.12, volume: 0.035, type: 'sawtooth', pan, delay });
+    } else if (this.place === 'laboratory' && this.placeTimer <= 0) {
+      // Drops in the tank, and now and then a pipe that gives way a little.
+      this.placeTimer = 0.5 + Math.random() * 2.6;
+      const pan = Math.random() * 2 - 1;
+      if (Math.random() < 0.86) {
+        const from = 620 + Math.random() * 900;
+        this.tone({ from, to: from * 2.1, length: 0.08, volume: 0.03, pan });
+      } else
+        this.tone({ from: 150, to: 118, length: 1.5, volume: 0.025, type: 'triangle', pan, attack: 0.3 });
     } else if (this.place === 'mountain' && this.placeTimer <= 0) {
       this.placeTimer = 4 + Math.random() * 8;
       const pan = Math.random() * 2 - 1;
@@ -331,7 +343,11 @@ export class GameAudio {
     this.drone.gain.setTargetAtTime(0.03 + fear * 0.09, now, 0.3);
     const isHigh = heroine.y < -1240;
     this.wind.gain.setTargetAtTime((isHigh ? 0.1 : 0.05) + 0.22 * (game.gust ?? 0), now, 0.4);
-    if (game.avalancheX && !game.isEnding && (this.rumbleTimer = (this.rumbleTimer ?? 0) - dt) <= 0) {
+    if (
+      (game.avalancheX || game.waveX) &&
+      !game.isEnding &&
+      (this.rumbleTimer = (this.rumbleTimer ?? 0) - dt) <= 0
+    ) {
       this.rumbleTimer = 0.5;
       this.noise({
         length: 0.9,

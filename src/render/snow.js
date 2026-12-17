@@ -1,3 +1,4 @@
+import { rgb } from './gl.js';
 import { PRINT_LIFE } from '../game/village/village.js';
 import { REDUCED_MOTION, FROST } from './look.js';
 
@@ -5,6 +6,8 @@ const { max, min, round, sin } = Math;
 
 const PRINT = [0.03, 0.11, 0.17];
 const AVALANCHE_HEIGHT = 2300;
+const WAVE_HEIGHT = 1900;
+const SPRAY = rgb('#9fd8cc');
 
 /** What only the mountain has: the glow of the snow, footprints and the avalanche. */
 export class Snow {
@@ -69,10 +72,18 @@ export class Snow {
 
   /** The front of the avalanche, with everything it has torn off. Behind it there is only snow. */
   drawAvalanche({ avalancheX }) {
+    this.drawFront(avalancheX, 'avalanche', AVALANCHE_HEIGHT, FROST);
+  }
+
+  /** The water of the mountain, in the laboratory. It moves in the same way. */
+  drawFloodWave({ waveX }) {
+    this.drawFront(waveX, 'flood-wave', WAVE_HEIGHT, SPRAY);
+  }
+
+  drawFront(avalancheX, art, height, spray) {
     if (avalancheX === null || avalancheX === undefined) return;
     const { gl, scale, shapes, time } = this.view;
-    const texture = this.view.assets.art.avalanche;
-    const height = AVALANCHE_HEIGHT;
+    const texture = this.view.assets.art[art];
     const width = (height * texture.width) / texture.height;
     const front = avalancheX + 260;
     if (this.view.screenX(front) < -400 * scale) return;
@@ -88,7 +99,7 @@ export class Snow {
       const t = (time * (0.9 + (i % 5) * 0.17) + i * 0.37) % 1;
       const x = this.view.screenX(front - 420 + 640 * t + ((i * 97) % 200));
       const y = this.view.screenY(-60 - ((i * 211) % 1500) * (1 - 0.3 * t));
-      gl.spot(shapes.halo, x, y, (130 + 240 * t) * scale, FROST, 0.5 * (1 - t));
+      gl.spot(shapes.halo, x, y, (130 + 240 * t) * scale, spray, 0.5 * (1 - t));
     }
   }
 }

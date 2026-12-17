@@ -122,6 +122,70 @@ const SCENES = {
     input: { dir: 1, run: true },
     seconds: 1.2,
   },
+  reception: { level: 'laboratory', at: [1700, 0], input: { dir: 1 }, seconds: 0.6 },
+  wading: { level: 'laboratory', at: [3600, 0], input: { dir: 1 }, seconds: 1.4 },
+  attendant: {
+    level: 'laboratory',
+    stage: 1,
+    at: [9350, -320],
+    attendantAt: [8650, 1],
+    seconds: 0.5,
+  },
+  hunted: {
+    level: 'laboratory',
+    stage: 1,
+    at: [9900, 0],
+    attendantAt: [9100, 1],
+    input: { dir: 1, run: true },
+    seconds: 1.1,
+  },
+  valve: { level: 'laboratory', stage: 1, at: [14500, 0], input: { use: true }, seconds: 0.8 },
+  ward: { level: 'laboratory', stage: 2, at: [20000, -317], clock: 6.2, seconds: 0.3 },
+  cabinet: {
+    level: 'laboratory',
+    stage: 4,
+    at: [31730, -170],
+    attendantAt: [30900, 1],
+    input: { use: true },
+    seconds: 1,
+  },
+  tank: { level: 'laboratory', stage: 5, flags: { valve4: true }, at: [40700, -1049], seconds: 5.5 },
+  shocked: {
+    level: 'laboratory',
+    stage: 4,
+    at: [31830, -170],
+    attendantAt: [32600, -1],
+    input: { use: true },
+    seconds: 1.1,
+  },
+  flask: { level: 'laboratory', stage: 1, at: [6770, -170], input: { use: true }, seconds: 0.42 },
+  raft: {
+    level: 'laboratory',
+    stage: 5,
+    flags: { valve4: true },
+    at: [41400, -1049],
+    isFull: true,
+    input: { dir: 1, run: true, jump: true },
+    seconds: 0.95,
+  },
+  coat: { level: 'laboratory', stage: 7, at: [50050, 0], seconds: 0.6 },
+  flood: {
+    level: 'laboratory',
+    stage: 8,
+    flags: { powerCut: true, door4: true },
+    at: [54700, 0],
+    input: { dir: 1, run: true },
+    seconds: 1.7,
+  },
+  hatch: {
+    level: 'laboratory',
+    stage: 8,
+    flags: { powerCut: true, door4: true },
+    at: [69900, 0],
+    input: { dir: 1 },
+    seconds: 0.5,
+  },
+  'attendant-caught': { level: 'laboratory', at: [1000, 0], faint: true, seconds: 0.3 },
   'postman-caught': { level: 'village', at: [1000, 0], faint: true, seconds: 0.3 },
   fainted: { at: [2000, 0], faint: true, seconds: 1.5 },
 };
@@ -134,7 +198,7 @@ const SITE = {
   cemetery: SCENES.mourner,
   mansion: SCENES.housekeeper,
   village: SCENES.road,
-  laboratory: { level: 'village', stage: 5, flags: { gate2Open: true }, at: [62950, 0], seconds: 0.4 },
+  laboratory: SCENES.attendant,
 };
 
 const args = process.argv.slice(2);
@@ -208,6 +272,12 @@ for (const name of names) {
         for (let i = 0; i < 900 && snuffer.state !== 'snuff'; i++) game.step(1 / 120, { dir: 0 });
         t.advance(time);
       }
+      if (scene.attendantAt) {
+        const [x, dir] = scene.attendantAt;
+        Object.assign(game.attendants[0], { x, dir });
+      }
+      if (scene.isFull) game.level.basins.at(-1).depth = 940;
+      if (scene.clock) game.clock = scene.clock;
       if (scene.faint) game.heroine.faint('caught');
       t.cutCamera();
       t.showCollision(collision);

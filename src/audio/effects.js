@@ -11,6 +11,7 @@ const GROUNDS = {
   glass: [900, 1, 0.7, 0.6],
   snow: [1150, 0.7, 1, 0.55],
   ice: [2100, 3, 0.7, 0.9],
+  water: [620, 0.7, 1, 0.4],
 };
 
 /** @param {import('./audio.js').GameAudio} audio */
@@ -30,6 +31,11 @@ export function createEffects(audio) {
       });
       audio.tone({ from: (running ? 95 : 80) * vary, to: 45, length: 0.09, volume: volume * body });
       if (surface === 'stone') audio.noise({ length: 0.12, frequency: 4800, q: 0.6, volume: volume * 0.16 });
+      if (surface === 'water') {
+        // The foot goes in, and the water closes behind it.
+        audio.noise({ length: 0.24, frequency: 1500, q: 0.6, volume: volume * 0.8, attack: 0.04 });
+        audio.tone({ from: 240, to: 520, length: 0.1, volume: volume * 0.5, delay: 0.09 });
+      }
       if (surface === 'mud')
         audio.noise({ length: 0.2, frequency: 900, q: 3, volume: volume * 0.8, attack: 0.05 });
       if (surface === 'snow') {
@@ -230,6 +236,55 @@ export function createEffects(audio) {
       audio.tone({ from: 110, to: 118, length: 0.5, volume: 0.07, type: 'sawtooth' });
       audio.noise({ length: 0.05, frequency: 2600, q: 3, volume: 0.12 });
     },
+    /** Long legs pushing through water. Slower and deeper than hers. */
+    wade: (_, pan) => {
+      audio.noise({ length: 0.5, frequency: 420, q: 0.7, volume: 0.13, pan, attack: 0.14 });
+      audio.noise({ length: 0.25, frequency: 1300, q: 0.8, volume: 0.04, pan, attack: 0.1 });
+      audio.tone({ from: 62, to: 44, length: 0.25, volume: 0.09, pan });
+    },
+    sparks: (_, pan) => {
+      for (const delay of [0, 0.28, 0.5, 0.78, 0.96])
+        setTimeout(
+          () => audio.noise({ length: 0.05, frequency: 5200, q: 2, volume: 0.1, pan }),
+          delay * 1000,
+        );
+    },
+    zap: (_, pan) => {
+      for (const from of [100, 100.7, 200])
+        audio.tone({ from, length: 1.1, volume: 0.07, type: 'sawtooth', pan, attack: 0.01 });
+      audio.noise({ length: 0.9, frequency: 3600, q: 0.8, volume: 0.12, pan });
+    },
+    shocked: (_, pan) => {
+      audio.tone({ from: 310, to: 90, length: 1.2, volume: 0.12, type: 'sawtooth', pan });
+      audio.noise({ length: 0.8, frequency: 900, q: 0.8, volume: 0.16, pan });
+    },
+    switch: (_, pan) => {
+      audio.noise({ length: 0.05, frequency: 1500, q: 3, volume: 0.3, pan });
+      audio.tone({ from: 90, to: 100, length: 0.7, volume: 0.08, type: 'sawtooth', pan, attack: 0.3 });
+    },
+    throw: () => audio.noise({ length: 0.2, frequency: 1100, q: 0.8, volume: 0.07, attack: 0.06 }),
+    flask: (_, pan) => {
+      for (const from of [2600, 3400, 4300])
+        audio.tone({
+          from,
+          to: from * 0.96,
+          length: 0.22,
+          volume: 0.04,
+          type: 'triangle',
+          pan,
+          attack: 0.002,
+        });
+    },
+    /** The wheel gives way, and the water finds the hole. */
+    drain: (_, pan) => {
+      audio.noise({ length: 4.5, frequency: 240, q: 0.6, volume: 0.22, pan, attack: 0.6 });
+      audio.tone({ from: 140, to: 62, length: 2.4, volume: 0.1, pan, attack: 0.3 });
+    },
+    blackout: () => {
+      audio.tone({ from: 120, to: 18, length: 2.2, volume: 0.28, type: 'sawtooth' });
+      audio.noise({ length: 0.1, frequency: 900, q: 1, volume: 0.4 });
+    },
+    flood: () => audio.effects.avalanche(),
     /** Iron on glass, and a flame short of air. */
     bellDown: (_, pan) => {
       audio.tone({ from: 1240, to: 1225, length: 0.9, volume: 0.035, pan, attack: 0.002 });

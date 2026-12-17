@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Cemetery } from '../src/game/cemetery/cemetery.js';
+import { Laboratory } from '../src/game/laboratory/laboratory.js';
 import { Mansion } from '../src/game/mansion/mansion.js';
 import { Town } from '../src/game/town/town.js';
 import { Village } from '../src/game/village/village.js';
 import { playCemetery } from './play-cemetery.js';
+import { playLaboratory } from './play-laboratory.js';
 import { playMansion } from './play-mansion.js';
 import { playTown } from './play-town.js';
 import { playVillage } from './play-village.js';
@@ -32,6 +34,7 @@ for (const [Level, play] of [
   [Cemetery, playCemetery],
   [Mansion, playMansion],
   [Village, playVillage],
+  [Laboratory, playLaboratory],
 ])
   test(`${Level.name}: she never comes back into the arms of a creature`, () => {
     const saves = checkpointsOf(Level, play);

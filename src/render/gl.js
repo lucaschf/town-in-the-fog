@@ -202,7 +202,8 @@ void main() {
   bool isWater = false;
   for (int i = 0; i < 4; i++) {
     vec4 w = water[i];
-    if (p.x > w.x && p.x < w.y && p.y > ground.x) {
+    // In a flooded room the surface is above the floor.
+    if (p.x > w.x && p.x < w.y && p.y > min(ground.x, w.z)) {
       isWater = true;
       if (p.y > w.z) {
         float fade = exp(-(p.y - w.z) / (unit * 210.));

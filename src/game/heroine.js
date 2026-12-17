@@ -184,7 +184,7 @@ export class Heroine {
 
   stepRunning(dt, dir, run) {
     const isMuddy = this.game.level.isMuddy(this.x, this.y);
-    const target = dir * (run ? (isMuddy ? MUD_SPEED : RUN_SPEED) : WALK_SPEED);
+    const target = dir * (run ? (isMuddy ? (this.game.level.mudSpeed ?? MUD_SPEED) : RUN_SPEED) : WALK_SPEED);
     this.speedBefore = abs(this.vx);
     let acceleration = 4200;
     if (this.grounded) {

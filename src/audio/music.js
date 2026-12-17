@@ -167,6 +167,48 @@ const SONGS = {
       ],
     ],
   },
+  /** A cello very far down, with the same five notes the piano of the town began with. */
+  laboratory: {
+    lead: 'cello',
+    level: 0.9,
+    beat: 1.3,
+    beats: 4,
+    rest: 3,
+    bars: [
+      [33, 45, 52],
+      [33, 45, 53],
+      [34, 46, 53],
+      [33, 45, 52],
+      [38, 45, 53],
+      [34, 46, 50],
+      [40, 47, 56],
+      [33, 45, 52],
+    ],
+    tunes: [
+      [
+        [0, 1, 64, 1],
+        [0, 2, 60, 2],
+        [1, 1, 65, 1],
+        [1, 2, 64, 2],
+        [2, 0, 58, 4],
+        [3, 1, 57, 3],
+        [4, 0, 62, 2],
+        [4, 2, 60, 2],
+        [5, 0, 58, 4],
+        [6, 0, 56, 4],
+        [7, 0, 57, 4],
+      ],
+      [
+        [0, 2, 57, 2],
+        [1, 2, 58, 2],
+        [2, 1, 62, 3],
+        [3, 0, 60, 4],
+        [5, 1, 53, 3],
+        [6, 1, 52, 3],
+        [7, 0, 45, 4],
+      ],
+    ],
+  },
   /** Wet fingers on the rims of glasses, and a lot of cold air between the notes. */
   mountain: {
     lead: 'glass',

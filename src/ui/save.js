@@ -4,6 +4,7 @@ const KEYS = {
   cemetery: 'town-in-the-fog/level-2/v1',
   mansion: 'town-in-the-fog/level-3/v1',
   village: 'town-in-the-fog/level-4/v1',
+  laboratory: 'town-in-the-fog/level-5/v1',
 };
 
 /** Storage can be blocked or empty, so every access is optional. */

@@ -9,6 +9,7 @@ const PLACES = {
   graves: { volume: 1.8, muffle: 9000 },
   house: { volume: 0.4, muffle: 3400 },
   mountain: { volume: 0, muffle: 5200 },
+  laboratory: { volume: 0, muffle: 5200 },
 };
 /** They go quiet at this much fear. */
 const SILENCE = 0.3;

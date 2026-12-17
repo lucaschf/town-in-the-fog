@@ -2,6 +2,7 @@ import { clamp } from '../game/math.js';
 import { Ambience } from './ambience.js';
 import { createGeneratedTextures } from './generated-textures.js';
 import { DEPTH, REDUCED_MOTION } from './look.js';
+import { Flood } from './flood.js';
 import { Surroundings } from './surroundings.js';
 import { Scenery } from './scenery.js';
 import { Snow } from './snow.js';
@@ -27,6 +28,7 @@ export class Renderer {
     this.snow = new Snow(this);
     this.figures = new Figures(this);
     this.lighting = new Lighting(this);
+    this.flood = new Flood(this);
     this.time = 0;
     this.camera = { x: 0, y: 0 };
     this.trauma = 0;
@@ -132,7 +134,9 @@ export class Renderer {
     this.figures.drawHousekeepers(game);
     if (!game.isEnding) this.snow.drawAvalanche(game);
     this.figures.drawPostmen(game);
+    this.figures.drawAttendants(game);
     this.figures.drawHeroine(game);
+    this.snow.drawFloodWave(game);
     // In the end it covers everything.
     if (game.isEnding) this.snow.drawAvalanche(game);
     this.ambience.drawPuffs(dt, game);
@@ -142,6 +146,7 @@ export class Renderer {
     this.scenery.drawClumps(true);
     this.gl.endFront();
     if (this.level.hasWater) this.scenery.drawWater();
+    if (this.level.basins) this.flood.drawWater();
     this.lighting.drawFog();
     this.ambience.drawParticles(game);
     this.ambience.drawFront();
@@ -160,6 +165,7 @@ export class Renderer {
       for (const [start, end] of this.level.pits)
         if (this.isVisible(start, end - start))
           water.push([this.screenX(start), this.screenX(end), this.screenY(130)]);
+    if (this.level.basins) water.push(...this.flood.mirrors());
     const fear = game.isEnding ? 0 : clamp(1 - game.threatDistance / 900, 0, 1);
     this.gl.finishScene({
       water,
@@ -185,6 +191,9 @@ export class Renderer {
   /** Development aid: outlines every solid over the art. Toggle it with O. */
   drawCollision(game) {
     const { scale } = this;
+    // The frame is finished, and finishing leaves another program behind.
+    this.gl.useQuads();
+    this.gl.blendNormal();
     const red = [1, 0, 0];
     const line = 3;
     for (const { x0, x1, top, bottom } of this.level.solids) {
