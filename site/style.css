@@ -423,6 +423,10 @@ a {
   align-items: center;
 }
 
+.play .button {
+  margin: 0 8px 10px 0;
+}
+
 .play p {
   max-width: 44ch;
   margin: 18px 0 28px;
