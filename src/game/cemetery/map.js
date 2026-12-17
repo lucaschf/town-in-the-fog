@@ -30,8 +30,8 @@ level.scenery.middle = {
 };
 level.scenery.front = {
   art: [
-    ['reeds', 900, 420],
-    ['reeds', 1150, 560],
+    ['reeds', 900, 550],
+    ['reeds', 1150, 740],
   ],
   step: 3200,
 };

@@ -51,8 +51,8 @@ level.scenery.middle = {
 };
 level.scenery.front = {
   art: [
-    ['weeds', 900, 420],
-    ['weeds', 1150, 560],
+    ['weeds', 900, 560],
+    ['weeds', 1150, 760],
   ],
   step: 3600,
 };

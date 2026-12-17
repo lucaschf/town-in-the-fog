@@ -67,7 +67,7 @@ export default {
     mansion: 'Tem uma luz acesa na mansão.',
     bus: 'Não desce do ônibus.',
     lights: 'Ele está apagando a cidade. Rua por rua.',
-    marks: 'Riscaram a parede toda. Só aparece com a luz. Quem fez isso?',
+    marks: 'Riscaram os tapumes. Só aparece com a luz. Quem fez isso?',
     dark: 'Aqui não dá pra ver nada. Acendo, decoro o caminho, apago.',
     below: 'Olha para baixo. Devagar.',
     bait: 'Ele vem na luz. Usa isso.',

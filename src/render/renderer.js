@@ -322,6 +322,7 @@ export class Renderer {
         this.screenY(-b.height),
         b.width * scale,
         b.height * scale,
+        { tint: b.art === 'column' ? BACKDROP : undefined },
       );
       // Damp and shade gather at the foot of the walls.
       gl.image(shapes.verticalFade, this.screenX(b.x), this.screenY(-420), b.width * scale, 420 * scale, {
