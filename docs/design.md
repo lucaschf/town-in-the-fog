@@ -6,6 +6,14 @@ A young woman alone with a phone. She cannot fight. She can look, hide, climb an
 
 The look is a painted cartoon with thick outlines, in sickly teal and green, with cyan as the only clean colour (her boots, the phone, a few signs).
 
+## Story
+
+She answered an ad for a night shift at the laboratory and got off the last bus at the last stop, at 23:47. To get there she has to cross the whole town on foot.
+
+Every creature is somebody who used to work for the town and was dismissed, or whom nobody told it was over: the lamplighter, the women paid to weep, the housekeeper, the postman. None of them stopped coming to work. The letter she delivers to herself in level 4 is from the laboratory, whose door is already open. The open question for level 5 is what happens to somebody who takes this job.
+
+The web page in `site/` tells this story, so keep both in step.
+
 ## Levels
 
 | #   | Level                             | Status   |
@@ -16,7 +24,7 @@ The look is a painted cartoon with thick outlines, in sickly teal and green, wit
 | 4   | Village in the blizzard (A vila)  | Playable |
 | 5   | Flooded laboratory                | Planned  |
 
-Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, and Lucas agreed to cut it: the same mechanic stretched for longer stops being scary. The creature and the rule of level 5 are still open.
+Each level should take 10 to 15 minutes on a first run, about one hour in total. Two hours was the first idea, but the same mechanic stretched for longer stops being scary. The creature and the rule of level 5 are still open.
 
 **Places.** Each level has its own colour, echo, footsteps and small sounds: gutters and drizzle in the town, crickets, frogs and an owl in the cemetery, ticking clocks and steps on the floor above in the mansion, wind and cracking pines on the mountain. Two or three times a minute something is heard far away, just under the wind (`src/audio/night.js`): an owl, wolves, a raven and somebody crying in the cemetery, a music box and steps in the mansion, a dog and a siren in the town, wolves and groaning ice on the mountain. They are harmless too, and keep quiet while a creature is near, so they never hide its sounds. Figures stand behind lit windows and portraits follow her with their eyes. They are harmless, and gone when she comes close.
 
@@ -34,7 +42,7 @@ What he does:
 
 She can hold her breath for 7 seconds in a hiding spot. A child's note teaches this ("count to seven").
 
-Touching the drawing of a hiding spot is enough to hide: crouching there moves her in behind it. The screen says when she can hide and when she is hidden. (The safe area used to be smaller than the drawing, and Lucas was caught while crouching at its end.)
+Touching the drawing of a hiding spot is enough to hide: crouching there moves her in behind it. The screen says when she can hide and when she is hidden. (The safe area used to be smaller than the drawing, and the player was caught while crouching at its end.)
 
 **The phone light.** It has to be worth its risk: he sees it from almost three times as far. The market and line 3 are dark zones (`darkZones`), where without the light she only sees what is next to her. The light also shows the chalk marks the lamplighters left on hoardings and, in the mansion, on slates. They warn, point to hiding spots and tell that only one of the twelve is left. They keep glowing for a moment after the light goes off, so lighting, memorizing and walking in the dark is the intended way to play.
 
@@ -46,7 +54,7 @@ Route:
 2. **Rooftops.** Ladder, jumps, the fuse. The Snuffer is seen from above for the first time.
 3. **First gate.** The fuse box needs power, and using it makes him come.
 4. **Market.** He patrols the street. Lighting a lamp works as bait. The key is on the pharmacy roof.
-5. **Tram yard.** There are two of them now. Each patrols half of the yard, and the trams in the middle block their sight and have to be climbed. Their roofs are a place to wait in the dark until he has walked by. (At first he saw and caught her up there, and Lucas got stuck.)
+5. **Tram yard.** There are two of them now. Each patrols half of the yard, and the trams in the middle block their sight and have to be climbed. Their roofs are a place to wait in the dark until he has walked by. (At first he saw and caught her up there, and the player got stuck.)
 6. **Line 3.** The gate opens only while the three lamps on the cable are lit at once, and he keeps putting them out. Lighting the first lamp of the street, which is not on the line, draws him away.
 7. **Sunken street.** The floor is gone. Ledge climbing and running jumps.
 8. **Chase.** He stares, then rushes. Run to the cemetery gate.
@@ -125,7 +133,7 @@ Escape or the Menu button pauses the game. The menu goes back to the last checkp
 
 ## Coming back
 
-When she faints she comes back at the last checkpoint. Creatures wait there until the player presses a key, or for five seconds, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and Lucas fainted there in a loop.)
+When she faints she comes back at the last checkpoint. Creatures wait there until the player presses a key, or for five seconds, and nobody may stand within reach of a checkpoint. `tests/respawn.test.js` tries every checkpoint of every level. (A mourner used to wait right behind the first gate of the cemetery, and the player fainted there in a loop.)
 
 ## Status
 
@@ -138,9 +146,9 @@ Not checked yet:
 
 ## Next
 
-Waiting for Lucas to play: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2, 3 and 4.
+Waiting for a playtest: how dark the market is, how hard line 3 is, whether the synthesized screams and whispers work, and the whole of levels 2, 3 and 4.
 
-1. Adjust the levels to what he says.
+1. Adjust the levels to the playtest.
 2. Refine the ledge climb and the crouch transition.
 3. Make the levels longer. A bot that knows the way takes 3:45 in level 1, 1:20 in level 2 3:20 in level 3 and 6:30 in level 4.
 4. Start level 5, the flooded laboratory. The letter of level 4 says she was expected there.

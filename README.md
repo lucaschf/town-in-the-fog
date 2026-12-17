@@ -1,8 +1,13 @@
 # Town in the Fog
 
-A 2D horror platformer that runs in the browser. Five levels are planned, about one hour in total. The first four are playable from start to finish: the town, the cemetery, the mansion and the village in the blizzard.
+A 2D horror platformer that runs in the browser, in plain JavaScript and WebGL2, without a game engine.
 
-The last bus is gone. Something is putting out the town lamp by lamp, and your phone's flashlight is the only light left. Light lets you see, but it also calls him.
+- **Page of the game:** https://lucaschf.github.io/town-in-the-fog/
+- **Play:** https://lucaschf.github.io/town-in-the-fog/jogar/
+
+She got off the last bus to start a night shift at the laboratory on the mountain. To get there she has to cross the town on foot, and its old staff still comes to work: a lamplighter who puts out every light, statues paid to weep, a blind housekeeper, a postman who follows footprints. She cannot fight. She can look, hide, climb and run.
+
+Five levels are planned, about one hour in total. The first four can be played from start to finish. The text in the game is in Brazilian Portuguese.
 
 ![The heroine next to a lit street lamp](docs/images/lit-lamp.jpg)
 
@@ -15,7 +20,9 @@ npm install
 npm run dev        # development server
 npm run build      # production build in dist/
 npm test           # rules of the level, plus a bot that plays it to the end
+npm run lint       # eslint
 npm run format     # prettier
+npm run site       # web page and game in site-dist/
 ```
 
 `npm run screenshots` draws the game in known situations and saves the pictures in `screenshots/`. It needs a browser once: `npx playwright install chromium`, or set `CHROMIUM_PATH` to one that is already installed.
@@ -40,16 +47,17 @@ Phones and tablets get on-screen buttons.
 
 ## Layout
 
-| Path                     | What is there                                               |
-| ------------------------ | ----------------------------------------------------------- |
-| `src/render/ambience.js` | Fog shapes, foreground, dust, leaves, moths, crows          |
-| `src/game/`              | Rules: level data, heroine, Snuffer, story script           |
-| `src/render/`            | WebGL2 renderer, light and fog, sprite anchors              |
-| `src/audio/`             | All sound, synthesized at run time                          |
-| `src/ui/`                | Input, HUD, menu, saved game, frame rate                    |
-| `src/strings/`           | Text the player reads, in Brazilian Portuguese              |
-| `public/`                | Images the game loads                                       |
-| `art/`                   | Original drawings and pose guides those images are cut from |
-| `tools/`                 | Scripts that cut the art, draw pose guides, take pictures   |
-| `docs/design.md`         | Game design, the five levels, what is done and what is next |
-| `docs/art.md`            | How to make new frames and scenery                          |
+| Path                     | What is there                                                 |
+| ------------------------ | ------------------------------------------------------------- |
+| `src/render/ambience.js` | Fog shapes, foreground, dust, leaves, moths, crows            |
+| `src/game/`              | Rules: level data, heroine, Snuffer, story script             |
+| `src/render/`            | WebGL2 renderer: scenery, figures, light, fog, sprite anchors |
+| `src/audio/`             | All sound, synthesized at run time                            |
+| `src/ui/`                | Input, HUD, menu, saved game, frame rate                      |
+| `src/strings/`           | Text the player reads, in Brazilian Portuguese                |
+| `public/`                | Images the game loads                                         |
+| `site/`                  | The web page. Every push to `main` publishes it               |
+| `art/`                   | Original drawings and pose guides those images are cut from   |
+| `tools/`                 | Scripts that cut the art, draw pose guides, take pictures     |
+| `docs/design.md`         | Game design, the five levels, what is done and what is next   |
+| `docs/art.md`            | How to make new frames and scenery                            |

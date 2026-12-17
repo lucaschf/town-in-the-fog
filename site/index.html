@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cidade na Névoa · jogo de terror no navegador</title>
+    <meta
+      name="description"
+      content="Cidade na Névoa é um jogo de plataforma de terror. Você desceu do último ônibus para assumir um plantão noturno, e os antigos funcionários da cidade continuam vindo trabalhar. Grátis, no navegador."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Cidade na Névoa" />
+    <meta
+      property="og:description"
+      content="O último ônibus já foi embora. Alguém está apagando a cidade, poste por poste."
+    />
+    <meta property="og:url" content="https://lucaschf.github.io/town-in-the-fog/" />
+    <meta property="og:image" content="https://lucaschf.github.io/town-in-the-fog/assets/hero.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="hero" id="top">
+      <div class="scene" aria-hidden="true"></div>
+      <button class="lang" id="lang" type="button" aria-label="Switch to English">EN</button>
+      <div class="wrap">
+        <h1 data-en="Town in the Fog">Cidade na Névoa</h1>
+        <p data-en="The last bus is gone. Somebody is putting the town out, one street lamp at a time.">
+          O último ônibus já foi embora. Alguém está apagando a cidade, poste por poste.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="jogar/" data-en="Play in the browser">Jogar no navegador</a>
+          <a class="button" href="#historia" data-en="Read the story">Ler a história</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="story" id="historia">
+        <div class="wrap">
+          <div class="phone">
+            <b><span data-en="Laboratory">Laboratório</span><span>23:12</span></b>
+            <p data-en="Position confirmed. Night shift, starting today. Get off at the last stop.">
+              Vaga confirmada. Plantão noturno, início hoje. Desça no ponto final.
+            </p>
+          </div>
+          <div class="text">
+            <h2 data-en="The opening">A vaga</h2>
+            <p
+              data-en="The ad was short: night shift, immediate start, lodging included. She needed the money, and she forgot to ask why nobody in town wanted the job."
+            >
+              O anúncio era curto: plantão noturno, começo imediato, moradia incluída. Ela precisava do
+              dinheiro, e esqueceu de perguntar por que ninguém da cidade queria o emprego.
+            </p>
+            <p
+              data-en="The bus left her at the last stop at 11:47 pm and drove off with its door still open. The street was empty. At the far end a tall man in a hat reached up and put out a street lamp. Then the next one."
+            >
+              O ônibus a deixou no ponto final às 23:47 e foi embora de porta aberta. A rua estava vazia. Lá
+              no fim, um homem alto de chapéu esticou uma vara e apagou um poste. Depois o seguinte.
+            </p>
+            <p
+              data-en="It started when the laboratory climbed the mountain and sent electric light down to the town. The twelve lamplighters got a stamped letter and a deadline to return their coats. Others did not even get a letter: the women paid to weep at funerals, the housekeeper of the big house, the postman of the mountain. The town simply forgot to tell them it was over."
+            >
+              Começou quando o laboratório subiu a montanha e mandou luz elétrica para a cidade. Os doze
+              acendedores de lampião receberam uma carta carimbada e um prazo para devolver o casaco. Outros
+              nem carta receberam: as mulheres pagas para chorar nos enterros, a governanta da casa grande, o
+              carteiro da montanha. A cidade só esqueceu de avisar que tinha acabado.
+            </p>
+            <p class="turn" data-en="Nobody returned a coat. Everybody still comes to work.">
+              Ninguém devolveu o casaco. Todo mundo continua vindo trabalhar.
+            </p>
+            <p
+              data-en="The fog has not lifted since then, and the clocks disagree about the hour. To reach the laboratory she has to cross the whole town on foot, with eleven percent of battery and a flashlight that some of them would love to see."
+            >
+              Desde então a névoa não levanta e cada relógio marca uma hora. Para chegar ao laboratório, ela
+              precisa atravessar a cidade inteira a pé, com onze por cento de bateria e uma lanterna que
+              alguns deles adorariam ver.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="line" id="paradas">
+        <div class="wrap">
+          <h2 data-en="Five stops to the laboratory">Cinco paradas até o laboratório</h2>
+          <ol>
+            <li>
+              <img
+                src="assets/town.jpg"
+                width="1920"
+                height="1080"
+                alt="Ela sobe uma escada entre dois postes acesos"
+                data-en-alt="She climbs a ladder between two lit street lamps"
+                loading="lazy"
+              />
+              <div>
+                <h3 data-en="The town">A cidade</h3>
+                <p
+                  data-en="Dead streets, a dark market, a yard full of trams and the rooftops above it all. Every lamp you light helps you see, and calls him."
+                >
+                  Ruas mortas, um mercado no escuro, um pátio cheio de bondes e os telhados por cima de tudo.
+                  Cada poste que você acende ajuda a enxergar, e chama ele.
+                </p>
+              </div>
+            </li>
+            <li>
+              <img
+                src="assets/cemetery.jpg"
+                width="1920"
+                height="1080"
+                alt="Ela passa entre duas estátuas que choram"
+                data-en-alt="She walks between two weeping statues"
+                loading="lazy"
+              />
+              <div>
+                <h3 data-en="The cemetery">O cemitério</h3>
+                <p
+                  data-en="Count the statues when you come in. Count them again at the swamp, where the only way across is over the coffins."
+                >
+                  Conte as estátuas na entrada. Conte de novo no pântano, onde o único caminho é por cima dos
+                  caixões.
+                </p>
+              </div>
+            </li>
+            <li>
+              <img
+                src="assets/mansion.jpg"
+                width="1920"
+                height="1080"
+                alt="Ela se encolhe atrás de um relógio enquanto a Governanta passa"
+                data-en-alt="She stands behind a clock while the Housekeeper walks by"
+                loading="lazy"
+              />
+              <div>
+                <h3 data-en="The mansion">A mansão</h3>
+                <p
+                  data-en="Somebody still changes the carpets. The floorboards creak, the dinner china is all over the floor, and the records play by themselves if you ask."
+                >
+                  Alguém ainda troca os tapetes. A madeira range, a louça do jantar está toda no chão, e a
+                  vitrola ainda toca.
+                </p>
+              </div>
+            </li>
+            <li>
+              <img
+                src="assets/village.jpg"
+                width="1920"
+                height="1080"
+                alt="Ela se aquece num barril aceso, na neve"
+                data-en-alt="She warms up by a burning barrel in the snow"
+                loading="lazy"
+              />
+              <div>
+                <h3 data-en="The village">A vila</h3>
+                <p
+                  data-en="Three letters to deliver in a blizzard. The snow keeps every step you take, and one of the letters has your name on it."
+                >
+                  Três cartas para entregar no meio da nevasca. A neve guarda cada passo seu, e uma das cartas
+                  está no seu nome.
+                </p>
+              </div>
+            </li>
+            <li class="closed">
+              <img
+                src="assets/laboratory.jpg"
+                width="1920"
+                height="1080"
+                alt="Uma porta de aço na montanha"
+                data-en-alt="A steel door in the mountain"
+                loading="lazy"
+              />
+              <div>
+                <h3 data-en="The laboratory">O laboratório</h3>
+                <p
+                  data-en="The door is open and there is water on the floor. This stop is still being built."
+                >
+                  A porta está aberta e tem água no chão. Esta parada ainda está em construção.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="staff" id="funcionarios">
+        <div class="wrap">
+          <h2 data-en="The staff">Quadro de funcionários</h2>
+          <p
+            class="lead"
+            data-en="You cannot fight any of them. Each one has a rule. Learn it before you need it."
+          >
+            Não dá para lutar com nenhum deles. Cada um tem uma regra. Aprenda antes de precisar.
+          </p>
+          <div class="files">
+            <article>
+              <div class="photo"><img src="assets/snuffer.webp" alt="" loading="lazy" /></div>
+              <div class="form">
+                <h3 data-en="The Snuffer">O Apagador</h3>
+                <dl>
+                  <dt data-en="Position">Cargo</dt>
+                  <dd data-en="Lamplighter, for thirty years">Acendedor de lampião, por trinta anos</dd>
+                  <dt data-en="Status">Situação</dt>
+                  <dd data-en="Dismissed by letter">Dispensado por carta</dd>
+                  <dt data-en="Remarks">Observações</dt>
+                  <dd data-en="If he may not light them, nobody may. He comes to any light. Yours too.">
+                    Se ele não pode acender, ninguém acende. Vem até qualquer luz. A sua também.
+                  </dd>
+                </dl>
+              </div>
+            </article>
+            <article>
+              <div class="photo"><img src="assets/mourner.webp" alt="" loading="lazy" /></div>
+              <div class="form">
+                <h3 data-en="The Mourners">As Carpideiras</h3>
+                <dl>
+                  <dt data-en="Position">Cargo</dt>
+                  <dd data-en="Weeping at funerals. Twelve of them">Choro em enterro. São doze</dd>
+                  <dt data-en="Status">Situação</dt>
+                  <dd data-en="Forbidden to stop">Proibidas de parar</dd>
+                  <dt data-en="Remarks">Observações</dt>
+                  <dd
+                    data-en="They wept until they turned to stone. They only walk where there is no light on them."
+                  >
+                    Choraram até virar pedra. Só andam quando não tem luz em cima delas.
+                  </dd>
+                </dl>
+              </div>
+            </article>
+            <article>
+              <div class="photo"><img src="assets/housekeeper.webp" alt="" loading="lazy" /></div>
+              <div class="form">
+                <h3 data-en="The Housekeeper">A Governanta</h3>
+                <dl>
+                  <dt data-en="Position">Cargo</dt>
+                  <dd data-en="Order and silence in the house">Ordem e silêncio da casa</dd>
+                  <dt data-en="Status">Situação</dt>
+                  <dd data-en="The family left without telling her">A família foi embora sem avisar</dd>
+                  <dt data-en="Remarks">Observações</dt>
+                  <dd data-en="Blind. She hears wood, china and doors. She drops everything for a record.">
+                    Cega. Escuta madeira, louça e porta. Larga tudo quando a vitrola toca.
+                  </dd>
+                </dl>
+              </div>
+            </article>
+            <article>
+              <div class="photo"><img src="assets/postman.webp" alt="" loading="lazy" /></div>
+              <div class="form">
+                <h3 data-en="The Postman">O Carteiro</h3>
+                <dl>
+                  <dt data-en="Position">Cargo</dt>
+                  <dd data-en="Deliveries on the mountain">Entregas na montanha</dd>
+                  <dt data-en="Status">Situação</dt>
+                  <dd data-en="On time since 1961">Em dia desde 1961</dd>
+                  <dt data-en="Remarks">Observações</dt>
+                  <dd data-en="His eyes froze shut. He follows the smell of each footprint until it ends.">
+                    Os olhos congelaram. Segue o cheiro de cada pegada até ela acabar.
+                  </dd>
+                </dl>
+              </div>
+            </article>
+            <article class="open">
+              <div class="photo"><span data-en="photo">foto</span></div>
+              <div class="form">
+                <h3 data-en="Open position">Vaga aberta</h3>
+                <dl>
+                  <dt data-en="Position">Cargo</dt>
+                  <dd data-en="Night shift, laboratory">Plantão noturno, laboratório</dd>
+                  <dt data-en="Status">Situação</dt>
+                  <dd data-en="Immediate start">Início imediato</dd>
+                  <dt data-en="Remarks">Observações</dt>
+                  <dd data-en="Nobody has ever left this job.">Ninguém nunca pediu para sair.</dd>
+                </dl>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="play" id="jogar">
+        <div class="wrap">
+          <div>
+            <h2 data-en="Start your shift">Comece o plantão</h2>
+            <p
+              data-en="Free, nothing to install. It saves your place as you go. Best with headphones and the room dark. The text inside the game is in Portuguese for now."
+            >
+              De graça e sem instalar nada. O jogo salva onde você parou. Melhor com fone de ouvido e o quarto
+              escuro.
+            </p>
+            <a class="button primary" href="jogar/" data-en="Play now">Jogar agora</a>
+          </div>
+          <dl class="keys">
+            <dt>← →</dt>
+            <dd data-en="Walk. Hold Shift to run, and they hear you">
+              Andar. Com Shift ela corre, e eles escutam
+            </dd>
+            <dt data-en="Space">Espaço</dt>
+            <dd data-en="Jump and grab ledges">Pular e agarrar beiradas</dd>
+            <dt>↑ ↓</dt>
+            <dd data-en="Ladders. ↓ also hides and holds your breath">
+              Escadas. ↓ também esconde e prende a respiração
+            </dd>
+            <dt>F</dt>
+            <dd data-en="Phone flashlight">Lanterna do celular</dd>
+            <dt>E</dt>
+            <dd data-en="Use and read">Usar e ler</dd>
+            <dt>Esc</dt>
+            <dd data-en="Pause and settings">Pausa e configurações</dd>
+            <dt data-en="Phone">Celular</dt>
+            <dd data-en="On-screen buttons. Turn it sideways">Botões na tela. Melhor com ele deitado</dd>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span data-en="Town in the Fog, by lucaschf">Cidade na Névoa, por lucaschf</span>
+        <a href="https://github.com/lucaschf/town-in-the-fog" data-en="Code on GitHub">Código no GitHub</a>
+      </div>
+    </footer>
+    <script src="page.js" defer></script>
+  </body>
+</html>
