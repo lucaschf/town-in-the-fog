@@ -24,8 +24,8 @@ function climb({ from, run, jumpAt, hold }) {
 test('she climbs a tomb on the way up, wherever she jumps from and however short the key press', () => {
   for (const [from, run, distances] of [
     [60, false, [100]],
-    [600, false, [60, 100, 160]],
-    [1500, true, [80, 180, 300, 420]],
+    [600, false, [112, 135, 160]],
+    [1500, true, [148, 180, 300, 420]],
   ])
     for (const jumpAt of distances)
       for (const hold of [0.06, 0.2, 0.5]) {

@@ -904,5 +904,55 @@
         "pixelsPerUnit": 2.86
       }
     ]
+  },
+  "bump": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "bump-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          370.5,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "bump-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          470,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
+  },
+  "lean": {
+    "guide": true,
+    "cells": [
+      {
+        "frame": "lean-0",
+        "x": 0,
+        "width": 1024,
+        "root": [
+          374.5,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      },
+      {
+        "frame": "lean-1",
+        "x": 1024,
+        "width": 1024,
+        "root": [
+          372.5,
+          1975
+        ],
+        "pixelsPerUnit": 2.86
+      }
+    ]
   }
 }

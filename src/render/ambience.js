@@ -57,6 +57,7 @@ export class Ambience {
     else if (name === 'avalanche') view.shake(1);
     else if (name === 'snowshoe' && game.avalancheX) view.shake(0.12);
     else if (name === 'lampOut') this.smoke(data);
+    else if (name === 'bump') view.shake(0.2);
     else if (name === 'land') this.kick(heroine, data.surface, 7);
     else if (name === 'step' && data.gait === 'run') this.kick(heroine, data.surface, 4);
   }

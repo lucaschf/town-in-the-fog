@@ -185,6 +185,14 @@ Going over things:
 - right after she pushes against something higher, the screen says which key climbs it
 - running, she goes over in half the time and keeps most of her speed. A well-timed jump keeps all of it
 
+Against anything she cannot step over, gates too:
+
+- at a run she stops herself with a hand, or at her hips if it is low, bounces back and then steps up to it. There is a thud and a small shake, and the creatures hear nothing more than her steps
+- walking, or still pushing after that, she lays a hand on it and looks up for a way, and now and then back over her shoulder
+- jumping, turning or crouching cuts it short, and a jump pressed a moment too late still has the speed of her run
+
+`ARM` in `heroine.js` is how far she stands so that the drawn hand touches it. `tests/bump.test.js` checks all this.
+
 `tests/obstacles.test.js` tries every obstacle of every level.
 
 ## Menu

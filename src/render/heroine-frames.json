@@ -12,6 +12,8 @@
     "phoneDrawn": false
   },
   "brake-2": { "anchor": [126.9, 1111.3], "pixelsPerUnit": 1.7528, "phone": [181, 336], "phoneDrawn": true },
+  "bump-0": { "anchor": [212.5, 1073.3], "pixelsPerUnit": 1.7319, "phone": [144, 451], "phoneDrawn": true },
+  "bump-1": { "anchor": [186.0, 1103.3], "pixelsPerUnit": 1.7417, "phone": [139, 473], "phoneDrawn": true },
   "crouch-0": { "anchor": [137.5, 991.3], "pixelsPerUnit": 1.7512 },
   "crouch-1": { "anchor": [149.2, 719.3], "pixelsPerUnit": 1.7512 },
   "faint-0": { "anchor": [302.9, 967.3], "pixelsPerUnit": 1.753 },
@@ -79,6 +81,8 @@
     "phone": [202.4, 275.6],
     "phoneDrawn": false
   },
+  "lean-0": { "anchor": [121.9, 1128.3], "pixelsPerUnit": 1.7496, "phone": [158, 445], "phoneDrawn": true },
+  "lean-1": { "anchor": [127.3, 1131.3], "pixelsPerUnit": 1.7435, "phone": [150, 449], "phoneDrawn": true },
   "leap-0": { "anchor": [240.8, 955.5], "pixelsPerUnit": 1.4285, "phone": [226, 513], "phoneDrawn": false },
   "leap-1": { "anchor": [287.5, 959.5], "pixelsPerUnit": 1.4317, "phone": [230, 550], "phoneDrawn": false },
   "leap-2": { "anchor": [218.9, 938.0], "pixelsPerUnit": 1.43, "phone": [235, 517], "phoneDrawn": false },

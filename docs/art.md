@@ -19,7 +19,7 @@ The scripts need Python: `pip install opencv-python-headless numpy pillow`.
    - two separate figures that do not touch each other
 3. **Save.** Put the result in `art/heroine/<sheet>.webp`, lossless: `Image.open(x).convert("RGB").save(y, lossless=True)`.
 4. **Cut.** `python3 tools/cut_sprites.py <sheet>`.
-5. **Phone.** If she holds the phone, add `phone` to the frame in `src/render/heroine-frames.json`: the pixel of its tip. Set `phoneDrawn` to `true` if it is in the drawing. With `false` the game draws one at that point.
+5. **Phone.** If she holds the phone, add `phone` to the frame in `src/render/heroine-frames.json`: how far its tip is from her feet, forward and up, in game units. Set `phoneDrawn` to `true` if it is in the drawing. With `false` the game draws one at that point.
 6. **Check** the frame in the game, next to its neighbours.
 
 ### Options in `art/guides/guides.json`

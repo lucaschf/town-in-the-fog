@@ -54,6 +54,11 @@ export function createEffects(audio) {
       audio.noise({ length: 0.14, frequency: 420, volume: 0.2 });
       audio.tone({ from: 90, to: 38, length: 0.16, volume: 0.22 });
     },
+    // A hand and a shoulder against something that does not give.
+    bump: () => {
+      audio.noise({ length: 0.09, frequency: 700, volume: 0.13 });
+      audio.tone({ from: 120, to: 48, length: 0.2, volume: 0.16 });
+    },
     grab: () => audio.noise({ length: 0.1, frequency: 1300, q: 1.5, volume: 0.14 }),
     light: () => audio.tone({ from: 1900, length: 0.03, volume: 0.05, type: 'square' }),
     pickup: () => {

@@ -50,6 +50,18 @@ const REACH = 1000;
 /** How early she can press jump before landing, and how late after leaving an edge. */
 const JUMP_BUFFER = 0.16;
 const COYOTE_TIME = 0.11;
+/**
+ * How far she stands from what she touches, so that the drawn hand lies on it: pushing against it, and stopping
+ * herself at a run. Something low has its top under her palm, so she is closer.
+ */
+const ARM = { low: { lean: 100, bump: 148 }, high: { lean: 136, bump: 178 } };
+const LOW_WALL = 360;
+/** Running into something faster than this, she bounces back. For how long, and how far. */
+const BUMP_SPEED = 1200;
+const BUMP_TIME = 0.3;
+const BUMP_BACK = 34;
+/** With the direction still held she takes one step up to it, instead of running at it again. */
+const BUMP_STEP = 0.16;
 /** Stepping down from something low makes no noise. */
 const SOFT_LANDING = 1400;
 /** What is left of her run after going over something. */
@@ -105,6 +117,8 @@ const SETTLE = {
     ['crouch-0', 0.07],
     ['rise-0', 0.1],
   ],
+  bump: [['settle-1', 0.1]],
+  lean: [['settle-1', 0.08]],
   land: [
     ['rise-0', 0.1],
     ['settle-1', 0.07],
@@ -191,6 +205,10 @@ export class Heroine {
     this.isHurried = false;
     /** What she is pushing against and could climb with a jump, and for how long. */
     this.climbable = null;
+    /** Her hand is on it. */
+    this.isTouching = false;
+    /** She ran into something and bounces back: `{edge, facing, speed, isLow, distance, lean, time}`. */
+    this.bump = null;
     this.pushTime = 0;
 
     this.hidingSpot = null;
@@ -253,7 +271,8 @@ export class Heroine {
     const isCoughing = this.gaspTimer > 0 && !input.dir && !jump;
     const scared = this.game.scareTimer > 0 || isCoughing;
     const crouching = (input.down || this.standUpTimer > 0) && this.grounded && !scared;
-    const dir = scared || crouching ? 0 : input.dir;
+    let dir = scared || crouching ? 0 : input.dir;
+    if (this.stepBump(dt, dir, crouching)) dir = 0;
     this.wish = dir;
     this.isHurried = Boolean(input.run);
 
@@ -325,6 +344,9 @@ export class Heroine {
     this.isSteppingDown = false;
     this.grounded = false;
     this.squashVelocity = 1.4;
+    // The jump came a moment too late, and still carries her as if it had not.
+    if (this.bump) this.vx = this.bump.facing * this.bump.speed;
+    this.bump = null;
     this.game.emit('jump');
   }
 
@@ -365,9 +387,73 @@ export class Heroine {
     return false;
   }
 
+  /** What she would run into on the way: `{edge, solid}`. Low things do not count, she steps over those. */
+  wallAhead() {
+    const { wish, x, y } = this;
+    const walls = this.game.level.solids
+      .filter((s) => -y >= s.bottom - 5 && s.top + y > STEP_UP)
+      .map((solid) => ({ edge: wish > 0 ? solid.x0 : solid.x1, solid }));
+    if (wish > 0) for (const gate of this.game.closedGates()) walls.push({ edge: gate - 80 + ARM.high.lean });
+    return walls
+      .filter(({ edge }) => (edge - x) * wish >= BODY - 1)
+      .reduce((a, b) => (!a || abs(b.edge - x) < abs(a.edge - x) ? b : a), null);
+  }
+
+  /** Puts her hand on what is in the way, or stops her with it when she is running. Returns where she ends up. */
+  touch(next, dt) {
+    const wall = this.grounded && this.wish ? this.wallAhead() : null;
+    if (!wall) return { next };
+    const { edge, solid } = wall;
+    const isLow = Boolean(solid) && solid.top + this.y < LOW_WALL;
+    const arm = isLow ? ARM.low : ARM.high;
+    const facing = this.wish;
+    const speed = this.vx * facing;
+    const isFast = speed > BUMP_SPEED;
+    const room = (edge - next) * facing;
+    if (room > (isFast ? arm.bump : arm.lean)) return { next };
+    this.vx = 0;
+    if (isFast) {
+      this.bump = { edge, facing, speed, isLow, distance: arm.bump, lean: arm.lean, time: 0 };
+      this.squashVelocity = -0.8;
+      this.game.emit('bump', { x: edge, surface: this.game.surfaceAt(this.x, this.y) });
+      return { next: room < 0 ? this.x : next };
+    }
+    this.isTouching = true;
+    const reachable = solid && !solid.isRoof && solid.top + this.y <= REACH && this.isFree(solid, facing);
+    return { next: this.makeRoom(edge, facing, arm.lean, 700 * dt), pushed: reachable ? solid : null };
+  }
+
+  /** Steps back until there is space for her arm, but never off an edge. */
+  makeRoom(edge, facing, distance, step) {
+    const x = approach(this.x, edge - facing * distance, step);
+    return this.game.level.floorAt(x - facing * 20, this.y) === this.y ? x : this.x;
+  }
+
+  /** Returns true while she bounces back. Any other movement ends it at once. */
+  stepBump(dt, dir, crouching) {
+    const { bump } = this;
+    if (!bump) return false;
+    bump.time += dt;
+    if (
+      bump.time > BUMP_TIME + (dir ? BUMP_STEP : 0) ||
+      crouching ||
+      !this.grounded ||
+      dir === -bump.facing
+    ) {
+      this.bump = null;
+      return false;
+    }
+    const away = bump.distance + BUMP_BACK * smoothstep(0.08, 0.22, bump.time);
+    const back = away + (bump.lean - away) * smoothstep(BUMP_TIME, BUMP_TIME + BUMP_STEP, bump.time);
+    this.x = this.makeRoom(bump.edge, bump.facing, back, 900 * dt);
+    return true;
+  }
+
   stepHorizontal(dt) {
-    let next = this.x + this.vx * dt;
-    let pushed = null;
+    this.isTouching = false;
+    const touched = this.touch(this.x + this.vx * dt, dt);
+    let { next } = touched;
+    let pushed = touched.pushed ?? null;
     for (const solid of this.game.level.solids) {
       if (-this.y < solid.bottom - 5 || -this.y >= solid.top - 3) continue;
       const isRunning = this.grounded && this.isHurried && this.wish * this.vx > HOP_SPEED;
@@ -522,7 +608,7 @@ export class Heroine {
       ]) {
         const reach = (this.x - edge) * facing;
         if (reach < -190 || reach > (solid.isRoof ? 10 : 40)) continue;
-        if (!solid.isRoof && reach < -120 && above < 640) continue;
+        if (!solid.isRoof && reach < -145 && above < 640) continue;
 
         // Standing next to it and looking at it is enough.
         const pressing =
@@ -745,8 +831,10 @@ export class Heroine {
     if (scared) return 'scare';
     if (crouching) return 'crouch';
     if (this.riseTimer > 0) return 'rise';
+    if (this.bump) return 'bump';
     if (this.landTimer > 0) return 'land';
     if (this.turnTimer > 0) return 'turn';
+    if (this.isTouching) return 'lean';
     // From a walk she only needs a last short step.
     const isFast = speed > (this.mode === 'brake' ? 320 : WALK_SPEED + 60);
     if (isFast && (!dir || dir * this.vx < 0)) return 'brake';
@@ -788,6 +876,13 @@ export class Heroine {
         return 'turn';
       case 'brake':
         return t < 0.09 ? 'brake-0' : 'brake-1';
+      case 'bump':
+        // Over something low there is nothing for her palm to hit, and it goes straight to her hips.
+        if (this.bump.time > BUMP_TIME) return 'settle-0';
+        return t < 0.12 && !this.bump.isLow ? 'bump-0' : 'bump-1';
+      case 'lean':
+        // Up at the edge, and now and then over her shoulder.
+        return t % 3.8 > 2.9 ? 'lean-1' : 'lean-0';
       case 'scare':
         return t < 0.13 ? 'scare-0' : 'scare-1';
       case 'crouch':
